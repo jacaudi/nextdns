@@ -15,7 +15,6 @@ import (
 	"net/url"
 	"runtime/debug"
 	"slices"
-	"strconv"
 	"strings"
 	"time"
 )
@@ -141,23 +140,10 @@ type Client struct {
 	// Optional debug logger; when set, the SDK logs requests and responses
 	// at slog.LevelDebug.
 	debugLogger *slog.Logger
-
-	// Optional rate-limit observer (see the deprecated WithRateLimitObserver).
-	rateLimitObserver func(RateLimit)
 }
 
 // ClientOption is a function that can be used to customize the client.
 type ClientOption func(c *Client) error
-
-// RateLimit holds the X-RateLimit-* headers of a response. Reset is the
-// absolute time at which the current limit window resets (parsed from the
-// X-RateLimit-Reset Unix timestamp). NextDNS sends none of these headers
-// today, so every field is zero.
-type RateLimit struct {
-	Limit     int
-	Remaining int
-	Reset     time.Time
-}
 
 // WithBaseURL sets the base URL of the NextDNS API.
 func WithBaseURL(baseURL string) ClientOption {
@@ -180,22 +166,6 @@ func WithBaseURL(baseURL string) ClientOption {
 func WithLogger(logger *slog.Logger) ClientOption {
 	return func(c *Client) error {
 		c.debugLogger = logger
-		return nil
-	}
-}
-
-// WithRateLimitObserver sets a callback invoked after every HTTP response
-// with the parsed X-RateLimit-* headers. When unset, no callback is invoked.
-//
-// The callback runs on the HTTP response goroutine. Keep it cheap — consumers
-// that need heavy work should write to a channel or atomic and process
-// asynchronously.
-//
-// Deprecated: NextDNS sends no X-RateLimit-* headers, so the callback
-// always receives a zero RateLimit.
-func WithRateLimitObserver(fn func(RateLimit)) ClientOption {
-	return func(c *Client) error {
-		c.rateLimitObserver = fn
 		return nil
 	}
 }
@@ -314,10 +284,6 @@ func (c *Client) do(ctx context.Context, req *http.Request, v any) error {
 // The goal is to handle the common errors that can occur when making a request to the NextDNS API,
 // and also provide custom error responses for the client.
 func (c *Client) handleResponse(res *http.Response, v any) error {
-	if c.rateLimitObserver != nil {
-		c.rateLimitObserver(parseRateLimit(res.Header))
-	}
-
 	out, err := io.ReadAll(res.Body)
 	if err != nil {
 		return err
@@ -580,26 +546,4 @@ func (t *authTransport) RoundTrip(req *http.Request) (*http.Response, error) {
 		clone.Header.Set("X-Api-Key", t.apiKey.Expose())
 	}
 	return t.rt.RoundTrip(clone)
-}
-
-// parseRateLimit pulls X-RateLimit-* headers out of an HTTP response.
-// Missing or malformed headers leave the corresponding field zero-valued.
-func parseRateLimit(h http.Header) RateLimit {
-	rl := RateLimit{}
-	if v := h.Get("X-RateLimit-Limit"); v != "" {
-		if n, err := strconv.Atoi(v); err == nil {
-			rl.Limit = n
-		}
-	}
-	if v := h.Get("X-RateLimit-Remaining"); v != "" {
-		if n, err := strconv.Atoi(v); err == nil {
-			rl.Remaining = n
-		}
-	}
-	if v := h.Get("X-RateLimit-Reset"); v != "" {
-		if n, err := strconv.ParseInt(v, 10, 64); err == nil {
-			rl.Reset = time.Unix(n, 0).UTC()
-		}
-	}
-	return rl
 }

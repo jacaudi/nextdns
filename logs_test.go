@@ -292,34 +292,6 @@ func TestLogsStream(t *testing.T) {
 	c.Equal(got[1].Status, StatusBlocked)
 }
 
-func TestLogsDownloadInvokesRateLimitObserver(t *testing.T) {
-	c := is.New(t)
-
-	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
-		w.Header().Set("X-RateLimit-Limit", "600")
-		w.Header().Set("X-RateLimit-Remaining", "599")
-		w.Header().Set("X-RateLimit-Reset", "1730000000")
-		w.WriteHeader(http.StatusOK)
-		_, _ = w.Write([]byte("timestamp,domain\n"))
-	}))
-	defer ts.Close()
-
-	var seen RateLimit
-	client, err := New("k",
-		WithBaseURL(ts.URL),
-		WithRateLimitObserver(func(rl RateLimit) { seen = rl }),
-	)
-	c.NoErr(err)
-
-	body, err := client.Logs.Download(context.Background(), &DownloadLogsRequest{ProfileID: "abc"})
-	c.NoErr(err)
-	defer func() { _ = body.Close() }()
-	_, _ = io.ReadAll(body)
-
-	c.Equal(seen.Limit, 600)
-	c.Equal(seen.Remaining, 599)
-}
-
 func TestLogsDownloadReturnsTypedErrorOn429(t *testing.T) {
 	c := is.New(t)
 
@@ -431,35 +403,6 @@ func TestLogsStreamYieldsEOFOnCleanEnd(t *testing.T) {
 	}
 
 	c.True(errors.Is(lastErr, io.EOF))
-}
-
-func TestLogsStreamObserverFiresOn429(t *testing.T) {
-	c := is.New(t)
-
-	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
-		w.Header().Set("X-RateLimit-Remaining", "0")
-		w.WriteHeader(http.StatusTooManyRequests)
-		_, _ = w.Write([]byte(`{"errors":[{"code":"rate_limited"}]}`))
-	}))
-	defer ts.Close()
-
-	var seen RateLimit
-	client, err := New("k",
-		WithBaseURL(ts.URL),
-		WithRateLimitObserver(func(rl RateLimit) { seen = rl }),
-	)
-	c.NoErr(err)
-
-	var streamErr error
-	for _, err := range client.Logs.Stream(context.Background(), &StreamLogsRequest{ProfileID: "abc"}) {
-		streamErr = err
-		break
-	}
-
-	c.Equal(seen.Remaining, 0)
-
-	var apiErr *Error
-	c.True(errors.As(streamErr, &apiErr))
 }
 
 // The live /logs/stream sends no response headers until the first event, so a
