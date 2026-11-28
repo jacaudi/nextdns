@@ -501,3 +501,58 @@ func TestHandleResponseTreats2xxAsErrorOnlyWithTopLevelErrors(t *testing.T) {
 		})
 	}
 }
+
+func TestWithAPIKeyLeavesCallerClientUntouched(t *testing.T) {
+	tests := []struct {
+		name string
+		hc   *http.Client
+	}{
+		{"http.DefaultClient", http.DefaultClient},
+		{"caller_client", &http.Client{Transport: &http.Transport{}}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			c := is.New(t)
+			snap := *tt.hc
+			t.Cleanup(func() { *tt.hc = snap }) // undo a regression's damage to the global
+
+			_, err := New(WithHTTPClient(tt.hc), WithAPIKey(Secret("k")))
+			c.NoErr(err)
+
+			// the caller's client is never rewritten
+			c.True(tt.hc.Transport == snap.Transport)
+			c.True(tt.hc.Jar == snap.Jar)
+			c.Equal(tt.hc.Timeout, snap.Timeout)
+		})
+	}
+}
+
+func TestAPIKeySentInEitherOptionOrder(t *testing.T) {
+	var gotKey atomic.Value
+	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		gotKey.Store(r.Header.Get("X-Api-Key"))
+		_, _ = w.Write([]byte(`{"data":{}}`))
+	}))
+	defer ts.Close()
+
+	tests := []struct {
+		name string
+		opts []ClientOption
+	}{
+		{"key_after_http_client", []ClientOption{WithBaseURL(ts.URL), WithHTTPClient(&http.Client{}), WithAPIKey(Secret("k"))}},
+		{"key_before_http_client", []ClientOption{WithBaseURL(ts.URL), WithAPIKey(Secret("k")), WithHTTPClient(&http.Client{})}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			c := is.New(t)
+			gotKey.Store("")
+
+			client, err := New(tt.opts...)
+			c.NoErr(err)
+			_, err = client.Profiles.Get(context.Background(), &GetProfileRequest{ProfileID: "abc"})
+			c.NoErr(err)
+
+			c.Equal(gotKey.Load(), "k")
+		})
+	}
+}
