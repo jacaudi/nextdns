@@ -34,8 +34,8 @@ func TestSettingsGetDecodesCsam(t *testing.T) {
 
 	settings, err := client.Settings.Get(context.Background(), &GetSettingsRequest{ProfileID: "abc123"})
 	c.NoErr(err)
-	c.True(settings.Csam != nil)
-	c.Equal(*settings.Csam, true)
+	c.True(settings.CSAM != nil)
+	c.Equal(*settings.CSAM, true)
 }
 
 // A PATCH must not send csam unless the caller set it: sending false would
@@ -48,7 +48,7 @@ func TestSettingsUpdateSendsCsamOnlyWhenSet(t *testing.T) {
 		want     map[string]any
 	}{
 		{"unset", &Settings{Web3: true}, map[string]any{"web3": true, "bav": false}},
-		{"set", &Settings{Csam: &off}, map[string]any{"web3": false, "bav": false, "csam": false}},
+		{"set", &Settings{CSAM: &off}, map[string]any{"web3": false, "bav": false, "csam": false}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

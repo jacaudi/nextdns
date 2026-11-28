@@ -10,8 +10,8 @@ import (
 // denylistAPIPath is the HTTP path for the denylist API.
 const denylistAPIPath = "denylist"
 
-// Denylist represents the denylist of a profile.
-type Denylist struct {
+// DenylistEntry is one entry of a profile's denylist.
+type DenylistEntry struct {
 	ID     string `json:"id,omitempty"`
 	Active bool   `json:"active"`
 }
@@ -19,7 +19,7 @@ type Denylist struct {
 // CreateDenylistRequest encapsulates the request for creating a denylist.
 type CreateDenylistRequest struct {
 	ProfileID string
-	Denylist  []*Denylist
+	Denylist  []*DenylistEntry
 }
 
 // ListDenylistRequest encapsulates the request for getting a denylist.
@@ -31,7 +31,7 @@ type ListDenylistRequest struct {
 type UpdateDenylistRequest struct {
 	ProfileID string
 	ID        string
-	Denylist  *Denylist
+	Denylist  *DenylistEntry
 }
 
 // DeleteDenylistRequest encapsulates the request for deleting a denylist entry.
@@ -49,7 +49,7 @@ type AddDenylistRequest struct {
 
 // denylistResponse represents the denylist response.
 type denylistResponse struct {
-	Denylist []*Denylist `json:"data"`
+	Denylist []*DenylistEntry `json:"data"`
 }
 
 // DenylistService communicates with the NextDNS denylist API endpoint.
@@ -77,7 +77,7 @@ func (s *DenylistService) Create(ctx context.Context, request *CreateDenylistReq
 }
 
 // List returns the denylist of a profile.
-func (s *DenylistService) List(ctx context.Context, request *ListDenylistRequest) ([]*Denylist, error) {
+func (s *DenylistService) List(ctx context.Context, request *ListDenylistRequest) ([]*DenylistEntry, error) {
 	if request == nil {
 		return nil, fmt.Errorf("list denylist: %w", errNilRequest)
 	}

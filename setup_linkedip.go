@@ -13,7 +13,7 @@ const setupLinkedIPAPIPath = "setup/linkedip"
 type SetupLinkedIP struct {
 	Servers     []string `json:"servers"`
 	IP          string   `json:"ip"`
-	Ddns        string   `json:"ddns"`
+	DDNS        string   `json:"ddns"`
 	UpdateToken string   `json:"updateToken"`
 }
 

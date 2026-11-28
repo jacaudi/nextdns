@@ -11,10 +11,10 @@ const setupAPIPath = "setup"
 
 // Setup represents the setup settings.
 type Setup struct {
-	Ipv4     []string       `json:"ipv4"`
-	Ipv6     []string       `json:"ipv6"`
+	IPv4     []string       `json:"ipv4"`
+	IPv6     []string       `json:"ipv6"`
 	LinkedIP *SetupLinkedIP `json:"linkedIp"`
-	Dnscrypt string         `json:"dnscrypt"`
+	DNSCrypt string         `json:"dnscrypt"`
 }
 
 // GetSetupRequest encapsulates the request for getting the setup settings.

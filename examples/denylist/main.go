@@ -57,7 +57,7 @@ func run(_ *slog.Logger) error {
 	err = client.Denylist.Update(ctx, &nextdns.UpdateDenylistRequest{
 		ProfileID: profileID,
 		ID:        "example.com",
-		Denylist:  &nextdns.Denylist{Active: inactive},
+		Denylist:  &nextdns.DenylistEntry{Active: inactive},
 	})
 	if err != nil {
 		return fmt.Errorf("update denylist entry: %w", err)

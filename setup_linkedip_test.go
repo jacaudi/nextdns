@@ -44,7 +44,7 @@ func TestSetupLinkedIpGet(t *testing.T) {
 			"2.2.2.2",
 		},
 		IP:          "1.2.3.4",
-		Ddns:        "",
+		DDNS:        "",
 		UpdateToken: "fobar",
 	}
 
@@ -68,7 +68,7 @@ func TestSetupLinkedIpUpdate(t *testing.T) {
 	request := &UpdateSetupLinkedIPRequest{
 		ProfileID: "abc123",
 		SetupLinkedIP: &SetupLinkedIP{
-			Ddns: "foobar.no-ip.org",
+			DDNS: "foobar.no-ip.org",
 		},
 	}
 	err = client.SetupLinkedIP.Update(ctx, request)

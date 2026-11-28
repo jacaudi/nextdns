@@ -24,7 +24,7 @@ func TestAllowlistCreate(t *testing.T) {
 	ctx := context.Background()
 	request := &CreateAllowlistRequest{
 		ProfileID: "abc123",
-		Allowlist: []*Allowlist{
+		Allowlist: []*AllowlistEntry{
 			{
 				ID:     "duckduckgo.com",
 				Active: true,
@@ -58,7 +58,7 @@ func TestAllowlistGet(t *testing.T) {
 	list, err := client.Allowlist.List(ctx, &ListAllowlistRequest{
 		ProfileID: "abc123",
 	})
-	want := []*Allowlist{
+	want := []*AllowlistEntry{
 		{
 			ID:     "google.com",
 			Active: false,
@@ -89,7 +89,7 @@ func TestAllowlistUpdate(t *testing.T) {
 	request := &UpdateAllowlistRequest{
 		ProfileID: "abc123",
 		ID:        "duckduckgo.com",
-		Allowlist: &Allowlist{
+		Allowlist: &AllowlistEntry{
 			Active: true,
 		},
 	}
