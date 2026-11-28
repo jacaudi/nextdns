@@ -312,10 +312,9 @@ func streamTransport(rt http.RoundTripper) http.RoundTripper {
 // LogEntry.ID) and pass it via StreamLogsRequest.LastID on the next
 // call to resume from the last seen event.
 //
-// Event size limit: the SSE parser allocates a 1 MiB per-event buffer.
-// A single event whose data: payload exceeds this triggers
-// bufio.ErrTooLong, which is yielded as the terminal error and ends
-// the stream. The limit is not configurable; callers needing a larger
+// Line size limit: the SSE parser caps each line at 1 MiB. A longer line,
+// such as a data: line with a larger payload, triggers bufio.ErrTooLong,
+// which is yielded as the terminal error and ends the stream. The limit is not configurable; callers needing a larger
 // ceiling must use their own SSE reader.
 func (s *LogsService) Stream(ctx context.Context, request *StreamLogsRequest) iter.Seq2[*LogEntry, error] {
 	return func(yield func(*LogEntry, error) bool) {

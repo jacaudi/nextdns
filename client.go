@@ -41,14 +41,14 @@ func userAgentFor(bi *debug.BuildInfo, ok bool) string {
 }
 
 // defaultHTTPClient returns the SDK's default *http.Client.
-// It carries an overall request timeout, TLS 1.3 floor, and tuned transport
-// settings per go-standards §15.1.
+// It carries an overall request timeout, a TLS 1.3 floor, and dial, TLS
+// handshake and response header timeouts.
 func defaultHTTPClient() *http.Client {
 	return &http.Client{
 		Timeout:       30 * time.Second,
 		CheckRedirect: stripAuthOnCrossHost,
 		Transport: &http.Transport{
-			Proxy: http.ProxyFromEnvironment, // RESTORED: honors HTTPS_PROXY/HTTP_PROXY/NO_PROXY
+			Proxy: http.ProxyFromEnvironment, // honors HTTPS_PROXY/HTTP_PROXY/NO_PROXY
 			TLSClientConfig: &tls.Config{
 				MinVersion: tls.VersionTLS13,
 			},
@@ -161,8 +161,8 @@ func WithBaseURL(baseURL string) ClientOption {
 // WithLogger sets a slog.Logger used by the SDK to emit request/response
 // debug records at slog.LevelDebug. When unset, the SDK emits nothing.
 //
-// Per go-standards.md §7: library code does not log at Info or above. The
-// logger is consulted at Debug only; consumers decide whether to enable.
+// The SDK logs at Debug only, never at Info or above; the caller's handler
+// level decides whether the records are kept.
 func WithLogger(logger *slog.Logger) ClientOption {
 	return func(c *Client) error {
 		c.debugLogger = logger
@@ -457,7 +457,7 @@ func (c *Client) errorFromBytes(statusCode int, body []byte) error {
 // escapeSegment returns id as one URL path segment. It percent-encodes every
 // byte that is not an RFC 3986 pchar, so the result is always valid encoding
 // and url.Parse keeps it verbatim; pchars such as "*", ";" and ":" go on the
-// wire raw, as before. Callers pass raw IDs: "%2F" is sent as literal text.
+// wire raw. Callers pass raw IDs: "%2F" is sent as literal text.
 func escapeSegment(id string) string {
 	const keep = "-._~!$&'()*+,;=:@"
 	const hex = "0123456789ABCDEF"
@@ -537,11 +537,8 @@ func (c *Client) newRequest(ctx context.Context, method, path string, query url.
 	}
 
 	if method != http.MethodGet {
-		// Every non-GET advertises JSON content even when the body is empty.
-		// Old code did this implicitly by passing an empty *bytes.Buffer to
-		// http.NewRequest; the unified helper now passes nil, so we set the
-		// header explicitly. Some strict gateways validate Content-Type even
-		// on DELETE.
+		// Every non-GET advertises JSON content even when the body is empty:
+		// some strict gateways validate Content-Type even on DELETE.
 		req.Header.Set("Content-Type", contentType)
 	}
 	req.Header.Set("Accept", contentType)

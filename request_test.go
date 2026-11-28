@@ -131,7 +131,7 @@ func TestPathIDsAreEscaped(t *testing.T) {
 		{"dot_dot", "../../x", "/profiles/..%2F..%2Fx/logs"},
 		{"query_and_fragment", "abc?limit=1#", "/profiles/abc%3Flimit=1%23/logs"},
 		{"nested_path", "abc/denylist/evil.com", "/profiles/abc%2Fdenylist%2Fevil.com/logs"},
-		{"sub_delims", "*.example.com;a,b", "/profiles/*.example.com;a,b/logs"}, // sub-delims go out as before
+		{"sub_delims", "*.example.com;a,b", "/profiles/*.example.com;a,b/logs"}, // sub-delims go out raw
 		{"pre_escaped", "a%2Fb", "/profiles/a%252Fb/logs"},                      // IDs are raw, never pre-escaped
 		{"space", "x y/../../z", "/profiles/x%20y%2F..%2F..%2Fz/logs"},          // a byte url.Parse would re-escape
 		{"non_ASCII", "ü/../x", "/profiles/%C3%BC%2F..%2Fx/logs"},

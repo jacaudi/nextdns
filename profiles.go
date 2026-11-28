@@ -6,7 +6,7 @@ import (
 	"net/http"
 )
 
-// ProfilesService is the HTTP path for the profiles API.
+// profilesAPIPath is the HTTP path for the profiles API.
 const profilesAPIPath = "profiles"
 
 // CreateProfileRequest encapsulates the request for creating a new profile.
@@ -67,15 +67,15 @@ type Profile struct {
 	Security        *Security        `json:"security,omitempty"`
 	Privacy         *Privacy         `json:"privacy,omitempty"`
 	ParentalControl *ParentalControl `json:"parentalControl,omitempty"`
-	// Denylist replaces the whole list when sent; use Denylist to change one
-	// entry.
+	// Denylist replaces the whole list when sent; use Client.Denylist to
+	// change one entry.
 	Denylist []*DenylistEntry `json:"denylist,omitempty"`
-	// Allowlist replaces the whole list when sent; use Allowlist to change
-	// one entry.
+	// Allowlist replaces the whole list when sent; use Client.Allowlist to
+	// change one entry.
 	Allowlist []*AllowlistEntry `json:"allowlist,omitempty"`
 	Settings  *Settings         `json:"settings,omitempty"`
-	// Rewrites replaces the whole list when sent; use Rewrites to change one
-	// entry.
+	// Rewrites replaces the whole list when sent; use Client.Rewrites to add
+	// or delete one.
 	Rewrites []*Rewrite `json:"rewrites,omitempty"`
 	Setup    *Setup     `json:"setup,omitempty"`
 }
