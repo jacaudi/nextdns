@@ -195,3 +195,49 @@ func TestEveryMethodRejectsNilRequest(t *testing.T) {
 		})
 	}
 }
+
+func TestRequestErrorNamesMethodAndPath(t *testing.T) {
+	const prefix = "GET /profiles/abc123/denylist: "
+
+	t.Run("not_found", func(t *testing.T) {
+		c := is.New(t)
+
+		ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+			w.WriteHeader(http.StatusNotFound)
+			_, _ = w.Write([]byte(`{"errors":[{"code":"notFound"}]}`))
+		}))
+		defer ts.Close()
+		client, err := New("k", WithBaseURL(ts.URL))
+		c.NoErr(err)
+
+		_, err = client.Denylist.List(t.Context(), &ListDenylistRequest{ProfileID: "abc123"})
+		c.True(strings.Contains(err.Error(), prefix)) //nolint:tricorder // errstrcmp: the method and path in the text are the contract
+		c.True(errors.Is(err, ErrNotFound))
+	})
+
+	t.Run("closed_server", func(t *testing.T) {
+		c := is.New(t)
+
+		ts := httptest.NewServer(http.NotFoundHandler())
+		client, err := New("k", WithBaseURL(ts.URL))
+		c.NoErr(err)
+		ts.Close()
+
+		_, err = client.Denylist.List(t.Context(), &ListDenylistRequest{ProfileID: "abc123"})
+		c.True(strings.Contains(err.Error(), prefix))     //nolint:tricorder // errstrcmp: the method and path in the text are the contract
+		c.True(!strings.Contains(err.Error(), "http://")) //nolint:tricorder // errstrcmp: the URL's absence from the text is the contract
+	})
+
+	t.Run("escaped_id", func(t *testing.T) {
+		c := is.New(t)
+
+		ts := httptest.NewServer(http.NotFoundHandler())
+		defer ts.Close()
+		client, err := New("k", WithBaseURL(ts.URL))
+		c.NoErr(err)
+
+		_, err = client.Denylist.List(t.Context(), &ListDenylistRequest{ProfileID: "a/b"})
+		c.True(strings.Contains(err.Error(), "/profiles/a%2Fb/")) //nolint:tricorder // errstrcmp: the escaped path in the text is the contract
+		c.True(!strings.Contains(err.Error(), "/profiles/a/b/"))  //nolint:tricorder // errstrcmp: the unescaped path's absence is the contract
+	})
+}
