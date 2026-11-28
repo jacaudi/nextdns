@@ -1,3 +1,4 @@
+//nolint:dupl // ParentalControlCategories and ParentalControlServices are separate API resources with the same shape; a shared generic is out of scope
 package nextdns
 
 import (

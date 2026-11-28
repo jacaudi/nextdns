@@ -90,7 +90,7 @@ func TestError_Error_SingleAPIError(t *testing.T) {
 				Detail string `json:"detail,omitempty"`
 				Source struct {
 					Parameter string `json:"parameter,omitempty"`
-				} `json:"source,omitempty"`
+				} `json:"source,omitzero"`
 			}{
 				{Code: "invalidDomain", Detail: "Invalid domain format"},
 			},
@@ -112,7 +112,7 @@ func TestError_Error_MultipleAPIErrors(t *testing.T) {
 				Detail string `json:"detail,omitempty"`
 				Source struct {
 					Parameter string `json:"parameter,omitempty"`
-				} `json:"source,omitempty"`
+				} `json:"source,omitzero"`
 			}{
 				{Code: "invalidDomain", Detail: "Invalid domain format"},
 				{Code: "duplicate"},
@@ -135,7 +135,7 @@ func TestError_Error_WithParameter(t *testing.T) {
 				Detail string `json:"detail,omitempty"`
 				Source struct {
 					Parameter string `json:"parameter,omitempty"`
-				} `json:"source,omitempty"`
+				} `json:"source,omitzero"`
 			}{
 				{
 					Code:   "required",
@@ -174,7 +174,7 @@ func TestError_Unwrap_WithErrors(t *testing.T) {
 				Detail string `json:"detail,omitempty"`
 				Source struct {
 					Parameter string `json:"parameter,omitempty"`
-				} `json:"source,omitempty"`
+				} `json:"source,omitzero"`
 			}{
 				{Code: "invalidDomain", Detail: "Invalid domain"},
 				{Code: "duplicate"},
@@ -203,7 +203,7 @@ func TestError_Unwrap_ErrorsAs(t *testing.T) {
 				Detail string `json:"detail,omitempty"`
 				Source struct {
 					Parameter string `json:"parameter,omitempty"`
-				} `json:"source,omitempty"`
+				} `json:"source,omitzero"`
 			}{
 				{Code: "duplicate", Detail: "Entry already exists"},
 			},
@@ -249,7 +249,7 @@ func TestIsDuplicateError(t *testing.T) {
 				Detail string `json:"detail,omitempty"`
 				Source struct {
 					Parameter string `json:"parameter,omitempty"`
-				} `json:"source,omitempty"`
+				} `json:"source,omitzero"`
 			}{
 				{Code: "duplicate"},
 			},
@@ -266,7 +266,7 @@ func TestIsDuplicateError(t *testing.T) {
 				Detail string `json:"detail,omitempty"`
 				Source struct {
 					Parameter string `json:"parameter,omitempty"`
-				} `json:"source,omitempty"`
+				} `json:"source,omitzero"`
 			}{
 				{Code: "invalidDomain"},
 			},
@@ -287,7 +287,7 @@ func TestHasErrorCode(t *testing.T) {
 				Detail string `json:"detail,omitempty"`
 				Source struct {
 					Parameter string `json:"parameter,omitempty"`
-				} `json:"source,omitempty"`
+				} `json:"source,omitzero"`
 			}{
 				{Code: "invalidDomain"},
 				{Code: "duplicate"},

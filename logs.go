@@ -350,7 +350,7 @@ func streamTransport(rt http.RoundTripper) http.RoundTripper {
 }
 
 // Stream consumes the SSE event stream from /logs/stream.
-func (s *logsService) Stream(ctx context.Context, request *StreamLogsRequest) iter.Seq2[*LogEntry, error] {
+func (s *logsService) Stream(ctx context.Context, request *StreamLogsRequest) iter.Seq2[*LogEntry, error] { //nolint:gocyclo // the SSE loop; extracted into readSSE later in this branch
 	return func(yield func(*LogEntry, error) bool) {
 		if request == nil {
 			yield(nil, errNilRequest)

@@ -328,6 +328,7 @@ func TestParseErrorResponse_ContractParity(t *testing.T) {
 		c := is.New(t)
 
 		res := mkRes(http.StatusInternalServerError, "not even JSON")
+		defer res.Body.Close()
 		err := client.parseErrorResponse(res)
 
 		var apiErr *Error
@@ -342,6 +343,7 @@ func TestParseErrorResponse_ContractParity(t *testing.T) {
 		c := is.New(t)
 
 		res := mkRes(http.StatusForbidden, `{"errors":[{"code":"forbidden"}]}`)
+		defer res.Body.Close()
 		err := client.parseErrorResponse(res)
 
 		var apiErr *Error
@@ -354,6 +356,7 @@ func TestParseErrorResponse_ContractParity(t *testing.T) {
 		c := is.New(t)
 
 		res := mkRes(http.StatusNotFound, `{"errors":[{"code":"notFound"}]}`)
+		defer res.Body.Close()
 		err := client.parseErrorResponse(res)
 
 		var apiErr *Error
@@ -365,6 +368,7 @@ func TestParseErrorResponse_ContractParity(t *testing.T) {
 		c := is.New(t)
 
 		res := mkRes(http.StatusBadRequest, `{"errors":[{"code":"invalidDomain"}]}`)
+		defer res.Body.Close()
 		err := client.parseErrorResponse(res)
 
 		var apiErr *Error
@@ -376,6 +380,7 @@ func TestParseErrorResponse_ContractParity(t *testing.T) {
 		c := is.New(t)
 
 		res := mkRes(http.StatusBadRequest, `{"errors": [`)
+		defer res.Body.Close()
 		err := client.parseErrorResponse(res)
 
 		var apiErr *Error

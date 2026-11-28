@@ -313,7 +313,7 @@ func New(opts ...ClientOption) (*Client, error) {
 }
 
 // do executes an HTTP request and decodes the response into v.
-func (c *Client) do(ctx context.Context, req *http.Request, v interface{}) error {
+func (c *Client) do(ctx context.Context, req *http.Request, v any) error {
 	req = req.WithContext(ctx)
 
 	res, err := c.client.Do(req)
@@ -328,7 +328,7 @@ func (c *Client) do(ctx context.Context, req *http.Request, v interface{}) error
 // handleResponse handles the response from the NextDNS API and decodes the response into v if provided.
 // The goal is to handle the common errors that can occur when making a request to the NextDNS API,
 // and also provide custom error responses for the client.
-func (c *Client) handleResponse(res *http.Response, v interface{}) error {
+func (c *Client) handleResponse(res *http.Response, v any) error {
 	if c.rateLimitObserver != nil {
 		c.rateLimitObserver(parseRateLimit(res.Header))
 	}
@@ -369,8 +369,7 @@ func (c *Client) handleResponse(res *http.Response, v interface{}) error {
 	// Decodes the response body into the provided object.
 	err = json.Unmarshal(out, &v)
 	if err != nil {
-		var jsonErr *json.SyntaxError
-		if errors.As(err, &jsonErr) {
+		if jsonErr, ok := errors.AsType[*json.SyntaxError](err); ok {
 			meta["err"] = jsonErr.Error()
 			return &Error{
 				Type:    ErrorTypeMalformed,
@@ -507,7 +506,7 @@ func escapeSegment(id string) string {
 
 // newRequest creates a new HTTP request with optional query parameters and body.
 // Pass nil for query and/or body when not needed.
-func (c *Client) newRequest(method string, path string, query url.Values, body interface{}) (*http.Request, error) {
+func (c *Client) newRequest(method, path string, query url.Values, body any) (*http.Request, error) {
 	// The path helpers escape every ID, so an empty or dot segment can only
 	// come from an empty, "." or ".." ID, which would retarget the request.
 	// A dot before ";" counts too: servlet-style servers read "..;x" as "..".

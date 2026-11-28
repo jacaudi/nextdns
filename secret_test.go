@@ -14,7 +14,7 @@ func TestSecretString(t *testing.T) {
 	s := Secret("supersecret")
 	c.Equal(s.String(), "****")
 	c.Equal(fmt.Sprintf("%v", s), "****")
-	c.Equal(fmt.Sprintf("%s", s), "****") //nolint:staticcheck // intentional: verifies fmt.Stringer routing via %s verb
+	c.Equal(fmt.Sprintf("[%s]", s), "[****]")
 }
 
 func TestSecretMarshalJSON(t *testing.T) {
@@ -69,7 +69,7 @@ func TestSecretFormatRedactsAllVerbs(t *testing.T) {
 	// is NOT regression protection. If Go's fmt package ever routes %p through
 	// Formatter, this test will fail and force a re-evaluation of the
 	// Format method and the doc comment in secret.go.
-	c.True(strings.Contains(fmt.Sprintf("%p", s), "supersecret")) //nolint:govet // intentional: documents fmt's %p carve-out
+	c.True(strings.Contains(fmt.Sprintf("%p", s), "supersecret"))
 
 	// Idiomatic error wrapping must not leak.
 	err := fmt.Errorf("api key invalid: %v", s)
