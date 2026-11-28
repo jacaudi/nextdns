@@ -1,7 +1,9 @@
 package nextdns
 
 import (
+	"cmp"
 	"context"
+	"encoding/json"
 	"fmt"
 	"net/http"
 	"net/url"
@@ -29,17 +31,73 @@ type AnalyticsTimeSeriesOptions struct {
 }
 
 // AnalyticsEntry represents a single item in analytics responses.
+//
+// ID holds the row's key. Most families send it under their own name, which
+// the SDK copies into ID: status (status), domains (domain), queryTypes (the
+// numeric DNS type, e.g. "28"), ips (ip), destinations (country code, or
+// company for type=gafam). Reasons and devices send "id" directly.
 type AnalyticsEntry struct {
 	ID      string `json:"id"`
 	Name    string `json:"name,omitempty"`
 	Queries int    `json:"queries"`
+
+	// Root is the registrable domain of a domains row; the API omits it when
+	// the domain is itself a root.
+	Root string `json:"root,omitempty"`
+	// Tracker names the tracker a domains row belongs to, when known.
+	Tracker string `json:"tracker,omitempty"`
 }
 
 // AnalyticsTimeSeriesEntry has queries as an array for each time window.
+// ID is filled as described on AnalyticsEntry.
 type AnalyticsTimeSeriesEntry struct {
 	ID      string `json:"id"`
 	Name    string `json:"name,omitempty"`
 	Queries []int  `json:"queries"`
+}
+
+// analyticsRowKey holds the family-specific keys analytics rows send instead of "id".
+type analyticsRowKey struct {
+	Status  string      `json:"status"`
+	Domain  string      `json:"domain"`
+	Type    json.Number `json:"type"`
+	IP      string      `json:"ip"`
+	Code    string      `json:"code"`
+	Company string      `json:"company"`
+}
+
+func (k analyticsRowKey) id() string {
+	return cmp.Or(k.Status, k.Domain, k.Type.String(), k.IP, k.Code, k.Company)
+}
+
+// UnmarshalJSON decodes a row and fills ID from the family's own key.
+func (e *AnalyticsEntry) UnmarshalJSON(b []byte) error {
+	type entry AnalyticsEntry // drops this method, so the decode below does not recurse
+	var row struct {
+		entry
+		analyticsRowKey
+	}
+	if err := json.Unmarshal(b, &row); err != nil {
+		return err
+	}
+	*e = AnalyticsEntry(row.entry)
+	e.ID = cmp.Or(e.ID, row.id())
+	return nil
+}
+
+// UnmarshalJSON decodes a row and fills ID from the family's own key.
+func (e *AnalyticsTimeSeriesEntry) UnmarshalJSON(b []byte) error {
+	type entry AnalyticsTimeSeriesEntry // drops this method, so the decode below does not recurse
+	var row struct {
+		entry
+		analyticsRowKey
+	}
+	if err := json.Unmarshal(b, &row); err != nil {
+		return err
+	}
+	*e = AnalyticsTimeSeriesEntry(row.entry)
+	e.ID = cmp.Or(e.ID, row.id())
+	return nil
 }
 
 // AnalyticsPagination contains cursor for pagination.
