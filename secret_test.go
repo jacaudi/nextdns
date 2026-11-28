@@ -1,8 +1,12 @@
 package nextdns
 
 import (
+	"bytes"
+	"crypto/tls"
 	"encoding/json"
 	"fmt"
+	"log/slog"
+	"net/http"
 	"strings"
 	"testing"
 
@@ -75,4 +79,38 @@ func TestSecretFormatRedactsAllVerbs(t *testing.T) {
 	err := fmt.Errorf("api key invalid: %v", s)
 	c.True(strings.Contains(err.Error(), "****"))
 	c.True(!strings.Contains(err.Error(), "supersecret"))
+}
+
+func TestSecretLogValue(t *testing.T) {
+	c := is.New(t)
+
+	var buf bytes.Buffer
+	logger := slog.New(slog.NewJSONHandler(&buf, nil))
+	logger.Info("x", "key", Secret("hunter2"))
+	c.True(strings.Contains(buf.String(), `"****"`))
+	c.True(!strings.Contains(buf.String(), "hunter2"))
+}
+
+func TestAuthTransportRedacts(t *testing.T) {
+	c := is.New(t)
+
+	tr := &authTransport{apiKey: "hunter2", trustedHost: "h"}
+	out := fmt.Sprintf("%v|%+v|%#v|%s", tr, tr, tr, tr)
+	c.True(!strings.Contains(out, "hunter2"))
+
+	var buf bytes.Buffer
+	slog.New(slog.NewJSONHandler(&buf, nil)).Info("x", slog.Any("t", tr))
+	c.True(!strings.Contains(buf.String(), "hunter2"))
+	c.True(strings.Contains(out+buf.String(), "authTransport{apiKey:****}"))
+}
+
+func TestNewNilTransportUsesSDKTransport(t *testing.T) {
+	c := is.New(t)
+
+	client, err := New("k", WithHTTPClient(&http.Client{}))
+	c.NoErr(err)
+	tr, ok := client.client.Transport.(*authTransport).rt.(*http.Transport)
+	c.True(ok)
+	c.True(tr.TLSClientConfig != nil)
+	c.Equal(tr.TLSClientConfig.MinVersion, uint16(tls.VersionTLS13))
 }
