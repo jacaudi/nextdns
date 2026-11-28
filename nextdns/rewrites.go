@@ -67,6 +67,9 @@ func NewRewritesService(client *Client) RewritesService {
 
 // Create creates a rewrite and returns its ID.
 func (s *rewritesService) Create(ctx context.Context, request *CreateRewritesRequest) (string, error) {
+	if request == nil {
+		return "", errNilRequest
+	}
 	path := fmt.Sprintf("%s/%s", profileAPIPath(request.ProfileID), rewritesAPIPath)
 
 	req, err := s.client.newRequest(http.MethodPost, path, nil, request.Rewrites)
@@ -85,6 +88,9 @@ func (s *rewritesService) Create(ctx context.Context, request *CreateRewritesReq
 
 // List returns the rewrites of a profile.
 func (s *rewritesService) List(ctx context.Context, request *ListRewritesRequest) ([]*Rewrites, error) {
+	if request == nil {
+		return nil, errNilRequest
+	}
 	path := fmt.Sprintf("%s/%s", profileAPIPath(request.ProfileID), rewritesAPIPath)
 	req, err := s.client.newRequest(http.MethodGet, path, nil, nil)
 	if err != nil {
@@ -102,6 +108,9 @@ func (s *rewritesService) List(ctx context.Context, request *ListRewritesRequest
 
 // Delete deletes a profile.
 func (s *rewritesService) Delete(ctx context.Context, request *DeleteRewritesRequest) error {
+	if request == nil {
+		return errNilRequest
+	}
 	path := fmt.Sprintf("%s/%s", profileAPIPath(request.ProfileID), rewritesIDAPIPath(request.ID))
 	req, err := s.client.newRequest(http.MethodDelete, path, nil, nil)
 	if err != nil {

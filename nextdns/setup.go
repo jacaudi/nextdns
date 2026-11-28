@@ -48,6 +48,9 @@ func NewSetupService(client *Client) SetupService {
 
 // Get returns the setup settings of a profile.
 func (s *setupService) Get(ctx context.Context, request *GetSetupRequest) (*Setup, error) {
+	if request == nil {
+		return nil, errNilRequest
+	}
 	path := fmt.Sprintf("%s/%s", profileAPIPath(request.ProfileID), setupAPIPath)
 	req, err := s.client.newRequest(http.MethodGet, path, nil, nil)
 	if err != nil {

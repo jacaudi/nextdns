@@ -98,6 +98,9 @@ func NewSecurityService(client *Client) SecurityService {
 
 // Get returns the security settings of a profile.
 func (s *securityService) Get(ctx context.Context, request *GetSecurityRequest) (*Security, error) {
+	if request == nil {
+		return nil, errNilRequest
+	}
 	path := fmt.Sprintf("%s/%s", profileAPIPath(request.ProfileID), securityAPIPath)
 	req, err := s.client.newRequest(http.MethodGet, path, nil, nil)
 	if err != nil {
@@ -115,6 +118,9 @@ func (s *securityService) Get(ctx context.Context, request *GetSecurityRequest) 
 
 // Update updates the security settings of a profile.
 func (s *securityService) Update(ctx context.Context, request *UpdateSecurityRequest) error {
+	if request == nil {
+		return errNilRequest
+	}
 	path := fmt.Sprintf("%s/%s", profileAPIPath(request.ProfileID), securityAPIPath)
 	req, err := s.client.newRequest(http.MethodPatch, path, nil, request.Security)
 	if err != nil {

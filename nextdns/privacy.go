@@ -58,6 +58,9 @@ func NewPrivacyService(client *Client) PrivacyService {
 
 // Get returns the privacy settings of a profile.
 func (s *privacyService) Get(ctx context.Context, request *GetPrivacyRequest) (*Privacy, error) {
+	if request == nil {
+		return nil, errNilRequest
+	}
 	path := fmt.Sprintf("%s/%s", profileAPIPath(request.ProfileID), privacyAPIPath)
 	req, err := s.client.newRequest(http.MethodGet, path, nil, nil)
 	if err != nil {
@@ -75,6 +78,9 @@ func (s *privacyService) Get(ctx context.Context, request *GetPrivacyRequest) (*
 
 // Update updates the privacy settings of a profile.
 func (s *privacyService) Update(ctx context.Context, request *UpdatePrivacyRequest) error {
+	if request == nil {
+		return errNilRequest
+	}
 	path := fmt.Sprintf("%s/%s", profileAPIPath(request.ProfileID), privacyAPIPath)
 	req, err := s.client.newRequest(http.MethodPatch, path, nil, request.Privacy)
 	if err != nil {

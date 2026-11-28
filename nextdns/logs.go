@@ -221,6 +221,9 @@ func logsPath(profileID string) string {
 
 // Get queries DNS query logs with filtering and pagination.
 func (s *logsService) Get(ctx context.Context, request *GetLogsRequest) (*LogsResponse, error) {
+	if request == nil {
+		return nil, errNilRequest
+	}
 	path := logsPath(request.ProfileID)
 	query := buildLogsQuery(request.Options)
 
@@ -244,6 +247,9 @@ func (s *logsService) Get(ctx context.Context, request *GetLogsRequest) (*LogsRe
 
 // Clear deletes all logs for a profile.
 func (s *logsService) Clear(ctx context.Context, request *ClearLogsRequest) error {
+	if request == nil {
+		return errNilRequest
+	}
 	path := logsPath(request.ProfileID)
 
 	req, err := s.client.newRequest(http.MethodDelete, path, nil, nil)
@@ -267,6 +273,9 @@ func (s *logsService) Clear(ctx context.Context, request *ClearLogsRequest) erro
 // the SDK default 30s. The Transport (and X-Api-Key injection / proxy
 // settings / CheckRedirect) is shared with the SDK default.
 func (s *logsService) Download(ctx context.Context, request *DownloadLogsRequest) (io.ReadCloser, error) {
+	if request == nil {
+		return nil, errNilRequest
+	}
 	path := fmt.Sprintf("%s/download", logsPath(request.ProfileID))
 
 	req, err := s.client.newRequest(http.MethodGet, path, nil, nil)
@@ -297,6 +306,9 @@ func (s *logsService) Download(ctx context.Context, request *DownloadLogsRequest
 
 // DownloadURL returns the public URL where the CSV log archive can be fetched.
 func (s *logsService) DownloadURL(ctx context.Context, request *DownloadLogsRequest) (*DownloadLogsURLResponse, error) {
+	if request == nil {
+		return nil, errNilRequest
+	}
 	path := fmt.Sprintf("%s/download", logsPath(request.ProfileID))
 	query := url.Values{}
 	query.Set("redirect", "0")
@@ -340,6 +352,10 @@ func streamTransport(rt http.RoundTripper) http.RoundTripper {
 // Stream consumes the SSE event stream from /logs/stream.
 func (s *logsService) Stream(ctx context.Context, request *StreamLogsRequest) iter.Seq2[*LogEntry, error] {
 	return func(yield func(*LogEntry, error) bool) {
+		if request == nil {
+			yield(nil, errNilRequest)
+			return
+		}
 		path := fmt.Sprintf("%s/stream", logsPath(request.ProfileID))
 		query := url.Values{}
 		if request.Device != "" {

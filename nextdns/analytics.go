@@ -498,6 +498,9 @@ func analyticsPath(profileID, endpoint string) string {
 
 // GetStatus returns query counts by resolution status.
 func (s *analyticsService) GetStatus(ctx context.Context, request *GetAnalyticsRequest) (*AnalyticsResponse, error) {
+	if request == nil {
+		return nil, errNilRequest
+	}
 	path := analyticsPath(request.ProfileID, "status")
 	query := buildAnalyticsQuery(request.Options)
 
@@ -520,6 +523,9 @@ func (s *analyticsService) GetStatus(ctx context.Context, request *GetAnalyticsR
 
 // GetStatusSeries returns query counts by resolution status as time series.
 func (s *analyticsService) GetStatusSeries(ctx context.Context, request *GetAnalyticsTimeSeriesRequest) (*AnalyticsTimeSeriesResponse, error) {
+	if request == nil {
+		return nil, errNilRequest
+	}
 	path := analyticsPath(request.ProfileID, "status;series")
 	query := buildTimeSeriesQuery(request.Options)
 
@@ -543,6 +549,9 @@ func (s *analyticsService) GetStatusSeries(ctx context.Context, request *GetAnal
 
 // GetDomains returns top queried domains.
 func (s *analyticsService) GetDomains(ctx context.Context, request *GetAnalyticsDomainsRequest) (*AnalyticsResponse, error) {
+	if request == nil {
+		return nil, errNilRequest
+	}
 	path := analyticsPath(request.ProfileID, "domains")
 	query := buildAnalyticsQuery(request.Options)
 	if request.Status != "" {
@@ -576,6 +585,9 @@ func (s *analyticsService) GetDomains(ctx context.Context, request *GetAnalytics
 //
 // Deprecated: the API answers 404 notFound; use GetDomains.
 func (s *analyticsService) GetDomainsSeries(ctx context.Context, request *GetAnalyticsDomainsTimeSeriesRequest) (*AnalyticsTimeSeriesResponse, error) {
+	if request == nil {
+		return nil, errNilRequest
+	}
 	path := analyticsPath(request.ProfileID, "domains;series")
 	query := buildTimeSeriesQuery(request.Options)
 	if request.Status != "" {
@@ -605,6 +617,9 @@ func (s *analyticsService) GetDomainsSeries(ctx context.Context, request *GetAna
 
 // GetDevices returns connected devices and query distribution.
 func (s *analyticsService) GetDevices(ctx context.Context, request *GetAnalyticsRequest) (*AnalyticsResponse, error) {
+	if request == nil {
+		return nil, errNilRequest
+	}
 	path := analyticsPath(request.ProfileID, "devices")
 	query := buildAnalyticsQuery(request.Options)
 
@@ -627,6 +642,9 @@ func (s *analyticsService) GetDevices(ctx context.Context, request *GetAnalytics
 
 // GetDevicesSeries returns connected devices and query distribution as time series.
 func (s *analyticsService) GetDevicesSeries(ctx context.Context, request *GetAnalyticsTimeSeriesRequest) (*AnalyticsTimeSeriesResponse, error) {
+	if request == nil {
+		return nil, errNilRequest
+	}
 	path := analyticsPath(request.ProfileID, "devices;series")
 	query := buildTimeSeriesQuery(request.Options)
 
@@ -650,6 +668,9 @@ func (s *analyticsService) GetDevicesSeries(ctx context.Context, request *GetAna
 
 // GetDestinations returns queries by country or GAFAM company.
 func (s *analyticsService) GetDestinations(ctx context.Context, request *GetAnalyticsDestinationsRequest) (*AnalyticsResponse, error) {
+	if request == nil {
+		return nil, errNilRequest
+	}
 	path := analyticsPath(request.ProfileID, "destinations")
 	query := buildAnalyticsQuery(request.Options)
 	if request.Type != "" {
@@ -675,6 +696,9 @@ func (s *analyticsService) GetDestinations(ctx context.Context, request *GetAnal
 
 // GetDestinationsSeries returns queries by country or GAFAM company as time series.
 func (s *analyticsService) GetDestinationsSeries(ctx context.Context, request *GetAnalyticsDestinationsTimeSeriesRequest) (*AnalyticsTimeSeriesResponse, error) {
+	if request == nil {
+		return nil, errNilRequest
+	}
 	path := analyticsPath(request.ProfileID, "destinations;series")
 	query := buildTimeSeriesQuery(request.Options)
 	if request.Type != "" {
@@ -701,6 +725,9 @@ func (s *analyticsService) GetDestinationsSeries(ctx context.Context, request *G
 
 // GetQueryTypes returns counts by DNS query type.
 func (s *analyticsService) GetQueryTypes(ctx context.Context, request *GetAnalyticsRequest) (*AnalyticsResponse, error) {
+	if request == nil {
+		return nil, errNilRequest
+	}
 	path := analyticsPath(request.ProfileID, "queryTypes")
 	query := buildAnalyticsQuery(request.Options)
 
@@ -723,6 +750,9 @@ func (s *analyticsService) GetQueryTypes(ctx context.Context, request *GetAnalyt
 
 // GetQueryTypesSeries returns counts by DNS query type as a time series.
 func (s *analyticsService) GetQueryTypesSeries(ctx context.Context, request *GetAnalyticsTimeSeriesRequest) (*AnalyticsTimeSeriesResponse, error) {
+	if request == nil {
+		return nil, errNilRequest
+	}
 	path := analyticsPath(request.ProfileID, "queryTypes;series")
 	query := buildTimeSeriesQuery(request.Options)
 
@@ -746,6 +776,9 @@ func (s *analyticsService) GetQueryTypesSeries(ctx context.Context, request *Get
 
 // GetReasons returns counts by block reason.
 func (s *analyticsService) GetReasons(ctx context.Context, request *GetAnalyticsRequest) (*AnalyticsResponse, error) {
+	if request == nil {
+		return nil, errNilRequest
+	}
 	path := analyticsPath(request.ProfileID, "reasons")
 	query := buildAnalyticsQuery(request.Options)
 
@@ -768,6 +801,9 @@ func (s *analyticsService) GetReasons(ctx context.Context, request *GetAnalytics
 
 // GetReasonsSeries returns counts by block reason as a time series.
 func (s *analyticsService) GetReasonsSeries(ctx context.Context, request *GetAnalyticsTimeSeriesRequest) (*AnalyticsTimeSeriesResponse, error) {
+	if request == nil {
+		return nil, errNilRequest
+	}
 	path := analyticsPath(request.ProfileID, "reasons;series")
 	query := buildTimeSeriesQuery(request.Options)
 
@@ -791,6 +827,9 @@ func (s *analyticsService) GetReasonsSeries(ctx context.Context, request *GetAna
 
 // GetIPs returns counts by client IP.
 func (s *analyticsService) GetIPs(ctx context.Context, request *GetAnalyticsRequest) (*AnalyticsResponse, error) {
+	if request == nil {
+		return nil, errNilRequest
+	}
 	path := analyticsPath(request.ProfileID, "ips")
 	query := buildAnalyticsQuery(request.Options)
 
@@ -813,6 +852,9 @@ func (s *analyticsService) GetIPs(ctx context.Context, request *GetAnalyticsRequ
 
 // GetIPsSeries returns counts by client IP as a time series.
 func (s *analyticsService) GetIPsSeries(ctx context.Context, request *GetAnalyticsTimeSeriesRequest) (*AnalyticsTimeSeriesResponse, error) {
+	if request == nil {
+		return nil, errNilRequest
+	}
 	path := analyticsPath(request.ProfileID, "ips;series")
 	query := buildTimeSeriesQuery(request.Options)
 
@@ -836,6 +878,9 @@ func (s *analyticsService) GetIPsSeries(ctx context.Context, request *GetAnalyti
 
 // GetDNSSEC returns DNSSEC validation analytics.
 func (s *analyticsService) GetDNSSEC(ctx context.Context, request *GetAnalyticsRequest) (*AnalyticsDNSSECResponse, error) {
+	if request == nil {
+		return nil, errNilRequest
+	}
 	path := analyticsPath(request.ProfileID, "dnssec")
 	query := buildAnalyticsQuery(request.Options)
 
@@ -858,6 +903,9 @@ func (s *analyticsService) GetDNSSEC(ctx context.Context, request *GetAnalyticsR
 
 // GetDNSSECSeries returns DNSSEC validation analytics as a time series.
 func (s *analyticsService) GetDNSSECSeries(ctx context.Context, request *GetAnalyticsTimeSeriesRequest) (*AnalyticsDNSSECTimeSeriesResponse, error) {
+	if request == nil {
+		return nil, errNilRequest
+	}
 	path := analyticsPath(request.ProfileID, "dnssec;series")
 	query := buildTimeSeriesQuery(request.Options)
 
@@ -881,6 +929,9 @@ func (s *analyticsService) GetDNSSECSeries(ctx context.Context, request *GetAnal
 
 // GetEncryption returns query encryption analytics.
 func (s *analyticsService) GetEncryption(ctx context.Context, request *GetAnalyticsRequest) (*AnalyticsEncryptionResponse, error) {
+	if request == nil {
+		return nil, errNilRequest
+	}
 	path := analyticsPath(request.ProfileID, "encryption")
 	query := buildAnalyticsQuery(request.Options)
 
@@ -903,6 +954,9 @@ func (s *analyticsService) GetEncryption(ctx context.Context, request *GetAnalyt
 
 // GetEncryptionSeries returns query encryption analytics as a time series.
 func (s *analyticsService) GetEncryptionSeries(ctx context.Context, request *GetAnalyticsTimeSeriesRequest) (*AnalyticsEncryptionTimeSeriesResponse, error) {
+	if request == nil {
+		return nil, errNilRequest
+	}
 	path := analyticsPath(request.ProfileID, "encryption;series")
 	query := buildTimeSeriesQuery(request.Options)
 
@@ -926,6 +980,9 @@ func (s *analyticsService) GetEncryptionSeries(ctx context.Context, request *Get
 
 // GetIPVersions returns IP-version analytics.
 func (s *analyticsService) GetIPVersions(ctx context.Context, request *GetAnalyticsRequest) (*AnalyticsIPVersionResponse, error) {
+	if request == nil {
+		return nil, errNilRequest
+	}
 	path := analyticsPath(request.ProfileID, "ipVersions")
 	query := buildAnalyticsQuery(request.Options)
 
@@ -948,6 +1005,9 @@ func (s *analyticsService) GetIPVersions(ctx context.Context, request *GetAnalyt
 
 // GetIPVersionsSeries returns IP-version analytics as a time series.
 func (s *analyticsService) GetIPVersionsSeries(ctx context.Context, request *GetAnalyticsTimeSeriesRequest) (*AnalyticsIPVersionTimeSeriesResponse, error) {
+	if request == nil {
+		return nil, errNilRequest
+	}
 	path := analyticsPath(request.ProfileID, "ipVersions;series")
 	query := buildTimeSeriesQuery(request.Options)
 
@@ -971,6 +1031,9 @@ func (s *analyticsService) GetIPVersionsSeries(ctx context.Context, request *Get
 
 // GetProtocols returns DNS protocol analytics.
 func (s *analyticsService) GetProtocols(ctx context.Context, request *GetAnalyticsRequest) (*AnalyticsProtocolResponse, error) {
+	if request == nil {
+		return nil, errNilRequest
+	}
 	path := analyticsPath(request.ProfileID, "protocols")
 	query := buildAnalyticsQuery(request.Options)
 
@@ -993,6 +1056,9 @@ func (s *analyticsService) GetProtocols(ctx context.Context, request *GetAnalyti
 
 // GetProtocolsSeries returns DNS protocol analytics as a time series.
 func (s *analyticsService) GetProtocolsSeries(ctx context.Context, request *GetAnalyticsTimeSeriesRequest) (*AnalyticsProtocolTimeSeriesResponse, error) {
+	if request == nil {
+		return nil, errNilRequest
+	}
 	path := analyticsPath(request.ProfileID, "protocols;series")
 	query := buildTimeSeriesQuery(request.Options)
 

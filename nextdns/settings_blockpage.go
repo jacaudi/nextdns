@@ -52,6 +52,9 @@ func NewSettingsBlockPageService(client *Client) SettingsBlockPageService {
 
 // Get returns the settings block page of a profile.
 func (s *settingsBlockPageService) Get(ctx context.Context, request *GetSettingsBlockPageRequest) (*SettingsBlockPage, error) {
+	if request == nil {
+		return nil, errNilRequest
+	}
 	path := fmt.Sprintf("%s/%s", profileAPIPath(request.ProfileID), settingsBlockPageAPIPath)
 	req, err := s.client.newRequest(http.MethodGet, path, nil, nil)
 	if err != nil {
@@ -69,6 +72,9 @@ func (s *settingsBlockPageService) Get(ctx context.Context, request *GetSettings
 
 // Update updates the settings block page of a profile.
 func (s *settingsBlockPageService) Update(ctx context.Context, request *UpdateSettingsBlockPageRequest) error {
+	if request == nil {
+		return errNilRequest
+	}
 	path := fmt.Sprintf("%s/%s", profileAPIPath(request.ProfileID), settingsBlockPageAPIPath)
 	req, err := s.client.newRequest(http.MethodPatch, path, nil, request.SettingsBlockPage)
 	if err != nil {
