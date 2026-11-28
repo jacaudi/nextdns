@@ -16,7 +16,16 @@ you run locally:
 | `repo:ci` | actionlint on changed workflows, local `uses:` references, yamllint |
 | `go:ci` | `golangci-lint fmt --diff`, `go mod tidy -diff`, `golangci-lint run`, `govulncheck ./...`, `go test -race ./...` |
 | `coverage` | tests with a coverage profile; prints per-function and total coverage |
-| `examples` | builds each `examples/<name>/` module |
+
+The examples are packages of the main module, so `go:ci` lints them with everything else.
+
+### go-tricorder: `task lint:tricorder` (local only)
+
+`task lint:tricorder` runs golangci-lint with the go-tricorder plugin
+(`.custom-gcl.yml`, `.golangci.tricorder.yml`). The plugin is the private
+`github.com/jacaudi/go-tricorder` module, so CI does not run it. Without access
+it prints a skip and exits 0; `TRICORDER_REQUIRED=1 task lint:tricorder` fails
+instead.
 
 The `ci` job is the single aggregate check: it fails unless `test` succeeded,
 including when the run is cancelled. Point branch rules at `ci` and nothing
@@ -106,10 +115,10 @@ with `GITHUB_TOKEN` triggers no workflow — the release PR would never get a
 
 ```bash
 # Get the latest version
-go get github.com/jacaudi/nextdns-go/nextdns@latest
+go get github.com/jacaudi/nextdns@latest
 
 # Get a specific version
-go get github.com/jacaudi/nextdns-go/nextdns@v1.2.3
+go get github.com/jacaudi/nextdns@v1.2.3
 ```
 
 ### In your go.mod
@@ -119,10 +128,10 @@ After running `go get`, your `go.mod` will include:
 ```go
 module github.com/yourorg/yourproject
 
-go 1.19
+go 1.27.0
 
 require (
-    github.com/jacaudi/nextdns-go v1.2.3
+    github.com/jacaudi/nextdns v1.2.3
 )
 ```
 
@@ -135,13 +144,11 @@ import (
     "context"
     "log"
 
-    "github.com/jacaudi/nextdns-go/nextdns"
+    "github.com/jacaudi/nextdns"
 )
 
 func main() {
-    client, err := nextdns.New(
-        nextdns.WithAPIKey(nextdns.Secret("your-api-key")),
-    )
+    client, err := nextdns.New(nextdns.Secret("your-api-key"))
     if err != nil {
         log.Fatal(err)
     }
@@ -169,10 +176,10 @@ Go modules use **Minimal Version Selection (MVS)**:
 
 ```bash
 # Update to latest version
-go get -u github.com/jacaudi/nextdns-go/nextdns
+go get -u github.com/jacaudi/nextdns
 
-# Update to specific version
-go get github.com/jacaudi/nextdns-go/nextdns@v2.0.0
+# Update to a specific version
+go get github.com/jacaudi/nextdns@v1.2.3
 ```
 
 ## Workflow Behavior
@@ -200,7 +207,7 @@ Merge the release PR → ci → release-please tags vX.Y.Z + GitHub Release ✓
 ## Viewing Releases
 
 - **GitHub Releases**: https://github.com/jacaudi/nextdns-go/releases
-- **pkg.go.dev**: https://pkg.go.dev/github.com/jacaudi/nextdns-go/nextdns (auto-indexed)
+- **pkg.go.dev**: https://pkg.go.dev/github.com/jacaudi/nextdns (auto-indexed)
 - **Tags**: https://github.com/jacaudi/nextdns-go/tags
 
 ## Troubleshooting
@@ -223,7 +230,7 @@ push again.
 ```bash
 # Clear module cache and retry
 go clean -modcache
-go get -u github.com/jacaudi/nextdns-go/nextdns@latest
+go get -u github.com/jacaudi/nextdns@latest
 ```
 
 ## Development Workflow
@@ -254,5 +261,5 @@ go get -u github.com/jacaudi/nextdns-go/nextdns@latest
 
 5. **Use in downstream project**
    ```bash
-   go get -u github.com/jacaudi/nextdns-go/nextdns@latest
+   go get -u github.com/jacaudi/nextdns@latest
    ```

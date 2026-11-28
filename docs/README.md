@@ -1,10 +1,10 @@
-# nextdns-go documentation
+# nextdns documentation
 
-Reference material for `nextdns-go` consumers and maintainers. The SDK's package-level API documentation lives on [pkg.go.dev](https://pkg.go.dev/github.com/jacaudi/nextdns-go/nextdns); this directory carries the supporting prose.
+Reference material for `github.com/jacaudi/nextdns` consumers and maintainers. The SDK's package-level API documentation lives on [pkg.go.dev](https://pkg.go.dev/github.com/jacaudi/nextdns); this directory carries the supporting prose.
 
 ## Contents
 
-- [migrating.md](./migrating.md) — v0.x → v1.0.0 migration guide.
+- [migrating.md](./migrating.md) — v0.x → v1 migration guide.
 - [workflow.md](./workflow.md) — release workflow, conventional-commit conventions, downstream consumption, troubleshooting.
 
 ## Untracked sub-directories
