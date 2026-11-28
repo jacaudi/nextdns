@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
-	"net/url"
 )
 
 // ProfilesService is the HTTP path for the profiles API.
@@ -51,11 +50,8 @@ type GetProfileRequest struct {
 }
 
 // ListProfileRequest encapsulates the request for listing all the profiles.
-type ListProfileRequest struct {
-	// Deprecated: /profiles is not paginated; List returns every profile in
-	// one response, and the API rejects ?limit= with 400 extraneous.
-	Cursor string
-}
+// /profiles is not paginated, so it has no fields.
+type ListProfileRequest struct{}
 
 // DeleteProfileRequest encapsulates the request for deleting a profile.
 type DeleteProfileRequest struct {
@@ -102,18 +98,11 @@ type profileResponse struct {
 // profilesResponse represents the response for listing the profiles from the NextDNS API.
 type profilesResponse struct {
 	Profiles []*ProfileSummary `json:"data"`
-	Metadata struct {
-		Pagination struct {
-			Cursor string `json:"cursor"`
-		} `json:"pagination"`
-	} `json:"meta,omitzero"`
 }
 
-// ListProfilesResponse represents the response from listing profiles with pagination info.
+// ListProfilesResponse represents the response from listing profiles.
 type ListProfilesResponse struct {
 	Profiles []*ProfileSummary
-	// Deprecated: /profiles is not paginated, so Cursor is always empty.
-	Cursor string
 }
 
 // ProfilesService communicates with the NextDNS API.
@@ -121,18 +110,9 @@ type ProfilesService struct {
 	client *Client
 }
 
-// List returns a list of profiles with pagination support.
-func (s *ProfilesService) List(ctx context.Context, request *ListProfileRequest) (*ListProfilesResponse, error) {
-	var req *http.Request
-	var err error
-
-	if request != nil && request.Cursor != "" {
-		query := url.Values{}
-		query.Set("cursor", request.Cursor)
-		req, err = s.client.newRequest(http.MethodGet, profilesAPIPath, query, nil)
-	} else {
-		req, err = s.client.newRequest(http.MethodGet, profilesAPIPath, nil, nil)
-	}
+// List returns every profile the API key can access.
+func (s *ProfilesService) List(ctx context.Context, _ *ListProfileRequest) (*ListProfilesResponse, error) {
+	req, err := s.client.newRequest(http.MethodGet, profilesAPIPath, nil, nil)
 	if err != nil {
 		return nil, fmt.Errorf("list profiles: %w", err)
 	}
@@ -143,10 +123,7 @@ func (s *ProfilesService) List(ctx context.Context, request *ListProfileRequest)
 		return nil, fmt.Errorf("list profiles: %w", err)
 	}
 
-	return &ListProfilesResponse{
-		Profiles: response.Profiles,
-		Cursor:   response.Metadata.Pagination.Cursor,
-	}, nil
+	return &ListProfilesResponse{Profiles: response.Profiles}, nil
 }
 
 // Create creates a profile and returns a profile ID.
