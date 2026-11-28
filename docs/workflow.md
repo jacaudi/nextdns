@@ -33,7 +33,7 @@ Push to main
 ci: task ci passes
     ↓
 release-please opens or updates the release PR "chore: release X.Y.Z"
-(version bump in .release-please-manifest.json + CHANGELOG.md entry)
+(version bump in .github/.release-please-manifest.json + CHANGELOG.md entry)
     ↓
 Merge the release PR
     ↓
@@ -43,8 +43,8 @@ pkg.go.dev indexes the new version
 ```
 
 Nothing is released until you merge the release PR, so several changes can
-ride in one release. The configuration is `release-please-config.json`; the
-last released version is `.release-please-manifest.json`.
+ride in one release. The configuration is `.github/release-please-config.json`; the
+last released version is `.github/.release-please-manifest.json`.
 
 ### Commit Message Format
 
