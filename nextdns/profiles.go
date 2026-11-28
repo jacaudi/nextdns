@@ -53,7 +53,7 @@ type GetProfileRequest struct {
 // ListProfileRequest encapsulates the request for listing all the profiles.
 type ListProfileRequest struct {
 	// Deprecated: /profiles is not paginated; List returns every profile in
-	// one response, and the API rejects pagination parameters.
+	// one response, and the API rejects ?limit= with 400 extraneous.
 	Cursor string
 }
 
