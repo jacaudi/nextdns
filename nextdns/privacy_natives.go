@@ -11,7 +11,7 @@ const privacyNativesAPIPath = "privacy/natives"
 
 // privacyNativesIDAPIPath returns the HTTP path for a specific privacy native.
 func privacyNativesIDAPIPath(id string) string {
-	return fmt.Sprintf("%s/%s", privacyNativesAPIPath, id)
+	return fmt.Sprintf("%s/%s", privacyNativesAPIPath, escapeSegment(id))
 }
 
 // PrivacyNatives represents a privacy native tracking protection of a profile.

@@ -157,5 +157,5 @@ func (s *denylistService) Add(ctx context.Context, request *AddDenylistRequest) 
 
 // denylistIDAPIPath returns the HTTP path for the denylist API.
 func denylistIDAPIPath(id string) string {
-	return fmt.Sprintf("%s/%s", denylistAPIPath, id)
+	return fmt.Sprintf("%s/%s", denylistAPIPath, escapeSegment(id))
 }

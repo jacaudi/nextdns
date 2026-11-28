@@ -185,7 +185,7 @@ func (s *profilesService) Create(ctx context.Context, request *CreateProfileRequ
 
 // Update updates the settings of a profile.
 func (s *profilesService) Update(ctx context.Context, request *UpdateProfileRequest) error {
-	path := fmt.Sprintf("%s/%s", profilesAPIPath, request.ProfileID)
+	path := profileAPIPath(request.ProfileID)
 	req, err := s.client.newRequest(http.MethodPatch, path, nil, request)
 	if err != nil {
 		return fmt.Errorf("error creating request to update the profile: %w", err)
@@ -201,7 +201,7 @@ func (s *profilesService) Update(ctx context.Context, request *UpdateProfileRequ
 
 // Get returns a profile.
 func (s *profilesService) Get(ctx context.Context, request *GetProfileRequest) (*Profile, error) {
-	path := fmt.Sprintf("%s/%s", profilesAPIPath, request.ProfileID)
+	path := profileAPIPath(request.ProfileID)
 	req, err := s.client.newRequest(http.MethodGet, path, nil, nil)
 	if err != nil {
 		return nil, fmt.Errorf("error creating request to get the profile: %w", err)
@@ -218,7 +218,7 @@ func (s *profilesService) Get(ctx context.Context, request *GetProfileRequest) (
 
 // Delete deletes a profile.
 func (s *profilesService) Delete(ctx context.Context, request *DeleteProfileRequest) error {
-	path := fmt.Sprintf("%s/%s", profilesAPIPath, request.ProfileID)
+	path := profileAPIPath(request.ProfileID)
 	req, err := s.client.newRequest(http.MethodDelete, path, nil, nil)
 	if err != nil {
 		return fmt.Errorf("error creating request to delete the profile: %w", err)
@@ -234,5 +234,5 @@ func (s *profilesService) Delete(ctx context.Context, request *DeleteProfileRequ
 
 // profileAPIPath returns the profile API path.
 func profileAPIPath(profile string) string {
-	return fmt.Sprintf("%s/%s", profilesAPIPath, profile)
+	return fmt.Sprintf("%s/%s", profilesAPIPath, escapeSegment(profile))
 }

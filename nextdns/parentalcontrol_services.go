@@ -135,5 +135,5 @@ func (s *parentalControlServicesService) Delete(ctx context.Context, request *De
 
 // parentalControlServicesIDAPIPath returns the HTTP path for the parental control services API.
 func parentalControlServicesIDAPIPath(id string) string {
-	return fmt.Sprintf("%s/%s", parentalControlServicesAPIPath, id)
+	return fmt.Sprintf("%s/%s", parentalControlServicesAPIPath, escapeSegment(id))
 }

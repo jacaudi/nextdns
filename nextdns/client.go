@@ -7,11 +7,13 @@ import (
 	"crypto/tls"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"log/slog"
 	"net"
 	"net/http"
 	"net/url"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -464,9 +466,40 @@ func (c *Client) errorFromBytes(statusCode int, body []byte) error {
 	}
 }
 
+// escapeSegment returns id as one URL path segment. It percent-encodes every
+// byte that is not an RFC 3986 pchar, so the result is always valid encoding
+// and url.Parse keeps it verbatim; pchars such as "*", ";" and ":" go on the
+// wire raw, as before. Callers pass raw IDs: "%2F" is sent as literal text.
+func escapeSegment(id string) string {
+	const keep = "-._~!$&'()*+,;=:@"
+	const hex = "0123456789ABCDEF"
+	var b strings.Builder
+	for i := range len(id) {
+		ch := id[i]
+		if 'a' <= ch && ch <= 'z' || 'A' <= ch && ch <= 'Z' || '0' <= ch && ch <= '9' || strings.IndexByte(keep, ch) >= 0 {
+			b.WriteByte(ch)
+			continue
+		}
+		b.WriteByte('%')
+		b.WriteByte(hex[ch>>4])
+		b.WriteByte(hex[ch&15])
+	}
+	return b.String()
+}
+
 // newRequest creates a new HTTP request with optional query parameters and body.
 // Pass nil for query and/or body when not needed.
 func (c *Client) newRequest(method string, path string, query url.Values, body interface{}) (*http.Request, error) {
+	// The path helpers escape every ID, so an empty or dot segment can only
+	// come from an empty, "." or ".." ID, which would retarget the request.
+	// A dot before ";" counts too: servlet-style servers read "..;x" as "..".
+	if slices.ContainsFunc(strings.Split(path, "/"), func(seg string) bool {
+		dots, _, _ := strings.Cut(seg, ";")
+		return seg == "" || dots == "." || dots == ".."
+	}) {
+		return nil, fmt.Errorf(`%w: path %q: a profile or item ID must not be empty, "." or ".."`, ErrInvalidRequest, path)
+	}
+
 	u, err := c.baseURL.Parse(path)
 	if err != nil {
 		return nil, err

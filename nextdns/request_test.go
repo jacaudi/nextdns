@@ -1,0 +1,178 @@
+package nextdns
+
+import (
+	"context"
+	"errors"
+	"io"
+	"iter"
+	"net/http"
+	"net/http/httptest"
+	"reflect"
+	"strings"
+	"sync/atomic"
+	"testing"
+
+	"github.com/matryer/is"
+)
+
+// pathServer records the escaped path of the last request it received.
+func pathServer(t *testing.T) (*Client, *atomic.Value, *atomic.Int64) {
+	t.Helper()
+	var path atomic.Value
+	var hits atomic.Int64
+	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		hits.Add(1)
+		path.Store(r.URL.EscapedPath())
+		_, _ = w.Write([]byte(`{"data":{}}`))
+	}))
+	t.Cleanup(ts.Close)
+	client, err := New(WithBaseURL(ts.URL), WithAPIKey(Secret("k")))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return client, &path, &hits
+}
+
+type serviceMethod struct {
+	name string // "Service.Method"
+	fn   reflect.Value
+}
+
+// serviceMethods lists every method of every service on client, so a new
+// method is covered without editing these tests.
+func serviceMethods(client *Client) []serviceMethod {
+	var out []serviceMethod
+	v := reflect.ValueOf(client).Elem()
+	for i := range v.NumField() {
+		svc := v.Field(i)
+		if !v.Type().Field(i).IsExported() || svc.Kind() != reflect.Interface {
+			continue
+		}
+		for j := range svc.NumMethod() {
+			out = append(out, serviceMethod{v.Type().Field(i).Name + "." + svc.Type().Method(j).Name, svc.Method(j)})
+		}
+	}
+	return out
+}
+
+// callErr calls a service method with req and returns its error, reading the
+// first value of a Stream iterator and closing a Download body.
+func callErr(t *testing.T, m, req reflect.Value) (err error) {
+	t.Helper()
+	defer func() {
+		if r := recover(); r != nil {
+			t.Fatalf("panicked: %v", r)
+		}
+	}()
+	out := m.Call([]reflect.Value{reflect.ValueOf(context.Background()), req})
+	last := out[len(out)-1].Interface()
+	if seq, ok := last.(iter.Seq2[*LogEntry, error]); ok {
+		for _, err := range seq {
+			return err
+		}
+		return nil
+	}
+	if rc, ok := out[0].Interface().(io.ReadCloser); ok && rc != nil {
+		_ = rc.Close()
+	}
+	err, _ = last.(error)
+	return err
+}
+
+func TestPathIDsAreEscaped(t *testing.T) {
+	client, path, _ := pathServer(t)
+	tests := []struct {
+		id   string
+		want string
+	}{
+		{"../../x", "/profiles/..%2F..%2Fx/logs"},
+		{"abc?limit=1#", "/profiles/abc%3Flimit=1%23/logs"},
+		{"abc/denylist/evil.com", "/profiles/abc%2Fdenylist%2Fevil.com/logs"},
+		{"*.example.com;a,b", "/profiles/*.example.com;a,b/logs"}, // sub-delims go out as before
+		{"a%2Fb", "/profiles/a%252Fb/logs"},                       // IDs are raw, never pre-escaped
+		{"x y/../../z", "/profiles/x%20y%2F..%2F..%2Fz/logs"},     // a byte url.Parse would re-escape
+		{"ü/../x", "/profiles/%C3%BC%2F..%2Fx/logs"},
+		{`\/../x`, "/profiles/%5C%2F..%2Fx/logs"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.id, func(t *testing.T) {
+			c := is.New(t)
+			_, _ = client.Logs.Get(context.Background(), &GetLogsRequest{ProfileID: tt.id}) // only the path matters
+			c.Equal(path.Load(), tt.want)
+		})
+	}
+}
+
+func TestEveryMethodEscapesPathIDs(t *testing.T) {
+	const evil = "ü/../../x" // non-ASCII: url.Parse must keep the escaped "/"
+	client, path, _ := pathServer(t)
+	for _, sm := range serviceMethods(client) {
+		t.Run(sm.name, func(t *testing.T) {
+			m := sm.fn
+			req := reflect.New(m.Type().In(1).Elem())
+			set := false // convention: every path field is a string named *ID
+			for _, f := range reflect.VisibleFields(req.Elem().Type()) {
+				if f.Type.Kind() == reflect.String && strings.HasSuffix(f.Name, "ID") {
+					req.Elem().FieldByIndex(f.Index).SetString(evil)
+					set = true
+				}
+			}
+			if !set {
+				t.Skip("no ID in the path")
+			}
+			path.Store("")
+
+			_ = callErr(t, m, req) // the {} reply may not decode; only the path matters
+
+			got := path.Load().(string)
+			if !strings.HasPrefix(got, "/profiles/%C3%BC%2F..%2F..%2Fx") {
+				t.Fatalf("path = %q, want the profile ID kept in one escaped segment", got)
+			}
+			for _, seg := range strings.Split(got, "/") {
+				if seg == "." || seg == ".." || seg == "x" {
+					t.Fatalf("path = %q: an ID escaped its segment", got)
+				}
+			}
+		})
+	}
+}
+
+func TestInvalidPathIDsAreRejected(t *testing.T) {
+	client, _, hits := pathServer(t)
+	tests := []struct {
+		name string
+		call func() error
+	}{
+		{"empty_profile_ID", func() error {
+			_, err := client.Profiles.Get(context.Background(), &GetProfileRequest{ProfileID: ""})
+			return err
+		}},
+		{"dot_profile_ID", func() error {
+			_, err := client.Logs.Get(context.Background(), &GetLogsRequest{ProfileID: "."})
+			return err
+		}},
+		{"dot_dot_profile_ID", func() error {
+			_, err := client.Settings.Get(context.Background(), &GetSettingsRequest{ProfileID: ".."})
+			return err
+		}},
+		{"dot_dot_matrix_param_ID", func() error { // servlet-style servers read "..;" as ".."
+			_, err := client.Logs.Get(context.Background(), &GetLogsRequest{ProfileID: "..;x"})
+			return err
+		}},
+		{"dot_dot_item_ID", func() error {
+			return client.Denylist.Delete(context.Background(), &DeleteDenylistRequest{ProfileID: "abc", ID: ".."})
+		}},
+		{"empty_item_ID", func() error {
+			return client.Rewrites.Delete(context.Background(), &DeleteRewritesRequest{ProfileID: "abc", ID: ""})
+		}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			c := is.New(t)
+			before := hits.Load()
+			err := tt.call()
+			c.True(errors.Is(err, ErrInvalidRequest))
+			c.Equal(hits.Load(), before) // nothing was sent
+		})
+	}
+}
