@@ -1,4 +1,3 @@
-//nolint:dupl // SecurityTlds and PrivacyNatives are separate API resources with the same shape; a shared generic is out of scope
 package nextdns
 
 import (
@@ -15,45 +14,45 @@ func securityTldsIDAPIPath(id string) string {
 	return fmt.Sprintf("%s/%s", securityTldsAPIPath, escapeSegment(id))
 }
 
-// SecurityTlds represents the security TLDs of a profile.
-type SecurityTlds struct {
+// SecurityTLD represents a blocked TLD of a profile.
+type SecurityTLD struct {
 	ID string `json:"id"`
 }
 
-// CreateSecurityTldsRequest encapsulates the request for creating a security TLDs list.
-type CreateSecurityTldsRequest struct {
+// CreateSecurityTLDsRequest encapsulates the request for creating a security TLDs list.
+type CreateSecurityTLDsRequest struct {
 	ProfileID    string
-	SecurityTlds []*SecurityTlds
+	SecurityTLDs []*SecurityTLD
 }
 
-// ListSecurityTldsRequest encapsulates the request for getting a security TLDs list.
-type ListSecurityTldsRequest struct {
+// ListSecurityTLDsRequest encapsulates the request for getting a security TLDs list.
+type ListSecurityTLDsRequest struct {
 	ProfileID string
 }
 
-// AddSecurityTldsRequest encapsulates the request for adding a single security TLD entry.
-type AddSecurityTldsRequest struct {
+// AddSecurityTLDsRequest encapsulates the request for adding a single security TLD entry.
+type AddSecurityTLDsRequest struct {
 	ProfileID string `json:"-"`
 	ID        string `json:"id"`
 	Active    *bool  `json:"active,omitempty"`
 }
 
-// UpdateSecurityTldsRequest encapsulates the request for updating a security TLD.
-type UpdateSecurityTldsRequest struct {
+// UpdateSecurityTLDsRequest encapsulates the request for updating a security TLD.
+type UpdateSecurityTLDsRequest struct {
 	ProfileID string
-	TldID     string
+	TLDID     string
 	Active    *bool `json:"active,omitempty"`
 }
 
-// DeleteSecurityTldsRequest encapsulates the request for deleting a security TLD.
-type DeleteSecurityTldsRequest struct {
+// DeleteSecurityTLDsRequest encapsulates the request for deleting a security TLD.
+type DeleteSecurityTLDsRequest struct {
 	ProfileID string
-	TldID     string
+	TLDID     string
 }
 
-// securityTldsResponse represents the security TLDs response.
-type securityTldsResponse struct {
-	SecurityTlds []*SecurityTlds `json:"data"`
+// securityTLDsResponse represents the security TLDs response.
+type securityTLDsResponse struct {
+	SecurityTLDs []*SecurityTLD `json:"data"`
 }
 
 // SecurityTLDsService communicates with the NextDNS security TLDs API endpoint.
@@ -65,17 +64,17 @@ type SecurityTLDsService struct {
 }
 
 // Create creates a security TLDs list.
-func (s *SecurityTLDsService) Create(ctx context.Context, request *CreateSecurityTldsRequest) error {
+func (s *SecurityTLDsService) Create(ctx context.Context, request *CreateSecurityTLDsRequest) error {
 	if request == nil {
 		return fmt.Errorf("create security tlds: %w", errNilRequest)
 	}
 	path := fmt.Sprintf("%s/%s", profileAPIPath(request.ProfileID), securityTldsAPIPath)
-	req, err := s.client.newRequest(http.MethodPut, path, nil, request.SecurityTlds)
+	req, err := s.client.newRequest(http.MethodPut, path, nil, request.SecurityTLDs)
 	if err != nil {
 		return fmt.Errorf("create security tlds: %w", err)
 	}
 
-	response := securityTldsResponse{}
+	var response securityTLDsResponse
 	err = s.client.do(ctx, req, &response)
 	if err != nil {
 		return fmt.Errorf("create security tlds: %w", err)
@@ -85,7 +84,7 @@ func (s *SecurityTLDsService) Create(ctx context.Context, request *CreateSecurit
 }
 
 // List returns a security TLDs list.
-func (s *SecurityTLDsService) List(ctx context.Context, request *ListSecurityTldsRequest) ([]*SecurityTlds, error) {
+func (s *SecurityTLDsService) List(ctx context.Context, request *ListSecurityTLDsRequest) ([]*SecurityTLD, error) {
 	if request == nil {
 		return nil, fmt.Errorf("list security tlds: %w", errNilRequest)
 	}
@@ -95,17 +94,17 @@ func (s *SecurityTLDsService) List(ctx context.Context, request *ListSecurityTld
 		return nil, fmt.Errorf("list security tlds: %w", err)
 	}
 
-	response := securityTldsResponse{}
+	var response securityTLDsResponse
 	err = s.client.do(ctx, req, &response)
 	if err != nil {
 		return nil, fmt.Errorf("list security tlds: %w", err)
 	}
 
-	return response.SecurityTlds, nil
+	return response.SecurityTLDs, nil
 }
 
 // Add adds a single TLD to the blocked list.
-func (s *SecurityTLDsService) Add(ctx context.Context, request *AddSecurityTldsRequest) error {
+func (s *SecurityTLDsService) Add(ctx context.Context, request *AddSecurityTLDsRequest) error {
 	if request == nil {
 		return fmt.Errorf("add security tlds: %w", errNilRequest)
 	}
@@ -124,11 +123,11 @@ func (s *SecurityTLDsService) Add(ctx context.Context, request *AddSecurityTldsR
 }
 
 // Update modifies a single TLD entry.
-func (s *SecurityTLDsService) Update(ctx context.Context, request *UpdateSecurityTldsRequest) error {
+func (s *SecurityTLDsService) Update(ctx context.Context, request *UpdateSecurityTLDsRequest) error {
 	if request == nil {
 		return fmt.Errorf("update security tlds: %w", errNilRequest)
 	}
-	path := fmt.Sprintf("%s/%s", profileAPIPath(request.ProfileID), securityTldsIDAPIPath(request.TldID))
+	path := fmt.Sprintf("%s/%s", profileAPIPath(request.ProfileID), securityTldsIDAPIPath(request.TLDID))
 	body := struct {
 		Active *bool `json:"active,omitempty"`
 	}{
@@ -148,11 +147,11 @@ func (s *SecurityTLDsService) Update(ctx context.Context, request *UpdateSecurit
 }
 
 // Delete removes a single TLD from the blocked list.
-func (s *SecurityTLDsService) Delete(ctx context.Context, request *DeleteSecurityTldsRequest) error {
+func (s *SecurityTLDsService) Delete(ctx context.Context, request *DeleteSecurityTLDsRequest) error {
 	if request == nil {
 		return fmt.Errorf("delete security tlds: %w", errNilRequest)
 	}
-	path := fmt.Sprintf("%s/%s", profileAPIPath(request.ProfileID), securityTldsIDAPIPath(request.TldID))
+	path := fmt.Sprintf("%s/%s", profileAPIPath(request.ProfileID), securityTldsIDAPIPath(request.TLDID))
 	req, err := s.client.newRequest(http.MethodDelete, path, nil, nil)
 	if err != nil {
 		return fmt.Errorf("delete security tlds: %w", err)

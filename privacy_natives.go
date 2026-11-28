@@ -1,4 +1,3 @@
-//nolint:dupl // PrivacyNatives and SecurityTlds are separate API resources with the same shape; a shared generic is out of scope
 package nextdns
 
 import (
@@ -15,15 +14,15 @@ func privacyNativesIDAPIPath(id string) string {
 	return fmt.Sprintf("%s/%s", privacyNativesAPIPath, escapeSegment(id))
 }
 
-// PrivacyNatives represents a privacy native tracking protection of a profile.
-type PrivacyNatives struct {
+// PrivacyNative represents a privacy native tracking protection of a profile.
+type PrivacyNative struct {
 	ID string `json:"id"`
 }
 
 // CreatePrivacyNativesRequest encapsulates the request for creating a privacy native tracking protection list.
 type CreatePrivacyNativesRequest struct {
 	ProfileID      string
-	PrivacyNatives []*PrivacyNatives
+	PrivacyNatives []*PrivacyNative
 }
 
 // ListPrivacyNativesRequest encapsulates the request for getting the privacy native tracking protection list.
@@ -53,7 +52,7 @@ type DeletePrivacyNativesRequest struct {
 
 // privacyNativesResponse represents the NextDNS privacy native tracking protection service.
 type privacyNativesResponse struct {
-	PrivacyNatives []*PrivacyNatives `json:"data"`
+	PrivacyNatives []*PrivacyNative `json:"data"`
 }
 
 // PrivacyNativesService communicates with the NextDNS privacy native tracking protection API endpoint.
@@ -82,7 +81,7 @@ func (s *PrivacyNativesService) Create(ctx context.Context, request *CreatePriva
 }
 
 // List returns the privacy native tracking protection list.
-func (s *PrivacyNativesService) List(ctx context.Context, request *ListPrivacyNativesRequest) ([]*PrivacyNatives, error) {
+func (s *PrivacyNativesService) List(ctx context.Context, request *ListPrivacyNativesRequest) ([]*PrivacyNative, error) {
 	if request == nil {
 		return nil, fmt.Errorf("list privacy natives: %w", errNilRequest)
 	}

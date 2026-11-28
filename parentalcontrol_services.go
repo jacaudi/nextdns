@@ -1,4 +1,4 @@
-//nolint:dupl // ParentalControlServices and ParentalControlCategories are separate API resources with the same shape; a shared generic is out of scope
+//nolint:dupl // ParentalControlServiceEntry and ParentalControlCategoryEntry are separate API resources with the same shape; a shared generic is out of scope
 package nextdns
 
 import (
@@ -10,8 +10,8 @@ import (
 // parentalControlServicesAPIPath is the HTTP path for the parental control services API.
 const parentalControlServicesAPIPath = "parentalControl/services"
 
-// ParentalControlServices represents the parental control services of a profile.
-type ParentalControlServices struct {
+// ParentalControlServiceEntry represents a parental control service of a profile.
+type ParentalControlServiceEntry struct {
 	ID         string `json:"id,omitempty"`
 	Active     bool   `json:"active"`
 	Recreation bool   `json:"recreation"`
@@ -20,14 +20,14 @@ type ParentalControlServices struct {
 // CreateParentalControlServicesRequest encapsulates the request for creating a parental control services list.
 type CreateParentalControlServicesRequest struct {
 	ProfileID               string
-	ParentalControlServices []*ParentalControlServices
+	ParentalControlServices []*ParentalControlServiceEntry
 }
 
 // UpdateParentalControlServicesRequest encapsulates the request for updating a parental control services list.
 type UpdateParentalControlServicesRequest struct {
 	ProfileID               string
 	ID                      string
-	ParentalControlServices *ParentalControlServices
+	ParentalControlServices *ParentalControlServiceEntry
 }
 
 // ListParentalControlServicesRequest encapsulates the request for getting a parental control services list.
@@ -43,7 +43,7 @@ type DeleteParentalControlServicesRequest struct {
 
 // parentalControlServicesResponse represents the NextDNS parental control services service.
 type parentalControlServicesResponse struct {
-	ParentalControlServices []*ParentalControlServices `json:"data"`
+	ParentalControlServices []*ParentalControlServiceEntry `json:"data"`
 }
 
 // ParentalControlServicesService communicates with the NextDNS parental control services API endpoint.
@@ -72,7 +72,7 @@ func (s *ParentalControlServicesService) Create(ctx context.Context, request *Cr
 }
 
 // List returns a parental control services list.
-func (s *ParentalControlServicesService) List(ctx context.Context, request *ListParentalControlServicesRequest) ([]*ParentalControlServices, error) {
+func (s *ParentalControlServicesService) List(ctx context.Context, request *ListParentalControlServicesRequest) ([]*ParentalControlServiceEntry, error) {
 	if request == nil {
 		return nil, fmt.Errorf("list parental control services: %w", errNilRequest)
 	}

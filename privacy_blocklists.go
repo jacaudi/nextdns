@@ -15,8 +15,8 @@ func privacyBlocklistsIDAPIPath(id string) string {
 	return fmt.Sprintf("%s/%s", privacyBlocklistsAPIPath, escapeSegment(id))
 }
 
-// PrivacyBlocklists represents a privacy blocklist of a profile.
-type PrivacyBlocklists struct {
+// PrivacyBlocklist represents a privacy blocklist of a profile.
+type PrivacyBlocklist struct {
 	ID        string     `json:"id"`
 	Name      string     `json:"name,omitempty"`
 	Website   string     `json:"website,omitempty"`
@@ -29,7 +29,7 @@ type PrivacyBlocklists struct {
 // CreatePrivacyBlocklistsRequest encapsulates the request for creating a privacy blocklist.
 type CreatePrivacyBlocklistsRequest struct {
 	ProfileID         string
-	PrivacyBlocklists []*PrivacyBlocklists
+	PrivacyBlocklists []*PrivacyBlocklist
 }
 
 // ListPrivacyBlocklistsRequest encapsulates the request for getting the privacy blocklist.
@@ -59,7 +59,7 @@ type DeletePrivacyBlocklistsRequest struct {
 
 // privacyBlocklistsResponse represents the NextDNS privacy blocklist service.
 type privacyBlocklistsResponse struct {
-	PrivacyBlocklists []*PrivacyBlocklists `json:"data"`
+	PrivacyBlocklists []*PrivacyBlocklist `json:"data"`
 }
 
 // PrivacyBlocklistsService communicates with the NextDNS privacy blocklist API endpoint.
@@ -88,7 +88,7 @@ func (s *PrivacyBlocklistsService) Create(ctx context.Context, request *CreatePr
 }
 
 // List returns the privacy blocklist for a profile.
-func (s *PrivacyBlocklistsService) List(ctx context.Context, request *ListPrivacyBlocklistsRequest) ([]*PrivacyBlocklists, error) {
+func (s *PrivacyBlocklistsService) List(ctx context.Context, request *ListPrivacyBlocklistsRequest) ([]*PrivacyBlocklist, error) {
 	if request == nil {
 		return nil, fmt.Errorf("list privacy blocklists: %w", errNilRequest)
 	}

@@ -12,19 +12,19 @@ const securityAPIPath = "security"
 // Security represents the security settings of a profile.
 type Security struct {
 	ThreatIntelligenceFeeds bool `json:"threatIntelligenceFeeds"`
-	AiThreatDetection       bool `json:"aiThreatDetection"`
+	AIThreatDetection       bool `json:"aiThreatDetection"`
 	GoogleSafeBrowsing      bool `json:"googleSafeBrowsing"`
 	Cryptojacking           bool `json:"cryptojacking"`
 	DNSRebinding            bool `json:"dnsRebinding"`
-	Nrd                     bool `json:"nrd"`
+	NRD                     bool `json:"nrd"`
 	DDNS                    bool `json:"ddns"`
 	Parking                 bool `json:"parking"`
 
 	// The protections below are pointers so an Update that leaves them nil
-	// does not send false and switch them off. Only HighRiskTlds is in the
+	// does not send false and switch them off. Only HighRiskTLDs is in the
 	// API docs; the API returns the others too.
 
-	HighRiskTlds                    *bool `json:"highRiskTlds,omitempty"`
+	HighRiskTLDs                    *bool `json:"highRiskTlds,omitempty"`
 	NewlyActiveDomains              *bool `json:"newlyActiveDomains,omitempty"`
 	AlgorithmicallyGeneratedDomains *bool `json:"algorithmicallyGeneratedDomains,omitempty"`
 	FreeHostingDomains              *bool `json:"freeHostingDomains,omitempty"`

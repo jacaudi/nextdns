@@ -11,10 +11,10 @@ const privacyAPIPath = "privacy"
 
 // Privacy represents the privacy settings of a profile.
 type Privacy struct {
-	Blocklists        []*PrivacyBlocklists `json:"blocklists,omitempty"`
-	Natives           []*PrivacyNatives    `json:"natives,omitempty"`
-	DisguisedTrackers bool                 `json:"disguisedTrackers"`
-	AllowAffiliate    bool                 `json:"allowAffiliate"`
+	Blocklists        []*PrivacyBlocklist `json:"blocklists,omitempty"`
+	Natives           []*PrivacyNative    `json:"natives,omitempty"`
+	DisguisedTrackers bool                `json:"disguisedTrackers"`
+	AllowAffiliate    bool                `json:"allowAffiliate"`
 	// RotatingAdDomains is returned by the API but not yet in its docs. nil
 	// leaves the setting unchanged on Update.
 	RotatingAdDomains *bool `json:"rotatingAdDomains,omitempty"`
