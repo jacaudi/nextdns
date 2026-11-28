@@ -1,6 +1,7 @@
 package nextdns
 
 import (
+	"fmt"
 	"testing"
 
 	"github.com/matryer/is"
@@ -33,6 +34,29 @@ func TestDNSProtocolConstants(t *testing.T) {
 	c.Equal(string(ProtocolDoQ), "DNS-over-QUIC")
 	c.Equal(string(ProtocolUDP), "UDP")
 	c.Equal(string(ProtocolTCP), "TCP")
+}
+
+func TestEnumStrings(t *testing.T) {
+	tests := []struct {
+		name string
+		got  fmt.Stringer
+		want string
+	}{
+		{"AlignmentStart", AlignmentStart, "start"},
+		{"AlignmentEnd", AlignmentEnd, "end"},
+		{"AlignmentClock", AlignmentClock, "clock"},
+		{"PartialsNone", PartialsNone, "none"},
+		{"PartialsStart", PartialsStart, "start"},
+		{"PartialsEnd", PartialsEnd, "end"},
+		{"PartialsAll", PartialsAll, "all"},
+		{"TimeSeriesInterval", TimeSeriesInterval("1d"), "1d"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			c := is.New(t)
+			c.Equal(tt.got.String(), tt.want)
+		})
+	}
 }
 
 func TestLogRetentionConstants(t *testing.T) {

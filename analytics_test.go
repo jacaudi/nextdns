@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"testing"
+	"time"
 
 	"github.com/matryer/is"
 )
@@ -202,7 +203,7 @@ func TestAnalyticsGetDomains(t *testing.T) {
 	ctx := context.Background()
 	resp, err := client.Analytics.GetDomains(ctx, &GetAnalyticsDomainsRequest{
 		ProfileID: "abc123",
-		Status:    "blocked",
+		Status:    []LogStatus{StatusBlocked},
 		Root:      true,
 	})
 
@@ -826,7 +827,7 @@ func TestAnalyticsGetDomainsReasonFilter(t *testing.T) {
 
 	resp, err := client.Analytics.GetDomains(context.Background(), &GetAnalyticsDomainsRequest{
 		ProfileID: "abc123",
-		Status:    StatusBlocked,
+		Status:    []LogStatus{StatusBlocked},
 		Reason:    "blocklist:nextdns-recommended",
 	})
 	c.NoErr(err)
@@ -896,4 +897,67 @@ func FuzzAnalyticsRows(f *testing.F) {
 		}
 		_ = series.UnmarshalJSON(b) // must not panic
 	})
+}
+
+func TestAnalyticsSeriesQuery(t *testing.T) {
+	c := is.New(t)
+
+	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		c.Equal(r.URL.Path, "/profiles/abc123/analytics/status;series")
+		q := r.URL.Query()
+		c.Equal(q.Get("from"), "-7d")
+		c.Equal(q.Get("limit"), "2")
+		c.Equal(q.Get("interval"), "1d")
+		c.Equal(q.Get("alignment"), "clock")
+		c.Equal(q.Get("partials"), "all")
+		c.Equal(q.Get("timezone"), "Europe/Paris")
+		_, err := w.Write([]byte(`{"data":[],"meta":{"pagination":{"cursor":null},"series":{"times":[],"interval":86400}}}`))
+		c.NoErr(err)
+	}))
+	defer ts.Close()
+
+	client, err := New("k", WithBaseURL(ts.URL))
+	c.NoErr(err)
+
+	_, err = client.Analytics.GetStatusSeries(t.Context(), &GetAnalyticsTimeSeriesRequest{
+		ProfileID: "abc123",
+		Options: &AnalyticsTimeSeriesOptions{
+			AnalyticsOptions: AnalyticsOptions{From: TimeAgo(7 * 24 * time.Hour), Limit: 2},
+			Interval:         "1d",
+			Alignment:        AlignmentClock,
+			Partials:         PartialsAll,
+			Timezone:         "Europe/Paris",
+		},
+	})
+	c.NoErr(err)
+}
+
+func TestAnalyticsDomainsStatusList(t *testing.T) {
+	tests := []struct {
+		name    string
+		status  []LogStatus
+		want    string
+		present bool
+	}{
+		{"two_statuses", []LogStatus{StatusBlocked, StatusAllowed}, "blocked,allowed", true},
+		{"nil", nil, "", false},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			c := is.New(t)
+			ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				c.Equal(r.URL.Query().Get("status"), tt.want)
+				c.Equal(r.URL.Query().Has("status"), tt.present)
+				_, err := w.Write([]byte(`{"data":[],"meta":{"pagination":{"cursor":null}}}`))
+				c.NoErr(err)
+			}))
+			defer ts.Close()
+
+			client, err := New("k", WithBaseURL(ts.URL))
+			c.NoErr(err)
+
+			_, err = client.Analytics.GetDomains(t.Context(), &GetAnalyticsDomainsRequest{ProfileID: "abc123", Status: tt.status})
+			c.NoErr(err)
+		})
+	}
 }

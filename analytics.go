@@ -8,26 +8,27 @@ import (
 	"net/http"
 	"net/url"
 	"strconv"
+	"strings"
 )
 
 const analyticsAPIPath = "analytics"
 
 // AnalyticsOptions contains common parameters for all analytics endpoints.
 type AnalyticsOptions struct {
-	From   string // Date filter (ISO 8601, Unix timestamp, or relative like "-7d")
-	To     string // Date filter
-	Limit  int    // Results per page (1-500, default 10, per the API docs; SDK does not enforce)
-	Cursor string // Pagination cursor
-	Device string // Filter by device ID
+	From   TimeRef // Start of the range; empty means the API default
+	To     TimeRef // End of the range; empty means now
+	Limit  int     // Results per page (1-500, default 10, per the API docs; SDK does not enforce)
+	Cursor string  // Pagination cursor
+	Device string  // Filter by device ID
 }
 
 // AnalyticsTimeSeriesOptions extends AnalyticsOptions with time series parameters.
 type AnalyticsTimeSeriesOptions struct {
 	AnalyticsOptions
-	Interval  string // Window duration ("1h", "1d", or seconds)
-	Alignment string // "start", "end", or "clock"
-	Timezone  string // IANA timezone (e.g., "America/New_York")
-	Partials  string // "none", "start", "end", "all"
+	Interval  TimeSeriesInterval  // Window duration
+	Alignment TimeSeriesAlignment // How windows line up
+	Timezone  string              // IANA timezone (e.g., "America/New_York") for clock alignment
+	Partials  TimeSeriesPartials  // Which incomplete windows to keep
 }
 
 // AnalyticsEntry represents a single item in analytics responses.
@@ -189,8 +190,8 @@ type GetAnalyticsTimeSeriesRequest struct {
 type GetAnalyticsDomainsRequest struct {
 	ProfileID string
 	Options   *AnalyticsOptions
-	Status    LogStatus // Filter: "default", "blocked", "allowed"
-	Root      bool      // Aggregate by root domain
+	Status    []LogStatus // Filter: any of default, blocked, allowed; nil means all
+	Root      bool        // Aggregate by root domain
 	// Reason filters by one reason ID from GetReasons, e.g.
 	// "blocklist:nextdns-recommended" or "denylist". It does not imply a Status.
 	Reason string
@@ -393,10 +394,10 @@ func buildAnalyticsQuery(opts *AnalyticsOptions) url.Values {
 		return query
 	}
 	if opts.From != "" {
-		query.Set("from", opts.From)
+		query.Set("from", string(opts.From))
 	}
 	if opts.To != "" {
-		query.Set("to", opts.To)
+		query.Set("to", string(opts.To))
 	}
 	if opts.Limit > 0 {
 		query.Set("limit", strconv.Itoa(opts.Limit))
@@ -417,16 +418,16 @@ func buildTimeSeriesQuery(opts *AnalyticsTimeSeriesOptions) url.Values {
 	}
 	query := buildAnalyticsQuery(&opts.AnalyticsOptions)
 	if opts.Interval != "" {
-		query.Set("interval", opts.Interval)
+		query.Set("interval", string(opts.Interval))
 	}
 	if opts.Alignment != "" {
-		query.Set("alignment", opts.Alignment)
+		query.Set("alignment", string(opts.Alignment))
 	}
 	if opts.Timezone != "" {
 		query.Set("timezone", opts.Timezone)
 	}
 	if opts.Partials != "" {
-		query.Set("partials", opts.Partials)
+		query.Set("partials", string(opts.Partials))
 	}
 	return query
 }
@@ -493,8 +494,12 @@ func (s *AnalyticsService) GetDomains(ctx context.Context, request *GetAnalytics
 	}
 	path := analyticsPath(request.ProfileID, "domains")
 	query := buildAnalyticsQuery(request.Options)
-	if request.Status != "" {
-		query.Set("status", string(request.Status))
+	if len(request.Status) > 0 {
+		status := make([]string, len(request.Status))
+		for i, st := range request.Status {
+			status[i] = string(st)
+		}
+		query.Set("status", strings.Join(status, ","))
 	}
 	if request.Root {
 		query.Set("root", "true")
