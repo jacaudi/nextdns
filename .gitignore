@@ -17,9 +17,6 @@
 # Dot environment files
 .env
 
-# goreleaser files
-dist/
-
 # Private journal
 .private-journal/
 
