@@ -72,7 +72,7 @@ func callErr(t *testing.T, m, req reflect.Value) (err error) {
 		}
 		return nil
 	}
-	if rc, ok := out[0].Interface().(io.ReadCloser); ok && rc != nil {
+	if rc, ok := reflect.TypeAssert[io.ReadCloser](out[0]); ok && rc != nil {
 		_ = rc.Close()
 	}
 	err, _ = last.(error)
@@ -128,7 +128,7 @@ func TestEveryMethodEscapesPathIDs(t *testing.T) {
 			if !strings.HasPrefix(got, "/profiles/%C3%BC%2F..%2F..%2Fx") {
 				t.Fatalf("path = %q, want the profile ID kept in one escaped segment", got)
 			}
-			for _, seg := range strings.Split(got, "/") {
+			for seg := range strings.SplitSeq(got, "/") {
 				if seg == "." || seg == ".." || seg == "x" {
 					t.Fatalf("path = %q: an ID escaped its segment", got)
 				}

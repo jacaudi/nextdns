@@ -42,7 +42,7 @@ type ErrorResponse struct {
 		Detail string `json:"detail,omitempty"`
 		Source struct {
 			Parameter string `json:"parameter,omitempty"`
-		} `json:"source,omitempty"`
+		} `json:"source,omitzero"`
 	} `json:"errors"`
 }
 
@@ -129,8 +129,7 @@ func (e *Error) Unwrap() []error {
 
 // IsNotFound returns true if the error is a not found error.
 func IsNotFound(err error) bool {
-	var e *Error
-	if errors.As(err, &e) {
+	if e, ok := errors.AsType[*Error](err); ok {
 		return e.Type == ErrorTypeNotFound
 	}
 	return false
@@ -138,8 +137,7 @@ func IsNotFound(err error) bool {
 
 // IsAuthError returns true if the error is an authentication error.
 func IsAuthError(err error) bool {
-	var e *Error
-	if errors.As(err, &e) {
+	if e, ok := errors.AsType[*Error](err); ok {
 		return e.Type == ErrorTypeAuthentication
 	}
 	return false

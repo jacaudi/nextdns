@@ -115,7 +115,7 @@ type profilesResponse struct {
 		Pagination struct {
 			Cursor string `json:"cursor"`
 		} `json:"pagination"`
-	} `json:"meta,omitempty"`
+	} `json:"meta,omitzero"`
 }
 
 // ListProfilesResponse represents the response from listing profiles with pagination info.
