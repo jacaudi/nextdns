@@ -832,3 +832,68 @@ func TestAnalyticsGetDomainsReasonFilter(t *testing.T) {
 	c.NoErr(err)
 	c.Equal(resp.Data[0].ID, "app-measurement.com")
 }
+
+// AnalyticsEntry must not carry its own UnmarshalJSON: a promoted method would
+// take over decoding of any caller struct that embeds it.
+func TestAnalyticsEntryEmbeddableInCallerStruct(t *testing.T) {
+	c := is.New(t)
+
+	var row struct {
+		AnalyticsEntry
+		Extra string `json:"extra"`
+	}
+	c.NoErr(json.Unmarshal([]byte(`{"id":"blocklist:nextdns-recommended","queries":1,"extra":"hello"}`), &row))
+	c.Equal(row.Extra, "hello")
+	c.Equal(row.ID, "blocklist:nextdns-recommended")
+
+	var series struct {
+		AnalyticsTimeSeriesEntry
+		Extra string `json:"extra"`
+	}
+	c.NoErr(json.Unmarshal([]byte(`{"id":"blocklist:nextdns-recommended","queries":[1],"extra":"hello"}`), &series))
+	c.Equal(series.Extra, "hello")
+}
+
+// A string-valued "type" (not sent by any family today; queryTypes sends an
+// int) must not fail the whole response.
+func TestAnalyticsRowsTolerateStringType(t *testing.T) {
+	c := is.New(t)
+
+	var resp analyticsResponse
+	c.NoErr(json.Unmarshal([]byte(`{"data":[{"id":"8TD1G","name":"Laptop","type":"computer","queries":3},{"type":"28","name":"AAAA","queries":2}]}`), &resp))
+	c.Equal(resp.Data[0].ID, "8TD1G") // an id the API sends wins
+	c.Equal(resp.Data[1].ID, "28")
+}
+
+func TestAnalyticsRowsKeepEmptyAndNullData(t *testing.T) {
+	c := is.New(t)
+
+	var empty, null analyticsResponse
+	c.NoErr(json.Unmarshal([]byte(`{"data":[],"meta":{"pagination":{"cursor":null}}}`), &empty))
+	c.NoErr(json.Unmarshal([]byte(`{"data":null}`), &null))
+	c.True(empty.Data != nil) // [] stays an empty slice, as before
+	c.Equal(len(empty.Data), 0)
+	c.True(null.Data == nil)
+}
+
+func FuzzAnalyticsRows(f *testing.F) {
+	for _, seed := range []string{
+		`[{"status":"default","queries":1}]`,
+		`[{"domain":"www.example.org","root":"example.org","tracker":"facebook","queries":3}]`,
+		`[{"type":28,"name":"AAAA","queries":2}]`,
+		`[{"code":"US","name":"United States","domains":["www.apple.com"],"queries":5}]`,
+		`[{"company":"apple","queries":4}]`,
+		`[{"id":"8TD1G","name":"Laptop","queries":[1,2]}]`,
+		`[null]`, `null`, `[]`,
+	} {
+		f.Add([]byte(seed))
+	}
+	f.Fuzz(func(t *testing.T, b []byte) {
+		var rows analyticsRows
+		var series analyticsSeriesRows
+		if rows.UnmarshalJSON(b) == nil && json.Valid(b) && len(rows) > 0 && b[0] != '[' {
+			t.Fatalf("decoded %d rows from a non-array body %q", len(rows), b)
+		}
+		_ = series.UnmarshalJSON(b) // must not panic
+	})
+}
