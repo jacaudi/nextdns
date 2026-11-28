@@ -1,6 +1,7 @@
 package nextdns
 
 import (
+	"encoding/json"
 	"errors"
 	"net/http"
 	"net/http/httptest"
@@ -311,4 +312,37 @@ func TestErrorDetailPointer(t *testing.T) {
 	c.True(errors.As(err, &e))
 	c.Equal(e.Errors.Errors[0].Source.Pointer, "/fingerprint")
 	c.True(strings.Contains(err.Error(), "extraneous (pointer: /fingerprint)")) //nolint:tricorder // errstrcmp: the rendered pointer is the contract
+}
+
+const (
+	extraneousBody = `{"errors":[{"code":"extraneous","source":{"pointer":"/fingerprint"}}]}`
+	errorIn200Body = `{"errors":[{"code":"error"}]}`
+	nestedErrors   = `{"data":{"errors":[1]}}`
+)
+
+func FuzzErrorFromBytes(f *testing.F) {
+	// testdata/fuzz/FuzzErrorFromBytes holds the 400 and 403 seeds.
+	f.Add(http.StatusOK, []byte(errorIn200Body))
+	client := &Client{}
+	f.Fuzz(func(t *testing.T, status int, body []byte) {
+		e, ok := errors.AsType[*Error](client.errorFromBytes(status, body))
+		if !ok || e == nil || e.Error() == "" { //nolint:tricorder // errstrcmp: a non-empty message is the contract
+			t.Fatalf("errorFromBytes(%d, %q) = %v, want a non-empty *Error", status, body, e)
+		}
+	})
+}
+
+func FuzzHasTopLevelErrors(f *testing.F) {
+	if hasTopLevelErrors([]byte(nestedErrors)) {
+		f.Fatalf("hasTopLevelErrors(%s) = true, want false", nestedErrors)
+	}
+	// testdata/fuzz/FuzzHasTopLevelErrors holds the errorIn200Body seed.
+	for _, b := range []string{extraneousBody, "Forbidden", nestedErrors} {
+		f.Add([]byte(b))
+	}
+	f.Fuzz(func(t *testing.T, body []byte) {
+		if hasTopLevelErrors(body) && !json.Valid(body) {
+			t.Fatalf("hasTopLevelErrors(%q) = true for invalid JSON", body)
+		}
+	})
 }
