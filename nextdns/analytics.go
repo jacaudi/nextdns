@@ -163,9 +163,15 @@ type GetAnalyticsDomainsRequest struct {
 	Options   *AnalyticsOptions
 	Status    LogStatus // Filter: "default", "blocked", "allowed"
 	Root      bool      // Aggregate by root domain
+	// Reason filters by one reason ID from GetReasons, e.g.
+	// "blocklist:nextdns-recommended" or "denylist". It does not imply a Status.
+	Reason string
 }
 
 // GetAnalyticsDomainsTimeSeriesRequest includes domain-specific filters for time series.
+//
+// Deprecated: the API has no domains;series endpoint (it answers 404
+// notFound), so GetDomainsSeries always fails. Use GetDomains.
 type GetAnalyticsDomainsTimeSeriesRequest struct {
 	ProfileID string
 	Options   *AnalyticsTimeSeriesOptions
@@ -511,6 +517,9 @@ func (s *analyticsService) GetDomains(ctx context.Context, request *GetAnalytics
 	}
 	if request.Root {
 		query.Set("root", "true")
+	}
+	if request.Reason != "" {
+		query.Set("reason", request.Reason)
 	}
 
 	req, err := s.client.newRequest(http.MethodGet, path, query, nil)
