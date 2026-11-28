@@ -28,6 +28,23 @@ type Security struct {
 	// Create or Update, set this field to the same value.
 	Csam bool            `json:"csam"`
 	Tlds []*SecurityTlds `json:"tlds,omitempty"`
+
+	// The protections below are pointers so an Update that leaves them nil
+	// does not send false and switch them off. Only HighRiskTlds is in the
+	// API docs; the API returns the others too.
+
+	HighRiskTlds                    *bool `json:"highRiskTlds,omitempty"`
+	NewlyActiveDomains              *bool `json:"newlyActiveDomains,omitempty"`
+	AlgorithmicallyGeneratedDomains *bool `json:"algorithmicallyGeneratedDomains,omitempty"`
+	FreeHostingDomains              *bool `json:"freeHostingDomains,omitempty"`
+	TunnelingEndpoints              *bool `json:"tunnelingEndpoints,omitempty"`
+	DataDropServices                *bool `json:"dataDropServices,omitempty"`
+	ResidentialHosting              *bool `json:"residentialHosting,omitempty"`
+	UntrustedCertificates           *bool `json:"untrustedCertificates,omitempty"`
+	FastFluxNetworks                *bool `json:"fastFluxNetworks,omitempty"`
+	DNSDataExfiltration             *bool `json:"dnsDataExfiltration,omitempty"`
+	DNSPayloadDelivery              *bool `json:"dnsPayloadDelivery,omitempty"`
+	DecentralizedWebGateways        *bool `json:"decentralizedWebGateways,omitempty"`
 }
 
 // UpdateSecurityRequest encapsulates the request for updating security settings.
