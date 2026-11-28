@@ -68,7 +68,7 @@ func (s *DenylistService) Create(ctx context.Context, request *CreateDenylistReq
 		return fmt.Errorf("create denylist: %w", err)
 	}
 
-	err = s.client.do(ctx, req, nil)
+	err = s.client.do(req, nil)
 	if err != nil {
 		return fmt.Errorf("create denylist: %w", err)
 	}
@@ -88,7 +88,7 @@ func (s *DenylistService) List(ctx context.Context, request *ListDenylistRequest
 	}
 
 	var response denylistResponse
-	err = s.client.do(ctx, req, &response)
+	err = s.client.do(req, &response)
 	if err != nil {
 		return nil, fmt.Errorf("list denylist: %w", err)
 	}
@@ -113,7 +113,7 @@ func (s *DenylistService) Update(ctx context.Context, request *UpdateDenylistReq
 		return fmt.Errorf("update denylist: %w", err)
 	}
 
-	err = s.client.do(ctx, req, nil)
+	err = s.client.do(req, nil)
 	if err != nil {
 		return fmt.Errorf("update denylist: %w", err)
 	}
@@ -132,7 +132,7 @@ func (s *DenylistService) Delete(ctx context.Context, request *DeleteDenylistReq
 		return fmt.Errorf("delete denylist: %w", err)
 	}
 
-	err = s.client.do(ctx, req, nil)
+	err = s.client.do(req, nil)
 	if err != nil {
 		return fmt.Errorf("delete denylist: %w", err)
 	}
@@ -151,7 +151,7 @@ func (s *DenylistService) Add(ctx context.Context, request *AddDenylistRequest) 
 		return fmt.Errorf("add denylist: %w", err)
 	}
 
-	err = s.client.do(ctx, req, nil)
+	err = s.client.do(req, nil)
 	if err != nil {
 		return fmt.Errorf("add denylist: %w", err)
 	}

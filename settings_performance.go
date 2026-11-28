@@ -50,7 +50,7 @@ func (s *SettingsPerformanceService) Get(ctx context.Context, request *GetSettin
 	}
 
 	var response settingsPerformanceResponse
-	err = s.client.do(ctx, req, &response)
+	err = s.client.do(req, &response)
 	if err != nil {
 		return nil, fmt.Errorf("get settings performance: %w", err)
 	}
@@ -69,7 +69,7 @@ func (s *SettingsPerformanceService) Update(ctx context.Context, request *Update
 		return fmt.Errorf("update settings performance: %w", err)
 	}
 
-	err = s.client.do(ctx, req, nil)
+	err = s.client.do(req, nil)
 	if err != nil {
 		return fmt.Errorf("update settings performance: %w", err)
 	}

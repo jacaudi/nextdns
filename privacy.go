@@ -66,7 +66,7 @@ func (s *PrivacyService) Get(ctx context.Context, request *GetPrivacyRequest) (*
 	}
 
 	var response privacyResponse
-	err = s.client.do(ctx, req, &response)
+	err = s.client.do(req, &response)
 	if err != nil {
 		return nil, fmt.Errorf("get privacy: %w", err)
 	}
@@ -85,7 +85,7 @@ func (s *PrivacyService) Update(ctx context.Context, request *UpdatePrivacyReque
 		return fmt.Errorf("update privacy: %w", err)
 	}
 
-	err = s.client.do(ctx, req, nil)
+	err = s.client.do(req, nil)
 	if err != nil {
 		return fmt.Errorf("update privacy: %w", err)
 	}

@@ -67,7 +67,7 @@ func (s *SecurityService) Get(ctx context.Context, request *GetSecurityRequest) 
 	}
 
 	var response securityResponse
-	err = s.client.do(ctx, req, &response)
+	err = s.client.do(req, &response)
 	if err != nil {
 		return nil, fmt.Errorf("get security: %w", err)
 	}
@@ -86,7 +86,7 @@ func (s *SecurityService) Update(ctx context.Context, request *UpdateSecurityReq
 		return fmt.Errorf("update security: %w", err)
 	}
 
-	err = s.client.do(ctx, req, nil)
+	err = s.client.do(req, nil)
 	if err != nil {
 		return fmt.Errorf("update security: %w", err)
 	}

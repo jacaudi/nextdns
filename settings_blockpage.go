@@ -47,7 +47,7 @@ func (s *SettingsBlockPageService) Get(ctx context.Context, request *GetSettings
 	}
 
 	var response settingsBlockPageResponse
-	err = s.client.do(ctx, req, &response)
+	err = s.client.do(req, &response)
 	if err != nil {
 		return nil, fmt.Errorf("get settings block page: %w", err)
 	}
@@ -66,7 +66,7 @@ func (s *SettingsBlockPageService) Update(ctx context.Context, request *UpdateSe
 		return fmt.Errorf("update settings block page: %w", err)
 	}
 
-	err = s.client.do(ctx, req, nil)
+	err = s.client.do(req, nil)
 	if err != nil {
 		return fmt.Errorf("update settings block page: %w", err)
 	}

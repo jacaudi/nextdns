@@ -71,7 +71,7 @@ func (s *RewritesService) Create(ctx context.Context, request *CreateRewritesReq
 	}
 
 	response := &createRewritesResponse{}
-	err = s.client.do(ctx, req, &response)
+	err = s.client.do(req, &response)
 	if err != nil {
 		return "", fmt.Errorf("create rewrites: %w", err)
 	}
@@ -91,7 +91,7 @@ func (s *RewritesService) List(ctx context.Context, request *ListRewritesRequest
 	}
 
 	var response rewritesResponse
-	err = s.client.do(ctx, req, &response)
+	err = s.client.do(req, &response)
 	if err != nil {
 		return nil, fmt.Errorf("list rewrites: %w", err)
 	}
@@ -110,7 +110,7 @@ func (s *RewritesService) Delete(ctx context.Context, request *DeleteRewritesReq
 		return fmt.Errorf("delete rewrites: %w", err)
 	}
 
-	err = s.client.do(ctx, req, nil)
+	err = s.client.do(req, nil)
 	if err != nil {
 		return fmt.Errorf("delete rewrites: %w", err)
 	}

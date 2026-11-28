@@ -71,7 +71,7 @@ func (s *PrivacyNativesService) Create(ctx context.Context, request *CreatePriva
 		return fmt.Errorf("create privacy natives: %w", err)
 	}
 
-	err = s.client.do(ctx, req, &privacyNativesResponse{})
+	err = s.client.do(req, &privacyNativesResponse{})
 	if err != nil {
 		return fmt.Errorf("create privacy natives: %w", err)
 	}
@@ -91,7 +91,7 @@ func (s *PrivacyNativesService) List(ctx context.Context, request *ListPrivacyNa
 	}
 
 	var response privacyNativesResponse
-	err = s.client.do(ctx, req, &response)
+	err = s.client.do(req, &response)
 	if err != nil {
 		return nil, fmt.Errorf("list privacy natives: %w", err)
 	}
@@ -110,7 +110,7 @@ func (s *PrivacyNativesService) Add(ctx context.Context, request *AddPrivacyNati
 		return fmt.Errorf("add privacy natives: %w", err)
 	}
 
-	err = s.client.do(ctx, req, nil)
+	err = s.client.do(req, nil)
 	if err != nil {
 		return fmt.Errorf("add privacy natives: %w", err)
 	}
@@ -134,7 +134,7 @@ func (s *PrivacyNativesService) Update(ctx context.Context, request *UpdatePriva
 		return fmt.Errorf("update privacy natives: %w", err)
 	}
 
-	err = s.client.do(ctx, req, nil)
+	err = s.client.do(req, nil)
 	if err != nil {
 		return fmt.Errorf("update privacy natives: %w", err)
 	}
@@ -153,7 +153,7 @@ func (s *PrivacyNativesService) Delete(ctx context.Context, request *DeletePriva
 		return fmt.Errorf("delete privacy natives: %w", err)
 	}
 
-	err = s.client.do(ctx, req, nil)
+	err = s.client.do(req, nil)
 	if err != nil {
 		return fmt.Errorf("delete privacy natives: %w", err)
 	}

@@ -61,7 +61,7 @@ func (s *ParentalControlCategoriesService) Create(ctx context.Context, request *
 		return fmt.Errorf("create parental control categories: %w", err)
 	}
 
-	err = s.client.do(ctx, req, &parentalControlCategoriesResponse{})
+	err = s.client.do(req, &parentalControlCategoriesResponse{})
 	if err != nil {
 		return fmt.Errorf("create parental control categories: %w", err)
 	}
@@ -81,7 +81,7 @@ func (s *ParentalControlCategoriesService) List(ctx context.Context, request *Li
 	}
 
 	var response parentalControlCategoriesResponse
-	err = s.client.do(ctx, req, &response)
+	err = s.client.do(req, &response)
 	if err != nil {
 		return nil, fmt.Errorf("list parental control categories: %w", err)
 	}
@@ -106,7 +106,7 @@ func (s *ParentalControlCategoriesService) Update(ctx context.Context, request *
 		return fmt.Errorf("update parental control categories: %w", err)
 	}
 
-	err = s.client.do(ctx, req, nil)
+	err = s.client.do(req, nil)
 	if err != nil {
 		return fmt.Errorf("update parental control categories: %w", err)
 	}
@@ -125,7 +125,7 @@ func (s *ParentalControlCategoriesService) Delete(ctx context.Context, request *
 		return fmt.Errorf("delete parental control categories: %w", err)
 	}
 
-	err = s.client.do(ctx, req, nil)
+	err = s.client.do(req, nil)
 	if err != nil {
 		return fmt.Errorf("delete parental control categories: %w", err)
 	}

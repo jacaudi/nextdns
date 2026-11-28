@@ -183,7 +183,7 @@ func (s *LogsService) Get(ctx context.Context, request *GetLogsRequest) (*LogsRe
 	}
 
 	var response logsResponse
-	err = s.client.do(ctx, req, &response)
+	err = s.client.do(req, &response)
 	if err != nil {
 		return nil, fmt.Errorf("get logs: %w", err)
 	}
@@ -207,7 +207,7 @@ func (s *LogsService) Clear(ctx context.Context, request *ClearLogsRequest) erro
 		return fmt.Errorf("clear logs: %w", err)
 	}
 
-	err = s.client.do(ctx, req, nil)
+	err = s.client.do(req, nil)
 	if err != nil {
 		return fmt.Errorf("clear logs: %w", err)
 	}
@@ -269,7 +269,7 @@ func (s *LogsService) DownloadURL(ctx context.Context, request *DownloadLogsRequ
 	var response struct {
 		Data DownloadLogsURLResponse `json:"data"`
 	}
-	err = s.client.send(ctx, req, &response, false) // the body's URL carries the download token
+	err = s.client.send(req, &response, false) // the body's URL carries the download token
 	if err != nil {
 		return nil, fmt.Errorf("get logs download url: %w", err)
 	}

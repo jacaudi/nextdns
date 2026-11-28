@@ -267,15 +267,13 @@ func New(apiKey Secret, opts ...ClientOption) (*Client, error) {
 }
 
 // do executes an HTTP request and decodes the response into v.
-func (c *Client) do(ctx context.Context, req *http.Request, v any) error {
-	return c.send(ctx, req, v, true)
+func (c *Client) do(req *http.Request, v any) error {
+	return c.send(req, v, true)
 }
 
 // send is do with control over whether the debug log records the response
 // body; pass false for a body that carries a secret.
-func (c *Client) send(ctx context.Context, req *http.Request, v any, logBody bool) error {
-	req = req.WithContext(ctx)
-
+func (c *Client) send(req *http.Request, v any, logBody bool) error {
 	res, err := c.client.Do(req)
 	if err != nil {
 		return requestError(req, err)

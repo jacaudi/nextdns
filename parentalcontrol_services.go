@@ -73,7 +73,7 @@ func (s *ParentalControlServicesService) Create(ctx context.Context, request *Cr
 		return fmt.Errorf("create parental control services: %w", err)
 	}
 
-	err = s.client.do(ctx, req, &parentalControlServicesResponse{})
+	err = s.client.do(req, &parentalControlServicesResponse{})
 	if err != nil {
 		return fmt.Errorf("create parental control services: %w", err)
 	}
@@ -93,7 +93,7 @@ func (s *ParentalControlServicesService) List(ctx context.Context, request *List
 	}
 
 	var response parentalControlServicesResponse
-	err = s.client.do(ctx, req, &response)
+	err = s.client.do(req, &response)
 	if err != nil {
 		return nil, fmt.Errorf("list parental control services: %w", err)
 	}
@@ -116,7 +116,7 @@ func (s *ParentalControlServicesService) Update(ctx context.Context, request *Up
 		return fmt.Errorf("update parental control services: %w", err)
 	}
 
-	err = s.client.do(ctx, req, nil)
+	err = s.client.do(req, nil)
 	if err != nil {
 		return fmt.Errorf("update parental control services: %w", err)
 	}
@@ -135,7 +135,7 @@ func (s *ParentalControlServicesService) Delete(ctx context.Context, request *De
 		return fmt.Errorf("delete parental control services: %w", err)
 	}
 
-	err = s.client.do(ctx, req, nil)
+	err = s.client.do(req, nil)
 	if err != nil {
 		return fmt.Errorf("delete parental control services: %w", err)
 	}
