@@ -1,124 +1,199 @@
-# Migrating from v0.x to v1.0.0
+# Migrating from v0.x to v1
 
-This guide walks through each breaking change and the migration steps.
+Every breaking change from v0.15 to v1, in the order you will hit them. On a release before v0.15, also read section 13.
 
-## 1. `WithAPIKey` takes `Secret`
+## 1. Import path
+
+The module is `github.com/jacaudi/nextdns` and the package sits at its root.
+
+```bash
+go get github.com/jacaudi/nextdns
+```
 
 ```go
 // v0.x
-client, _ := nextdns.New(nextdns.WithAPIKey("my-key"))
+import "github.com/jacaudi/nextdns-go/nextdns"
 
-// v1.0.0
-client, _ := nextdns.New(nextdns.WithAPIKey(nextdns.Secret("my-key")))
+// v1
+import "github.com/jacaudi/nextdns"
 ```
 
-`Secret` is a string wrapper that hides its value in fmt and JSON output. Call `.Expose()` to retrieve the underlying string when needed.
+The package name stays `nextdns`. Go 1.27 or newer is required.
 
-## 2. `Debug` removed; use `WithLogger`
+## 2. `New(apiKey, …)`
+
+The API key is `New`'s first argument. `WithAPIKey` is removed.
 
 ```go
 // v0.x
-client, _ := nextdns.New(nextdns.WithDebug())
+client, err := nextdns.New(nextdns.WithAPIKey(nextdns.Secret(key)))
 
-// v1.0.0
-import "log/slog"
-import "os"
-
-logger := slog.New(slog.NewJSONHandler(os.Stderr, &slog.HandlerOptions{Level: slog.LevelDebug}))
-client, _ := nextdns.New(nextdns.WithLogger(logger))
+// v1
+client, err := nextdns.New(nextdns.Secret(key))
 ```
 
-Debug output now goes through `slog` at `LevelDebug`. The SDK never writes to stdout.
+An empty key returns `ErrEmptyAPIToken`. `WithBaseURL`, `WithHTTPClient` and `WithLogger` are unchanged.
 
-## 3. `Profiles` (list-item) renamed to `ProfileSummary`
+The `User-Agent` is now `jacaudi-nextdns/<version> (+https://github.com/jacaudi/nextdns)`.
+
+## 3. Removed interfaces and constructors
+
+Each `Client` field is a concrete `*XxxService` struct with the same name as the v0 interface. The constructors are removed: `NewAllowlistService`, `NewAnalyticsService`, `NewDenylistService`, `NewLogsService`, `NewParentalControlService`, `NewParentalControlServicesService`, `NewParentalControlCategoriesService`, `NewPrivacyService`, `NewPrivacyBlocklistsService`, `NewPrivacyNativesService`, `NewProfilesService`, `NewRewritesService`, `NewSecurityService`, `NewSecurityTldsService`, `NewSettingsService`, `NewSettingsBlockPageService`, `NewSettingsLogsService`, `NewSettingsPerformanceService`, `NewSetupService`, `NewSetupLinkedIPService`. Use the fields on the client from `New`.
+
+To fake a service in tests, declare the interface you need in your own package:
+
+```go
+type profileGetter interface {
+	Get(context.Context, *nextdns.GetProfileRequest) (*nextdns.Profile, error)
+}
+
+func load(ctx context.Context, p profileGetter, id string) (*nextdns.Profile, error) {
+	return p.Get(ctx, &nextdns.GetProfileRequest{ProfileID: id})
+}
+
+// production: load(ctx, client.Profiles, "abc123")
+```
+
+## 4. Renames
+
+JSON keys are unchanged. A renamed type keeps its other fields and methods under their old names: `Active`, `Recreation`, `Content`, `Description`, `Entries`, `UpdatedOn`, `Options`, `Pagination`, `Series`, and `SecurityTLDsService`'s `Add`, `Create`, `Delete`, `List`, `Update`.
+
+| v0.x | v1 |
+|---|---|
+| `Allowlist` (entry type) | `AllowlistEntry` |
+| `Denylist` (entry type) | `DenylistEntry` |
+| `ParentalControlServices` (entry type) | `ParentalControlServiceEntry` |
+| `ParentalControlCategories` (entry type) | `ParentalControlCategoryEntry` |
+| `PrivacyBlocklists` (entry type) | `PrivacyBlocklist` |
+| `PrivacyNatives` (entry type) | `PrivacyNative` |
+| `Rewrites` (entry type) | `Rewrite` |
+| `SecurityTlds` (entry type) | `SecurityTLD` |
+| `SecurityTldsService`, `Client.SecurityTlds` | `SecurityTLDsService`, `Client.SecurityTLDs` |
+| `AddSecurityTldsRequest`, `CreateSecurityTldsRequest`, `DeleteSecurityTldsRequest`, `ListSecurityTldsRequest`, `UpdateSecurityTldsRequest` | `AddSecurityTLDsRequest`, `CreateSecurityTLDsRequest`, `DeleteSecurityTLDsRequest`, `ListSecurityTLDsRequest`, `UpdateSecurityTLDsRequest` |
+| `CreateSecurityTldsRequest.SecurityTlds` | `CreateSecurityTLDsRequest.SecurityTLDs` |
+| `DeleteSecurityTldsRequest.TldID`, `UpdateSecurityTldsRequest.TldID` | `…SecurityTLDsRequest.TLDID` |
+| `Security.AiThreatDetection` | `Security.AIThreatDetection` |
+| `Security.Nrd` | `Security.NRD` |
+| `Security.HighRiskTlds` | `Security.HighRiskTLDs` |
+| `Settings.Csam` | `Settings.CSAM` |
+| `SettingsPerformance.Ecs` | `SettingsPerformance.ECS` |
+| `SettingsPerformance.CnameFlattening` | `SettingsPerformance.CNAMEFlattening` |
+| `Setup.Ipv4`, `Setup.Ipv6`, `Setup.Dnscrypt` | `Setup.IPv4`, `Setup.IPv6`, `Setup.DNSCrypt` |
+| `SetupLinkedIP.Ddns` (`string`) | `SetupLinkedIP.DDNS` (`*string`) |
+| `AnalyticsService.GetStatus`, `GetStatusSeries` | `Status`, `StatusSeries` |
+| `GetDomains` | `Domains` |
+| `GetQueryTypes`, `GetQueryTypesSeries` | `QueryTypes`, `QueryTypesSeries` |
+| `GetReasons`, `GetReasonsSeries` | `Reasons`, `ReasonsSeries` |
+| `GetIPs`, `GetIPsSeries` | `IPs`, `IPsSeries` |
+| `GetDNSSEC`, `GetDNSSECSeries` | `DNSSEC`, `DNSSECSeries` |
+| `GetEncryption`, `GetEncryptionSeries` | `Encryption`, `EncryptionSeries` |
+| `GetIPVersions`, `GetIPVersionsSeries` | `IPVersions`, `IPVersionsSeries` |
+| `GetProtocols`, `GetProtocolsSeries` | `Protocols`, `ProtocolsSeries` |
+| `GetDevices`, `GetDevicesSeries` | `Devices`, `DevicesSeries` |
+| `GetDestinations` with `DestinationCountries` | `DestinationCountries` |
+| `GetDestinations` with `DestinationGAFAM` | `DestinationCompanies` |
+| `GetDestinationsSeries` | `DestinationCountriesSeries`, `DestinationCompaniesSeries` |
+| `GetAnalyticsDestinationsRequest`, `GetAnalyticsDestinationsTimeSeriesRequest` | `GetAnalyticsRequest`, `GetAnalyticsTimeSeriesRequest` |
+| `AnalyticsEntry`, `AnalyticsTimeSeriesEntry` | one row type per family (section 8) |
+| `AnalyticsDNSSECResponse`, `AnalyticsEncryptionResponse`, `AnalyticsIPVersionResponse`, `AnalyticsProtocolResponse` | `AnalyticsResponse[AnalyticsDNSSECEntry]`, `…[AnalyticsEncryptionEntry]`, `…[AnalyticsIPVersionEntry]`, `…[AnalyticsProtocolEntry]` |
+| `AnalyticsDNSSECTimeSeriesResponse`, `AnalyticsEncryptionTimeSeriesResponse`, `AnalyticsIPVersionTimeSeriesResponse`, `AnalyticsProtocolTimeSeriesResponse` | `AnalyticsTimeSeriesResponse[AnalyticsDNSSECTimeSeriesEntry]`, and so on |
+
+## 5. Removals
+
+| Removed | Use instead |
+|---|---|
+| `Security.Csam` | `Settings.CSAM` |
+| `Security.IdnHomographs`, `Security.Typosquatting`, `Security.Dga` | nothing: the API ignored them and always returned `false` |
+| `Security.Tlds` | `Client.SecurityTLDs`, or a `Denylist` entry such as ID `"zip"` |
+| `GetDomainsSeries`, `GetAnalyticsDomainsTimeSeriesRequest` | `Domains`: the API has no `domains;series` endpoint |
+| `WithRateLimitObserver`, `RateLimit` (`Limit`, `Remaining`, `Reset`) | nothing: NextDNS sends no rate-limit headers |
+| `ListProfileRequest.Cursor`, `ListProfilesResponse.Cursor` | nothing: `/profiles` is not paginated |
+| `DestinationType`, its `String` method, `DestinationCountries` and `DestinationGAFAM` constants | `DestinationCountries` and `DestinationCompanies` methods |
+| `UpdateProfileRequest.MarshalJSON` | nothing: read-only fields are stripped before sending (section 7) |
+
+## 6. Pointer fields and `new(v)`
+
+Every writable scalar in a request body is a pointer with `omitempty` (`*bool`, `*string`, typed-enum pointers); nested structs and slices are pointers or slices. Write values with Go's `new(expr)`:
+
+```go
+err := client.Security.Update(ctx, &nextdns.UpdateSecurityRequest{
+	ProfileID: "abc123",
+	Security:  &nextdns.Security{AIThreatDetection: new(true)},
+})
+```
+
+Read with a nil check: `if s.NRD != nil && *s.NRD { … }`. IDs stay plain `string`.
+
+## 7. Create and update semantics
+
+- An omitted (nil) field is not sent. On `Update` the server keeps its value; on `Create` it applies its default. v0 sent unset `bool`s as `false`, which switched protections off.
+- A slice inside an object update (`Profile.Denylist`, `Allowlist`, `Rewrites`) replaces the whole list. Change one entry through `Client.Denylist`, `Client.Allowlist` or `Client.Rewrites`.
+- Read-only fields (for example `Profile.ID`, `Fingerprint` and `Setup`, every `PrivacyBlocklist` field but `ID`, `ParentalControlServiceEntry.Website`, `Rewrite.ID` and `Type`, every `SetupLinkedIP` field but `DDNS`) are never sent, so a Get → change → Update round trip works. Your value is never modified.
+
+## 8. Analytics: per-family types and the `Destinations` split
+
+Each family returns `*AnalyticsResponse[T]` or `*AnalyticsTimeSeriesResponse[T]` with its own row type, keyed by the field the API sends: `AnalyticsStatusEntry.Status`, `AnalyticsDomainEntry.Domain` (plus `Root`, `Tracker`), `AnalyticsCountryEntry.Code`, `AnalyticsCompanyEntry.Company`, and so on. The shared `AnalyticsEntry` row type is gone; read the family's own fields.
 
 ```go
 // v0.x
-var p nextdns.Profiles
+res, err := client.Analytics.GetDestinations(ctx, &nextdns.GetAnalyticsDestinationsRequest{
+	ProfileID: "abc123", Type: nextdns.DestinationCountries,
+})
+for _, e := range res.Data { fmt.Println(e.ID, e.Queries) }
 
-// v1.0.0
-var p nextdns.ProfileSummary
+// v1
+res, err := client.Analytics.DestinationCountries(ctx, &nextdns.GetAnalyticsRequest{ProfileID: "abc123"})
+for _, e := range res.Data { fmt.Println(e.Code, e.Queries) }
 ```
 
-`Profile` (the detail type) is unchanged. The plural-vs-singular ambiguity is gone.
+## 9. Type changes
 
-## 4. Service constructors return interfaces
+| Field | v0.x | v1 |
+|---|---|---|
+| `AnalyticsOptions.From`/`To`, `LogsQueryOptions.From`/`To` | `string` | `TimeRef`: `TimeNow`, `TimeAgo(24*time.Hour)`, `TimeRFC3339(t)`, `TimeUnix(t)` |
+| `AnalyticsTimeSeriesOptions.Interval` | `string` | `TimeSeriesInterval` |
+| `AnalyticsTimeSeriesOptions.Alignment` | `string` | `TimeSeriesAlignment` (`AlignmentStart`, `AlignmentEnd`, `AlignmentClock`) |
+| `AnalyticsTimeSeriesOptions.Partials` | `string` | `TimeSeriesPartials` (`PartialsNone`, `PartialsStart`, `PartialsEnd`, `PartialsAll`) |
+| `GetAnalyticsDomainsRequest.Status` | `LogStatus` | `[]LogStatus` (nil means all) |
+| `SettingsLogs.Location` | `string` | `*LogLocation` (`LogLocationUS`, `LogLocationEU`, `LogLocationCH`) |
+| `PrivacyBlocklist.Name`, `Website` | `string` | `*string` |
+
+## 10. Errors
+
+- Every error names its operation and request: `get profile: GET /profiles/abc123: …`. The path is escaped.
+- Errors no longer contain a `*url.Error` (its text carried the full URL). Replace `errors.As(err, &urlErr)` with `errors.As(err, &netErr)` on a `net.Error`, or `errors.Is(err, context.DeadlineExceeded)`; the inner error is still in the chain.
+- Branch with the sentinels: `errors.Is(err, nextdns.ErrNotFound)` (404), `ErrUnauthorized` (403), `ErrDuplicate` (an error detail with code `duplicate`). `IsNotFound`, `IsAuthError`, `IsDuplicateError` and `HasErrorCode` remain.
+- `ErrorResponse.Errors` is `[]ErrorDetail` (was an anonymous struct); each `ErrorDetail.Source` has `Parameter` and `Pointer` (a JSON pointer into the request body).
+- A nil request or an empty, `.` or `..` ID returns an error wrapping `ErrInvalidRequest`. A nil context returns an error instead of panicking.
+
+## 11. `Logs.Stream` end
+
+A clean server close now ends iteration without an error; v0 yielded `(nil, io.EOF)` last. Code that waits for `io.EOF` still compiles but never sees it: remove the check and treat the loop's end as the clean close.
 
 ```go
-// v0.x — these returned *profilesService (unexported)
-srv := nextdns.NewProfilesService(client)
-
-// v1.0.0 — these return ProfilesService (interface)
-srv := nextdns.NewProfilesService(client)
+for entry, err := range client.Logs.Stream(ctx, req) {
+	if err != nil { // a real failure, or ctx cancelled (errors.Is(err, context.Canceled))
+		return err
+	}
+	process(entry)
+}
+// clean close
 ```
 
-The change is invisible in nearly all consumer code. Type assertions on the returned value need updating.
+## 12. `SecurityTLDsService` is deprecated
 
-## 5. Strong-typed enums
+`Client.SecurityTLDs` and `SecurityTLDsService` are kept but deprecated: NextDNS deprecated manual TLD blocking. Block a TLD with a `Denylist` entry (for example ID `"zip"`). The endpoints have no scheduled removal date.
 
-```go
-// v0.x
-opts := &nextdns.AnalyticsOptions{...}
-client.Analytics.GetDomains(ctx, &nextdns.GetAnalyticsDomainsRequest{
-    Status: "blocked",
-})
+## 13. Coming from before v0.15
 
-// v1.0.0
-client.Analytics.GetDomains(ctx, &nextdns.GetAnalyticsDomainsRequest{
-    Status: nextdns.StatusBlocked,
-})
-```
+v0.14.0 also broke these; each row gives the v1 form.
 
-Affected types: `LogStatus`, `SortOrder`, `DestinationType`, `DNSProtocol`, `LogRetention`.
+| Before v0.14 | v1 |
+|---|---|
+| `WithDebug()`, `Client.Debug` | `WithLogger(slog.New(…))`; debug records at `slog.LevelDebug` |
+| `Profiles` (list-item type) | `ProfileSummary` |
+| `WithAPIKey("key")` (`string`) | `New(nextdns.Secret("key"))`: the key is `New`'s first argument (section 2) |
+| `string`/`int` enum fields | typed: `LogStatus`, `SortOrder`, `DNSProtocol`, `LogRetention` (untyped literals still compile; a `string` variable needs a conversion) |
+| default client from `cleanhttp` | 30 s overall timeout, TLS 1.3 minimum; pass your own via `WithHTTPClient` |
 
-## 6. `Add` requests use named structs
-
-```go
-// v0.x — denylist.Add accepted an AddDenylistRequest but security_tlds.Add
-// used an anonymous body struct internally; in tests you may have constructed
-// these inconsistently.
-
-// v1.0.0 — every Add takes a named request:
-client.Denylist.Add(ctx, &nextdns.AddDenylistRequest{
-    ProfileID: "abc",
-    ID:        "example.com",
-})
-client.SecurityTlds.Add(ctx, &nextdns.AddSecurityTldsRequest{
-    ProfileID: "abc",
-    ID:        "xyz",
-})
-```
-
-`SecurityTlds` is deprecated since v0.15.0 (the API deprecated manual TLD blocking); block a TLD with a `Denylist` entry instead.
-
-## 7. HTTP client default changed
-
-The default `*http.Client` now has:
-
-- Overall `Timeout: 30s`
-- TLS 1.3 minimum (`MinVersion: tls.VersionTLS13`)
-- Respects `HTTPS_PROXY` / `HTTP_PROXY` / `NO_PROXY` env vars (matches v0)
-- Tuned dial / handshake / response-header timeouts (30s, 5s, 10s) — dial timeout matches v0
-- HTTP/2 preferred (`ForceAttemptHTTP2: true`)
-
-If you depended on `cleanhttp.DefaultClient`'s specific behavior (no overall timeout, TLS 1.2 floor), pass your own client via `WithHTTPClient`:
-
-```go
-client, _ := nextdns.New(
-    nextdns.WithHTTPClient(&http.Client{Timeout: 0, /* ... */}),
-)
-```
-
-For long-lived streaming like `Logs.Stream`, the SDK internally clones the client with `Timeout: 0` to bypass the overall timeout, and clones an `*http.Transport` with `ResponseHeaderTimeout: 0` (the server sends headers only with the first event). No consumer action required.
-
-## 8. New features (no migration required)
-
-These are additive — no v0 code breaks:
-
-- `Profile.ID` field is now populated on Get.
-- `Logs.Download`, `Logs.DownloadURL`, `Logs.Stream` (with `LogEntry.ID` for SSE event tracking and `io.EOF` signalling a clean end of stream).
-- 7 new analytics endpoint families.
-- `Delete` on parental-control services and categories.
-- `WithRateLimitObserver` (deprecated since v0.15.0: NextDNS sends no rate-limit headers).
-
-See [CHANGELOG.md](../CHANGELOG.md) for the complete list (written by release-please in each release PR, for releases after v0.14.1); earlier releases are listed on [GitHub Releases](https://github.com/jacaudi/nextdns-go/releases).
+Details: the 0.14.0 BREAKING CHANGES in [CHANGELOG.md](../CHANGELOG.md) and [GitHub Releases](https://github.com/jacaudi/nextdns-go/releases).
