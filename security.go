@@ -16,31 +16,9 @@ type Security struct {
 	GoogleSafeBrowsing      bool `json:"googleSafeBrowsing"`
 	Cryptojacking           bool `json:"cryptojacking"`
 	DNSRebinding            bool `json:"dnsRebinding"`
-	// Deprecated: now part of AiThreatDetection; the API always returns
-	// false and ignores the value on writes.
-	IdnHomographs bool `json:"idnHomographs"`
-	// Deprecated: now part of AiThreatDetection; the API always returns
-	// false and ignores the value on writes.
-	Typosquatting bool `json:"typosquatting"`
-	// Deprecated: the API always returns false and ignores the value on
-	// writes.
-	Dga     bool `json:"dga"`
-	Nrd     bool `json:"nrd"`
-	DDNS    bool `json:"ddns"`
-	Parking bool `json:"parking"`
-	// Deprecated: use Settings.Csam; this legacy alias reads and writes the
-	// same value. It is a plain bool, so every Security.Update, and every
-	// profile Create or Update that includes Security, sends it: set it to
-	// the CSAM state you want, or the write switches CSAM blocking off. A
-	// request that also sends Settings.Csam with a different value gets 400
-	// conflictingCsamValues.
-	Csam bool `json:"csam"`
-	// Deprecated: manual TLD blocking is deprecated and its catalog frozen;
-	// block a TLD with a Denylist entry instead. The API lists here the
-	// active denylist entries that are in the TLD catalog, and returns 400
-	// conflictingTldValues if a profile PATCH sends tlds and a denylist
-	// that disagree.
-	Tlds []*SecurityTlds `json:"tlds,omitempty"`
+	Nrd                     bool `json:"nrd"`
+	DDNS                    bool `json:"ddns"`
+	Parking                 bool `json:"parking"`
 
 	// The protections below are pointers so an Update that leaves them nil
 	// does not send false and switch them off. Only HighRiskTlds is in the

@@ -58,8 +58,6 @@ func TestSecurityGetDecodesEveryLiveField(t *testing.T) {
 		DecentralizedWebGateways:        &off,
 		HighRiskTlds:                    &on,
 		Parking:                         true,
-		Csam:                            true,
-		Tlds:                            []*SecurityTlds{},
 	}
 	c.Equal(got, want)
 }
