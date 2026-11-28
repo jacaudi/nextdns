@@ -34,14 +34,6 @@ func main() {
 
 	opts := []nextdns.ClientOption{
 		nextdns.WithAPIKey(nextdns.Secret(apiKey)),
-		// Observe rate-limit headers on every response — even 4xx/5xx.
-		// Surface a warning when the remaining budget gets thin.
-		nextdns.WithRateLimitObserver(func(rl nextdns.RateLimit) {
-			if rl.Limit > 0 && rl.Remaining < 50 {
-				log.Printf("rate limit low: %d/%d remaining (resets %s)",
-					rl.Remaining, rl.Limit, rl.Reset.Format("15:04:05"))
-			}
-		}),
 	}
 	// WithLogger gates SDK request/response tracing on a slog handler;
 	// the SDK only logs at slog.LevelDebug, so callers control verbosity
