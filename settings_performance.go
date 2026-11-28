@@ -11,9 +11,9 @@ const settingsPerformanceAPIPath = "settings/performance"
 
 // SettingsPerformance represents the settings performance of a profile.
 type SettingsPerformance struct {
-	Ecs             bool `json:"ecs"`
+	ECS             bool `json:"ecs"`
 	CacheBoost      bool `json:"cacheBoost"`
-	CnameFlattening bool `json:"cnameFlattening"`
+	CNAMEFlattening bool `json:"cnameFlattening"`
 }
 
 // GetSettingsPerformanceRequest encapsulates the request for getting the settings performance of a profile.

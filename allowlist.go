@@ -10,8 +10,8 @@ import (
 // allowlistAPIPath is the HTTP path for the allowlist API.
 const allowlistAPIPath = "allowlist"
 
-// Allowlist represents the allow list of a profile.
-type Allowlist struct {
+// AllowlistEntry is one entry of a profile's allowlist.
+type AllowlistEntry struct {
 	ID     string `json:"id,omitempty"`
 	Active bool   `json:"active"`
 }
@@ -19,7 +19,7 @@ type Allowlist struct {
 // CreateAllowlistRequest encapsulates the request for creating an allowlist.
 type CreateAllowlistRequest struct {
 	ProfileID string
-	Allowlist []*Allowlist
+	Allowlist []*AllowlistEntry
 }
 
 // ListAllowlistRequest encapsulates the request for getting an allowlist.
@@ -31,7 +31,7 @@ type ListAllowlistRequest struct {
 type UpdateAllowlistRequest struct {
 	ProfileID string
 	ID        string
-	Allowlist *Allowlist
+	Allowlist *AllowlistEntry
 }
 
 // DeleteAllowlistRequest encapsulates the request for deleting an allowlist entry.
@@ -49,7 +49,7 @@ type AddAllowlistRequest struct {
 
 // allowlistResponse represents the allowlist response.
 type allowlistResponse struct {
-	Allowlist []*Allowlist `json:"data"`
+	Allowlist []*AllowlistEntry `json:"data"`
 }
 
 // AllowlistService communicates with the NextDNS allowlist API endpoint.
@@ -77,7 +77,7 @@ func (s *AllowlistService) Create(ctx context.Context, request *CreateAllowlistR
 }
 
 // List returns the allowlist of a profile.
-func (s *AllowlistService) List(ctx context.Context, request *ListAllowlistRequest) ([]*Allowlist, error) {
+func (s *AllowlistService) List(ctx context.Context, request *ListAllowlistRequest) ([]*AllowlistEntry, error) {
 	if request == nil {
 		return nil, fmt.Errorf("list allowlist: %w", errNilRequest)
 	}

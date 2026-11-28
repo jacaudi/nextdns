@@ -49,10 +49,10 @@ func TestSetupGet(t *testing.T) {
 		ProfileID: "abc123",
 	})
 	want := &Setup{
-		Ipv4: []string{
+		IPv4: []string{
 			"1.2.3.4",
 		},
-		Ipv6: []string{
+		IPv6: []string{
 			"2a07:a8c0::ab:c123",
 			"2a07:a8c1::ab:c123",
 		},
@@ -62,10 +62,10 @@ func TestSetupGet(t *testing.T) {
 				"2.2.2.2",
 			},
 			IP:          "1.2.3.4",
-			Ddns:        "",
+			DDNS:        "",
 			UpdateToken: "fobar",
 		},
-		Dnscrypt: "sdns://foobar",
+		DNSCrypt: "sdns://foobar",
 	}
 
 	c.NoErr(err)

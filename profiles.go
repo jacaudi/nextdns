@@ -12,14 +12,14 @@ const profilesAPIPath = "profiles"
 
 // CreateProfileRequest encapsulates the request for creating a new profile.
 type CreateProfileRequest struct {
-	Name            string           `json:"name,omitempty"`
-	Security        *Security        `json:"security,omitempty"`
-	Privacy         *Privacy         `json:"privacy,omitempty"`
-	ParentalControl *ParentalControl `json:"parentalControl,omitempty"`
-	Denylist        []*Denylist      `json:"denylist,omitempty"`
-	Allowlist       []*Allowlist     `json:"allowlist,omitempty"`
-	Settings        *Settings        `json:"settings,omitempty"`
-	Rewrites        []*Rewrites      `json:"rewrites,omitempty"`
+	Name            string            `json:"name,omitempty"`
+	Security        *Security         `json:"security,omitempty"`
+	Privacy         *Privacy          `json:"privacy,omitempty"`
+	ParentalControl *ParentalControl  `json:"parentalControl,omitempty"`
+	Denylist        []*DenylistEntry  `json:"denylist,omitempty"`
+	Allowlist       []*AllowlistEntry `json:"allowlist,omitempty"`
+	Settings        *Settings         `json:"settings,omitempty"`
+	Rewrites        []*Rewrite        `json:"rewrites,omitempty"`
 }
 
 // UpdateProfileRequest encapsulates the request for setting custom profile settings.
@@ -60,17 +60,17 @@ type DeleteProfileRequest struct {
 
 // Profile represents a NextDNS profile.
 type Profile struct {
-	ID              string           `json:"id,omitempty"`
-	Name            string           `json:"name,omitempty"`
-	Fingerprint     string           `json:"fingerprint,omitempty"`
-	Security        *Security        `json:"security,omitempty"`
-	Privacy         *Privacy         `json:"privacy,omitempty"`
-	ParentalControl *ParentalControl `json:"parentalControl,omitempty"`
-	Denylist        []*Denylist      `json:"denylist,omitempty"`
-	Allowlist       []*Allowlist     `json:"allowlist,omitempty"`
-	Settings        *Settings        `json:"settings,omitempty"`
-	Rewrites        []*Rewrites      `json:"rewrites,omitempty"`
-	Setup           *Setup           `json:"setup,omitempty"`
+	ID              string            `json:"id,omitempty"`
+	Name            string            `json:"name,omitempty"`
+	Fingerprint     string            `json:"fingerprint,omitempty"`
+	Security        *Security         `json:"security,omitempty"`
+	Privacy         *Privacy          `json:"privacy,omitempty"`
+	ParentalControl *ParentalControl  `json:"parentalControl,omitempty"`
+	Denylist        []*DenylistEntry  `json:"denylist,omitempty"`
+	Allowlist       []*AllowlistEntry `json:"allowlist,omitempty"`
+	Settings        *Settings         `json:"settings,omitempty"`
+	Rewrites        []*Rewrite        `json:"rewrites,omitempty"`
+	Setup           *Setup            `json:"setup,omitempty"`
 }
 
 // newProfileRequest represents the response from a new profile request.

@@ -26,7 +26,7 @@ func TestDenylistCreate(t *testing.T) {
 	ctx := context.Background()
 	request := &CreateDenylistRequest{
 		ProfileID: "abc123",
-		Denylist: []*Denylist{
+		Denylist: []*DenylistEntry{
 			{
 				ID:     "whatsapp.net",
 				Active: true,
@@ -60,7 +60,7 @@ func TestDenylistGet(t *testing.T) {
 	list, err := client.Denylist.List(ctx, &ListDenylistRequest{
 		ProfileID: "abc123",
 	})
-	want := []*Denylist{
+	want := []*DenylistEntry{
 		{
 			ID:     "whatsapp.net",
 			Active: true,
@@ -91,7 +91,7 @@ func TestDenylistUpdate(t *testing.T) {
 	request := &UpdateDenylistRequest{
 		ProfileID: "abc123",
 		ID:        "apple.com",
-		Denylist: &Denylist{
+		Denylist: &DenylistEntry{
 			Active: true,
 		},
 	}

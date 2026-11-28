@@ -9,8 +9,8 @@ import (
 // rewritesAPIPath is the HTTP path for the rewrites API.
 const rewritesAPIPath = "rewrites"
 
-// Rewrites represents the rewrite list of a profile.
-type Rewrites struct {
+// Rewrite is one DNS rewrite of a profile.
+type Rewrite struct {
 	ID      string `json:"id,omitempty"`
 	Name    string `json:"name"`
 	Type    string `json:"type,omitempty"`
@@ -20,7 +20,7 @@ type Rewrites struct {
 // CreateRewritesRequest encapsulates the request for creating a new rewrite.
 type CreateRewritesRequest struct {
 	ProfileID string
-	Rewrites  *Rewrites
+	Rewrites  *Rewrite
 }
 
 // ListRewritesRequest encapsulates the request for getting an rewrites.
@@ -36,12 +36,12 @@ type DeleteRewritesRequest struct {
 
 // rewritesResponse represents the rewrites response.
 type rewritesResponse struct {
-	Rewrites []*Rewrites `json:"data"`
+	Rewrites []*Rewrite `json:"data"`
 }
 
 // createRewritesResponse represents the response when creating a rewrite from the NextDNS API.
 type createRewritesResponse struct {
-	Rewrites *Rewrites `json:"data"`
+	Rewrites *Rewrite `json:"data"`
 }
 
 // RewritesService communicates with the NextDNS rewrites API endpoint.
@@ -71,7 +71,7 @@ func (s *RewritesService) Create(ctx context.Context, request *CreateRewritesReq
 }
 
 // List returns the rewrites of a profile.
-func (s *RewritesService) List(ctx context.Context, request *ListRewritesRequest) ([]*Rewrites, error) {
+func (s *RewritesService) List(ctx context.Context, request *ListRewritesRequest) ([]*Rewrite, error) {
 	if request == nil {
 		return nil, fmt.Errorf("list rewrites: %w", errNilRequest)
 	}
