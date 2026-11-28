@@ -42,7 +42,7 @@ func TestSecurityGetDecodesEveryLiveField(t *testing.T) {
 	on, off := true, false
 	want := &Security{
 		ThreatIntelligenceFeeds:         true,
-		AiThreatDetection:               true,
+		AIThreatDetection:               true,
 		Cryptojacking:                   true,
 		DNSRebinding:                    true,
 		NewlyActiveDomains:              &on,
@@ -56,7 +56,7 @@ func TestSecurityGetDecodesEveryLiveField(t *testing.T) {
 		DNSDataExfiltration:             &on,
 		DNSPayloadDelivery:              &on,
 		DecentralizedWebGateways:        &off,
-		HighRiskTlds:                    &on,
+		HighRiskTLDs:                    &on,
 		Parking:                         true,
 	}
 	c.Equal(got, want)
@@ -82,7 +82,7 @@ func TestSecurityUpdateOmitsUnsetNewFields(t *testing.T) {
 	on := true
 	err = client.Security.Update(context.Background(), &UpdateSecurityRequest{
 		ProfileID: "abc123",
-		Security:  &Security{HighRiskTlds: &on},
+		Security:  &Security{HighRiskTLDs: &on},
 	})
 	c.NoErr(err)
 

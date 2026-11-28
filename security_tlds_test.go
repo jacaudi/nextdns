@@ -9,7 +9,7 @@ import (
 	"github.com/matryer/is"
 )
 
-func TestSecurityTldsAdd(t *testing.T) {
+func TestSecurityTLDsAdd(t *testing.T) {
 	c := is.New(t)
 
 	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -27,7 +27,7 @@ func TestSecurityTldsAdd(t *testing.T) {
 	c.NoErr(err)
 
 	ctx := context.Background()
-	err = client.SecurityTLDs.Add(ctx, &AddSecurityTldsRequest{
+	err = client.SecurityTLDs.Add(ctx, &AddSecurityTLDsRequest{
 		ProfileID: "abc123",
 		ID:        "xyz",
 	})
@@ -35,7 +35,7 @@ func TestSecurityTldsAdd(t *testing.T) {
 	c.NoErr(err)
 }
 
-func TestSecurityTldsUpdate(t *testing.T) {
+func TestSecurityTLDsUpdate(t *testing.T) {
 	c := is.New(t)
 
 	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -54,16 +54,16 @@ func TestSecurityTldsUpdate(t *testing.T) {
 
 	ctx := context.Background()
 	active := false
-	err = client.SecurityTLDs.Update(ctx, &UpdateSecurityTldsRequest{
+	err = client.SecurityTLDs.Update(ctx, &UpdateSecurityTLDsRequest{
 		ProfileID: "abc123",
-		TldID:     "xyz",
+		TLDID:     "xyz",
 		Active:    &active,
 	})
 
 	c.NoErr(err)
 }
 
-func TestSecurityTldsDelete(t *testing.T) {
+func TestSecurityTLDsDelete(t *testing.T) {
 	c := is.New(t)
 
 	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -81,9 +81,9 @@ func TestSecurityTldsDelete(t *testing.T) {
 	c.NoErr(err)
 
 	ctx := context.Background()
-	err = client.SecurityTLDs.Delete(ctx, &DeleteSecurityTldsRequest{
+	err = client.SecurityTLDs.Delete(ctx, &DeleteSecurityTLDsRequest{
 		ProfileID: "abc123",
-		TldID:     "xyz",
+		TLDID:     "xyz",
 	})
 
 	c.NoErr(err)

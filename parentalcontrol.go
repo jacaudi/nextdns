@@ -34,12 +34,12 @@ type ParentalControlRecreation struct {
 
 // ParentalControl represents the parental control settings of a profile.
 type ParentalControl struct {
-	Services              []*ParentalControlServices   `json:"services,omitempty"`
-	Categories            []*ParentalControlCategories `json:"categories,omitempty"`
-	Recreation            *ParentalControlRecreation   `json:"recreation,omitempty"`
-	SafeSearch            bool                         `json:"safeSearch"`
-	YoutubeRestrictedMode bool                         `json:"youtubeRestrictedMode"`
-	BlockBypass           bool                         `json:"blockBypass"`
+	Services              []*ParentalControlServiceEntry  `json:"services,omitempty"`
+	Categories            []*ParentalControlCategoryEntry `json:"categories,omitempty"`
+	Recreation            *ParentalControlRecreation      `json:"recreation,omitempty"`
+	SafeSearch            bool                            `json:"safeSearch"`
+	YoutubeRestrictedMode bool                            `json:"youtubeRestrictedMode"`
+	BlockBypass           bool                            `json:"blockBypass"`
 }
 
 // UpdateParentalControlRequest encapsulates the request for updating a parental control settings.
