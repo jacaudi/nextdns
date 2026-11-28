@@ -73,7 +73,7 @@ func (s *SecurityTLDsService) Create(ctx context.Context, request *CreateSecurit
 		return fmt.Errorf("create security tlds: %w", err)
 	}
 
-	err = s.client.do(ctx, req, &securityTLDsResponse{})
+	err = s.client.do(req, &securityTLDsResponse{})
 	if err != nil {
 		return fmt.Errorf("create security tlds: %w", err)
 	}
@@ -93,7 +93,7 @@ func (s *SecurityTLDsService) List(ctx context.Context, request *ListSecurityTLD
 	}
 
 	var response securityTLDsResponse
-	err = s.client.do(ctx, req, &response)
+	err = s.client.do(req, &response)
 	if err != nil {
 		return nil, fmt.Errorf("list security tlds: %w", err)
 	}
@@ -112,7 +112,7 @@ func (s *SecurityTLDsService) Add(ctx context.Context, request *AddSecurityTLDsR
 		return fmt.Errorf("add security tlds: %w", err)
 	}
 
-	err = s.client.do(ctx, req, nil)
+	err = s.client.do(req, nil)
 	if err != nil {
 		return fmt.Errorf("add security tlds: %w", err)
 	}
@@ -136,7 +136,7 @@ func (s *SecurityTLDsService) Update(ctx context.Context, request *UpdateSecurit
 		return fmt.Errorf("update security tlds: %w", err)
 	}
 
-	err = s.client.do(ctx, req, nil)
+	err = s.client.do(req, nil)
 	if err != nil {
 		return fmt.Errorf("update security tlds: %w", err)
 	}
@@ -155,7 +155,7 @@ func (s *SecurityTLDsService) Delete(ctx context.Context, request *DeleteSecurit
 		return fmt.Errorf("delete security tlds: %w", err)
 	}
 
-	err = s.client.do(ctx, req, nil)
+	err = s.client.do(req, nil)
 	if err != nil {
 		return fmt.Errorf("delete security tlds: %w", err)
 	}

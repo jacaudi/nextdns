@@ -68,7 +68,7 @@ func (s *AllowlistService) Create(ctx context.Context, request *CreateAllowlistR
 		return fmt.Errorf("create allowlist: %w", err)
 	}
 
-	err = s.client.do(ctx, req, nil)
+	err = s.client.do(req, nil)
 	if err != nil {
 		return fmt.Errorf("create allowlist: %w", err)
 	}
@@ -88,7 +88,7 @@ func (s *AllowlistService) List(ctx context.Context, request *ListAllowlistReque
 	}
 
 	var response allowlistResponse
-	err = s.client.do(ctx, req, &response)
+	err = s.client.do(req, &response)
 	if err != nil {
 		return nil, fmt.Errorf("list allowlist: %w", err)
 	}
@@ -113,7 +113,7 @@ func (s *AllowlistService) Update(ctx context.Context, request *UpdateAllowlistR
 		return fmt.Errorf("update allowlist: %w", err)
 	}
 
-	err = s.client.do(ctx, req, nil)
+	err = s.client.do(req, nil)
 	if err != nil {
 		return fmt.Errorf("update allowlist: %w", err)
 	}
@@ -132,7 +132,7 @@ func (s *AllowlistService) Delete(ctx context.Context, request *DeleteAllowlistR
 		return fmt.Errorf("delete allowlist: %w", err)
 	}
 
-	err = s.client.do(ctx, req, nil)
+	err = s.client.do(req, nil)
 	if err != nil {
 		return fmt.Errorf("delete allowlist: %w", err)
 	}
@@ -151,7 +151,7 @@ func (s *AllowlistService) Add(ctx context.Context, request *AddAllowlistRequest
 		return fmt.Errorf("add allowlist: %w", err)
 	}
 
-	err = s.client.do(ctx, req, nil)
+	err = s.client.do(req, nil)
 	if err != nil {
 		return fmt.Errorf("add allowlist: %w", err)
 	}

@@ -90,7 +90,7 @@ func (s *ParentalControlService) Get(ctx context.Context, request *GetParentalCo
 	}
 
 	var response parentalControlResponse
-	err = s.client.do(ctx, req, &response)
+	err = s.client.do(req, &response)
 	if err != nil {
 		return nil, fmt.Errorf("get parental control: %w", err)
 	}
@@ -109,7 +109,7 @@ func (s *ParentalControlService) Update(ctx context.Context, request *UpdatePare
 		return fmt.Errorf("update parental control: %w", err)
 	}
 
-	err = s.client.do(ctx, req, nil)
+	err = s.client.do(req, nil)
 	if err != nil {
 		return fmt.Errorf("update parental control: %w", err)
 	}

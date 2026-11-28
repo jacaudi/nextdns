@@ -44,7 +44,7 @@ func (s *SetupService) Get(ctx context.Context, request *GetSetupRequest) (*Setu
 	}
 
 	var response setupResponse
-	err = s.client.do(ctx, req, &response)
+	err = s.client.do(req, &response)
 	if err != nil {
 		return nil, fmt.Errorf("get setup: %w", err)
 	}

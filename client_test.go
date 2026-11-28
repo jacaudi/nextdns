@@ -2,6 +2,7 @@ package nextdns
 
 import (
 	"bytes"
+	"context"
 	"crypto/tls"
 	"errors"
 	"fmt"
@@ -583,4 +584,28 @@ func TestServiceErrorPrefixes(t *testing.T) {
 			c.True(strings.HasPrefix(err.Error(), tt.prefix)) //nolint:tricorder // errstrcmp: the operation prefix is the contract
 		})
 	}
+}
+
+// ctxRecorder is a RoundTripper that records and returns the request
+// context's error.
+type ctxRecorder struct{ err error }
+
+func (r *ctxRecorder) RoundTrip(req *http.Request) (*http.Response, error) {
+	r.err = req.Context().Err()
+	return nil, r.err
+}
+
+func TestCancelReachesTransport(t *testing.T) {
+	c := is.New(t)
+	rec := &ctxRecorder{}
+	client, err := New("k", WithHTTPClient(&http.Client{Transport: rec}))
+	c.NoErr(err)
+	ctx, cancel := context.WithCancel(t.Context())
+	cancel()
+
+	_, err = client.Profiles.Get(ctx, &GetProfileRequest{ProfileID: "abc123"})
+
+	c.True(rec.err != nil)
+	c.True(errors.Is(err, context.Canceled))
+	c.True(strings.HasPrefix(err.Error(), "get profile: GET /profiles/abc123: ")) //nolint:tricorder // errstrcmp: the operation prefix is the contract
 }

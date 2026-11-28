@@ -330,7 +330,7 @@ func (s *AnalyticsService) fetch[T any](ctx context.Context, op, profileID, endp
 		return nil, fmt.Errorf("%s: %w", op, err)
 	}
 	var body analyticsBody[T]
-	if err := s.client.do(ctx, req, &body); err != nil {
+	if err := s.client.do(req, &body); err != nil {
 		return nil, fmt.Errorf("%s: %w", op, err)
 	}
 	return &body, nil

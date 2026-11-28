@@ -62,7 +62,7 @@ func (s *SetupLinkedIPService) Get(ctx context.Context, request *GetSetupLinkedI
 	}
 
 	var response setupLinkedIPResponse
-	err = s.client.do(ctx, req, &response)
+	err = s.client.do(req, &response)
 	if err != nil {
 		return nil, fmt.Errorf("get setup linked ip: %w", err)
 	}
@@ -81,7 +81,7 @@ func (s *SetupLinkedIPService) Update(ctx context.Context, request *UpdateSetupL
 		return fmt.Errorf("update setup linked ip: %w", err)
 	}
 
-	err = s.client.do(ctx, req, nil)
+	err = s.client.do(req, nil)
 	if err != nil {
 		return fmt.Errorf("update setup linked ip: %w", err)
 	}

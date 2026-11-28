@@ -57,7 +57,7 @@ func (s *SettingsLogsService) Get(ctx context.Context, request *GetSettingsLogsR
 	}
 
 	var response settingsLogsResponse
-	err = s.client.do(ctx, req, &response)
+	err = s.client.do(req, &response)
 	if err != nil {
 		return nil, fmt.Errorf("get settings logs: %w", err)
 	}
@@ -76,7 +76,7 @@ func (s *SettingsLogsService) Update(ctx context.Context, request *UpdateSetting
 		return fmt.Errorf("update settings logs: %w", err)
 	}
 
-	err = s.client.do(ctx, req, nil)
+	err = s.client.do(req, nil)
 	if err != nil {
 		return fmt.Errorf("update settings logs: %w", err)
 	}

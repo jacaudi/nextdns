@@ -140,7 +140,7 @@ func (s *ProfilesService) List(ctx context.Context, _ *ListProfileRequest) (*Lis
 	}
 
 	var response profilesResponse
-	err = s.client.do(ctx, req, &response)
+	err = s.client.do(req, &response)
 	if err != nil {
 		return nil, fmt.Errorf("list profiles: %w", err)
 	}
@@ -159,7 +159,7 @@ func (s *ProfilesService) Create(ctx context.Context, request *CreateProfileRequ
 	}
 
 	response := &newProfileResponse{}
-	err = s.client.do(ctx, req, &response)
+	err = s.client.do(req, &response)
 	if err != nil {
 		return "", fmt.Errorf("create profile: %w", err)
 	}
@@ -178,7 +178,7 @@ func (s *ProfilesService) Update(ctx context.Context, request *UpdateProfileRequ
 		return fmt.Errorf("update profile: %w", err)
 	}
 
-	err = s.client.do(ctx, req, nil)
+	err = s.client.do(req, nil)
 	if err != nil {
 		return fmt.Errorf("update profile: %w", err)
 	}
@@ -198,7 +198,7 @@ func (s *ProfilesService) Get(ctx context.Context, request *GetProfileRequest) (
 	}
 
 	var response profileResponse
-	err = s.client.do(ctx, req, &response)
+	err = s.client.do(req, &response)
 	if err != nil {
 		return nil, fmt.Errorf("get profile: %w", err)
 	}
@@ -217,7 +217,7 @@ func (s *ProfilesService) Delete(ctx context.Context, request *DeleteProfileRequ
 		return fmt.Errorf("delete profile: %w", err)
 	}
 
-	err = s.client.do(ctx, req, nil)
+	err = s.client.do(req, nil)
 	if err != nil {
 		return fmt.Errorf("delete profile: %w", err)
 	}
