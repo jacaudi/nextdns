@@ -1,5 +1,49 @@
 # Changelog
 
+## [0.15.0](https://github.com/jacaudi/nextdns-go/compare/v0.14.1...v0.15.0) (2026-11-28)
+
+
+### Features
+
+* **analytics:** add the reason filter to GetDomains ([5ed103e](https://github.com/jacaudi/nextdns-go/commit/5ed103ea5f28ee68f6d4f2141d786737ebd2706c))
+* **logs:** add stream filters and the raw-mode type and dnssec fields ([65be884](https://github.com/jacaudi/nextdns-go/commit/65be8845ecbbfa68677aecbf7ec8b3cefa5d98c1))
+* **privacy:** add rotatingAdDomains and blocklist description ([31647ce](https://github.com/jacaudi/nextdns-go/commit/31647ce47c2d89599ea931a837102b6d015ae83f))
+* **profiles:** add the role of each listed profile ([6a68507](https://github.com/jacaudi/nextdns-go/commit/6a68507a5777ea39a9b516cbde3714a534022adc))
+* **security:** add highRiskTlds and the other live protections ([40f054e](https://github.com/jacaudi/nextdns-go/commit/40f054e5f15cf468674000064378cfb0ce3f4e68))
+* **settings:** add settings.csam and deprecate Security.Csam ([0c2fa76](https://github.com/jacaudi/nextdns-go/commit/0c2fa7679668f85e7d883a933c57cd98fffe3526))
+
+
+### Bug Fixes
+
+* **analytics:** deprecate GetDomainsSeries ([ae9fd29](https://github.com/jacaudi/nextdns-go/commit/ae9fd29639f1232d6accaac9d979b6b347e79141))
+* **analytics:** document the 1-500 limit range ([62cebe3](https://github.com/jacaudi/nextdns-go/commit/62cebe3d2475f1b160a807a08cb43570a32a8ef6))
+* **analytics:** fill entry ID from each family's real row key ([3b25aef](https://github.com/jacaudi/nextdns-go/commit/3b25aef094b46d62f50dc9d22d81dc2bff131f99))
+* **analytics:** keep row decoding off the exported entry types ([c2fd1fe](https://github.com/jacaudi/nextdns-go/commit/c2fd1fec1977e3eb136f0e3b9dd5f06380600ef0))
+* **client:** classify any undecodable error body by status ([e0c23de](https://github.com/jacaudi/nextdns-go/commit/e0c23dec6a4f04f6244b2423534debb71c0b55d4))
+* **client:** classify errors by status and require a top-level errors key ([62d9dde](https://github.com/jacaudi/nextdns-go/commit/62d9ddec6e69874e94dd595c2685f173b746e00b))
+* **client:** stop WithAPIKey mutating the caller's http.Client ([0cf5289](https://github.com/jacaudi/nextdns-go/commit/0cf5289fcf4f277d134552c21ea36b73dfa2429b))
+* correct the CSAM, pagination and rate-limit doc notes ([f0f7cd6](https://github.com/jacaudi/nextdns-go/commit/f0f7cd64e62dbf89eda80cd1000abe3ee4e01a76))
+* **logs:** document the http2.ConfigureTransport stream limit ([57f9863](https://github.com/jacaudi/nextdns-go/commit/57f9863f8ecba8bdaddc7a01e6ebd04463a353ea))
+* **logs:** exempt Stream from the response header timeout ([121bc30](https://github.com/jacaudi/nextdns-go/commit/121bc30c9e49024ca2b64b9b4871fdda0af27440))
+* **logs:** read the DownloadURL from the data wrapper ([844e317](https://github.com/jacaudi/nextdns-go/commit/844e31746bd25c335acb432de0ed17cda3afb51b))
+* mark dead and docs-deprecated API surface as deprecated ([16e8f0f](https://github.com/jacaudi/nextdns-go/commit/16e8f0f8d74f05e343b26b0540d8bd5272f67398))
+* **nextdns:** escape profile and item IDs in request paths ([12f3bfd](https://github.com/jacaudi/nextdns-go/commit/12f3bfd2621d4c3ccb79717f0cf975a1509679c8))
+* **nextdns:** return ErrInvalidRequest for a nil request ([112f9ab](https://github.com/jacaudi/nextdns-go/commit/112f9abcf68ed3aff4f485d917c68346aa0e0e09))
+
+
+### Documentation
+
+* add CONTRIBUTING guide ([451340d](https://github.com/jacaudi/nextdns-go/commit/451340df38eb78fadf1a3db24db5e6c2eb1c5d57))
+* **changelog:** add CHANGELOG.md rebuilt from history with release-please ([72608fa](https://github.com/jacaudi/nextdns-go/commit/72608faf371fdbef32e32b322a6c24df023a0828))
+* **contributing:** describe release-please, task ci and current version bumps ([74fac9f](https://github.com/jacaudi/nextdns-go/commit/74fac9f0ab58cb0099cd1193d0eaa06a26828fda))
+* describe the task ci and release-please release flow ([26d0dcb](https://github.com/jacaudi/nextdns-go/commit/26d0dcbdf14b23fd7368dfa326fcd3e0789fdbbb))
+
+
+### Miscellaneous Chores
+
+* **deps:** Update GitHub Actions ([b2404b5](https://github.com/jacaudi/nextdns-go/commit/b2404b5650a27a3aa9cbe9fd495c72e9c70bb031))
+* **deps:** Update GitHub Actions to v7 ([41dac26](https://github.com/jacaudi/nextdns-go/commit/41dac2667531721359a7b70544c4481f5f7eff26))
+
 ## [0.14.1](https://github.com/jacaudi/nextdns-go/compare/v0.14.0...v0.14.1) (2026-05-29)
 
 
