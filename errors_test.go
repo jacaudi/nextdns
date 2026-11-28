@@ -2,6 +2,9 @@ package nextdns
 
 import (
 	"errors"
+	"net/http"
+	"net/http/httptest"
+	"strings"
 	"testing"
 
 	"github.com/matryer/is"
@@ -85,13 +88,7 @@ func TestError_Error_SingleAPIError(t *testing.T) {
 		Type:    ErrorTypeRequest,
 		Message: "response error received",
 		Errors: &ErrorResponse{
-			Errors: []struct {
-				Code   string `json:"code"`
-				Detail string `json:"detail,omitempty"`
-				Source struct {
-					Parameter string `json:"parameter,omitempty"`
-				} `json:"source,omitzero"`
-			}{
+			Errors: []ErrorDetail{
 				{Code: "invalidDomain", Detail: "Invalid domain format"},
 			},
 		},
@@ -107,13 +104,7 @@ func TestError_Error_MultipleAPIErrors(t *testing.T) {
 		Type:    ErrorTypeRequest,
 		Message: "response error received",
 		Errors: &ErrorResponse{
-			Errors: []struct {
-				Code   string `json:"code"`
-				Detail string `json:"detail,omitempty"`
-				Source struct {
-					Parameter string `json:"parameter,omitempty"`
-				} `json:"source,omitzero"`
-			}{
+			Errors: []ErrorDetail{
 				{Code: "invalidDomain", Detail: "Invalid domain format"},
 				{Code: "duplicate"},
 			},
@@ -130,19 +121,11 @@ func TestError_Error_WithParameter(t *testing.T) {
 		Type:    ErrorTypeRequest,
 		Message: "response error received",
 		Errors: &ErrorResponse{
-			Errors: []struct {
-				Code   string `json:"code"`
-				Detail string `json:"detail,omitempty"`
-				Source struct {
-					Parameter string `json:"parameter,omitempty"`
-				} `json:"source,omitzero"`
-			}{
+			Errors: []ErrorDetail{
 				{
 					Code:   "required",
 					Detail: "Field is required",
-					Source: struct {
-						Parameter string `json:"parameter,omitempty"`
-					}{Parameter: "name"},
+					Source: ErrorSource{Parameter: "name"},
 				},
 			},
 		},
@@ -169,13 +152,7 @@ func TestError_Unwrap_WithErrors(t *testing.T) {
 		Type:    ErrorTypeRequest,
 		Message: "response error received",
 		Errors: &ErrorResponse{
-			Errors: []struct {
-				Code   string `json:"code"`
-				Detail string `json:"detail,omitempty"`
-				Source struct {
-					Parameter string `json:"parameter,omitempty"`
-				} `json:"source,omitzero"`
-			}{
+			Errors: []ErrorDetail{
 				{Code: "invalidDomain", Detail: "Invalid domain"},
 				{Code: "duplicate"},
 			},
@@ -198,13 +175,7 @@ func TestError_Unwrap_ErrorsAs(t *testing.T) {
 		Type:    ErrorTypeRequest,
 		Message: "response error received",
 		Errors: &ErrorResponse{
-			Errors: []struct {
-				Code   string `json:"code"`
-				Detail string `json:"detail,omitempty"`
-				Source struct {
-					Parameter string `json:"parameter,omitempty"`
-				} `json:"source,omitzero"`
-			}{
+			Errors: []ErrorDetail{
 				{Code: "duplicate", Detail: "Entry already exists"},
 			},
 		},
@@ -244,13 +215,7 @@ func TestIsDuplicateError(t *testing.T) {
 		Type:    ErrorTypeRequest,
 		Message: "response error received",
 		Errors: &ErrorResponse{
-			Errors: []struct {
-				Code   string `json:"code"`
-				Detail string `json:"detail,omitempty"`
-				Source struct {
-					Parameter string `json:"parameter,omitempty"`
-				} `json:"source,omitzero"`
-			}{
+			Errors: []ErrorDetail{
 				{Code: "duplicate"},
 			},
 		},
@@ -261,13 +226,7 @@ func TestIsDuplicateError(t *testing.T) {
 		Type:    ErrorTypeRequest,
 		Message: "response error received",
 		Errors: &ErrorResponse{
-			Errors: []struct {
-				Code   string `json:"code"`
-				Detail string `json:"detail,omitempty"`
-				Source struct {
-					Parameter string `json:"parameter,omitempty"`
-				} `json:"source,omitzero"`
-			}{
+			Errors: []ErrorDetail{
 				{Code: "invalidDomain"},
 			},
 		},
@@ -282,13 +241,7 @@ func TestHasErrorCode(t *testing.T) {
 		Type:    ErrorTypeRequest,
 		Message: "response error received",
 		Errors: &ErrorResponse{
-			Errors: []struct {
-				Code   string `json:"code"`
-				Detail string `json:"detail,omitempty"`
-				Source struct {
-					Parameter string `json:"parameter,omitempty"`
-				} `json:"source,omitzero"`
-			}{
+			Errors: []ErrorDetail{
 				{Code: "invalidDomain"},
 				{Code: "duplicate"},
 			},
@@ -298,4 +251,64 @@ func TestHasErrorCode(t *testing.T) {
 	c.True(HasErrorCode(err, "invalidDomain"))
 	c.True(HasErrorCode(err, "duplicate"))
 	c.True(!HasErrorCode(err, "notFound"))
+}
+
+// errorFrom returns the error Profiles.Get yields for a response with the
+// given status, content type and body.
+func errorFrom(t *testing.T, status int, contentType, body string) error {
+	t.Helper()
+	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", contentType)
+		w.WriteHeader(status)
+		_, _ = w.Write([]byte(body))
+	}))
+	t.Cleanup(ts.Close)
+	client, err := New("k", WithBaseURL(ts.URL))
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, err = client.Profiles.Get(t.Context(), &GetProfileRequest{ProfileID: "abc123"})
+	return err
+}
+
+func TestErrorIsSentinels(t *testing.T) {
+	tests := []struct {
+		name         string
+		status       int
+		contentType  string
+		body         string
+		notFound     bool
+		unauthorized bool
+		duplicate    bool
+	}{
+		{"404_not_found", http.StatusNotFound, "application/json", `{"errors":[{"code":"notFound"}]}`, true, false, false},
+		{"403_text_forbidden", http.StatusForbidden, "text/plain", "Forbidden", false, true, false},
+		{"200_duplicate", http.StatusOK, "application/json", `{"errors":[{"code":"duplicate"}]}`, false, false, true},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			c := is.New(t)
+
+			err := errorFrom(t, tt.status, tt.contentType, tt.body)
+			c.True(err != nil)
+			c.Equal(errors.Is(err, ErrNotFound), tt.notFound)
+			c.Equal(errors.Is(err, ErrUnauthorized), tt.unauthorized)
+			c.Equal(errors.Is(err, ErrDuplicate), tt.duplicate)
+			c.Equal(IsNotFound(err), errors.Is(err, ErrNotFound))
+			c.Equal(IsAuthError(err), errors.Is(err, ErrUnauthorized))
+			c.Equal(IsDuplicateError(err), errors.Is(err, ErrDuplicate))
+		})
+	}
+}
+
+func TestErrorDetailPointer(t *testing.T) {
+	c := is.New(t)
+
+	err := errorFrom(t, http.StatusBadRequest, "application/json",
+		`{"errors":[{"code":"extraneous","source":{"pointer":"/fingerprint"}}]}`)
+
+	var e *Error
+	c.True(errors.As(err, &e))
+	c.Equal(e.Errors.Errors[0].Source.Pointer, "/fingerprint")
+	c.True(strings.Contains(err.Error(), "extraneous (pointer: /fingerprint)")) //nolint:tricorder // errstrcmp: the rendered pointer is the contract
 }

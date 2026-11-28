@@ -3,6 +3,7 @@ package nextdns
 import (
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 )
 
@@ -16,6 +17,15 @@ var ErrEmptyAPIToken = errors.New("api key must not be empty")
 // rejected before it is sent: a nil request, or a profile or item ID that is
 // empty, "." or "..".
 var ErrInvalidRequest = errors.New("invalid request")
+
+// Sentinels an *Error matches with errors.Is: ErrNotFound for a 404,
+// ErrUnauthorized for a 403, and ErrDuplicate when any error detail has
+// the code "duplicate".
+var (
+	ErrNotFound     = errors.New("not found")
+	ErrUnauthorized = errors.New("unauthorized")
+	ErrDuplicate    = errors.New("duplicate")
+)
 
 var errNilRequest = fmt.Errorf("%w: request must not be nil", ErrInvalidRequest)
 
@@ -37,13 +47,25 @@ const (
 
 // ErrorResponse represents the error response from the NextDNS API.
 type ErrorResponse struct {
-	Errors []struct {
-		Code   string `json:"code"`
-		Detail string `json:"detail,omitempty"`
-		Source struct {
-			Parameter string `json:"parameter,omitempty"`
-		} `json:"source,omitzero"`
-	} `json:"errors"`
+	Errors []ErrorDetail `json:"errors"`
+}
+
+// ErrorDetail is one entry of an ErrorResponse.
+type ErrorDetail struct {
+	Code   string      `json:"code"`
+	Detail string      `json:"detail,omitempty"`
+	Source ErrorSource `json:"source,omitzero"`
+}
+
+// ErrorSource names the request part an ErrorDetail is about: a query
+// parameter, or a JSON pointer into the request body.
+type ErrorSource struct {
+	Parameter string `json:"parameter,omitempty"`
+	Pointer   string `json:"pointer,omitempty"`
+}
+
+func (d ErrorDetail) apiError() *APIError {
+	return &APIError{Code: d.Code, Detail: d.Detail, Parameter: d.Source.Parameter, Pointer: d.Source.Pointer}
 }
 
 // Error represents the error from the Client.
@@ -59,20 +81,22 @@ type APIError struct {
 	Code      string
 	Detail    string
 	Parameter string
+	Pointer   string
 }
 
 // Error returns the string representation of the API error.
 func (e *APIError) Error() string {
+	s := e.Code
 	if e.Detail != "" {
-		if e.Parameter != "" {
-			return fmt.Sprintf("%s [%s] (parameter: %s)", e.Detail, e.Code, e.Parameter)
-		}
-		return fmt.Sprintf("%s [%s]", e.Detail, e.Code)
+		s = fmt.Sprintf("%s [%s]", e.Detail, e.Code)
 	}
 	if e.Parameter != "" {
-		return fmt.Sprintf("%s (parameter: %s)", e.Code, e.Parameter)
+		s += fmt.Sprintf(" (parameter: %s)", e.Parameter)
 	}
-	return e.Code
+	if e.Pointer != "" {
+		s += fmt.Sprintf(" (pointer: %s)", e.Pointer)
+	}
+	return s
 }
 
 // Is reports whether the error matches the target by comparing error codes.
@@ -95,14 +119,7 @@ func (e *Error) Error() string {
 			if i > 0 {
 				out.WriteString("; ")
 			}
-			if er.Detail != "" {
-				fmt.Fprintf(&out, "%s [%s]", er.Detail, er.Code)
-			} else {
-				out.WriteString(er.Code)
-			}
-			if er.Source.Parameter != "" {
-				fmt.Fprintf(&out, " (parameter: %s)", er.Source.Parameter)
-			}
+			out.WriteString(er.apiError().Error())
 		}
 	}
 
@@ -117,36 +134,33 @@ func (e *Error) Unwrap() []error {
 	}
 
 	errs := make([]error, len(e.Errors.Errors))
-	for i, apiErr := range e.Errors.Errors {
-		errs[i] = &APIError{
-			Code:      apiErr.Code,
-			Detail:    apiErr.Detail,
-			Parameter: apiErr.Source.Parameter,
-		}
+	for i, d := range e.Errors.Errors {
+		errs[i] = d.apiError()
 	}
 	return errs
 }
 
-// IsNotFound returns true if the error is a not found error.
-func IsNotFound(err error) bool {
-	if e, ok := errors.AsType[*Error](err); ok {
+// Is reports whether e matches ErrNotFound, ErrUnauthorized or ErrDuplicate.
+func (e *Error) Is(target error) bool {
+	switch target {
+	case ErrNotFound:
 		return e.Type == ErrorTypeNotFound
-	}
-	return false
-}
-
-// IsAuthError returns true if the error is an authentication error.
-func IsAuthError(err error) bool {
-	if e, ok := errors.AsType[*Error](err); ok {
+	case ErrUnauthorized:
 		return e.Type == ErrorTypeAuthentication
+	case ErrDuplicate:
+		return e.Errors != nil && slices.ContainsFunc(e.Errors.Errors, func(d ErrorDetail) bool { return d.Code == "duplicate" })
 	}
 	return false
 }
 
-// IsDuplicateError returns true if the error contains a duplicate error code.
-func IsDuplicateError(err error) bool {
-	return HasErrorCode(err, "duplicate")
-}
+// IsNotFound reports whether errors.Is(err, ErrNotFound).
+func IsNotFound(err error) bool { return errors.Is(err, ErrNotFound) }
+
+// IsAuthError reports whether errors.Is(err, ErrUnauthorized).
+func IsAuthError(err error) bool { return errors.Is(err, ErrUnauthorized) }
+
+// IsDuplicateError reports whether errors.Is(err, ErrDuplicate).
+func IsDuplicateError(err error) bool { return errors.Is(err, ErrDuplicate) }
 
 // HasErrorCode returns true if the error contains the specified error code.
 func HasErrorCode(err error, code string) bool {
