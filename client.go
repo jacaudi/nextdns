@@ -13,6 +13,7 @@ import (
 	"net"
 	"net/http"
 	"net/url"
+	"runtime/debug"
 	"slices"
 	"strconv"
 	"strings"
@@ -22,8 +23,23 @@ import (
 const (
 	baseURL     = "https://api.nextdns.io/"
 	contentType = "application/json"
-	userAgent   = "nextdns-go"
+	modulePath  = "github.com/jacaudi/nextdns"
 )
+
+// userAgentFor returns the User-Agent for the SDK version recorded in bi:
+// the main module's version when the SDK is the main module, else its
+// dependency version, else "dev".
+func userAgentFor(bi *debug.BuildInfo, ok bool) string {
+	version := "dev"
+	if ok {
+		if v := bi.Main.Version; bi.Main.Path == modulePath && v != "" && v != "(devel)" {
+			version = v
+		} else if i := slices.IndexFunc(bi.Deps, func(m *debug.Module) bool { return m.Path == modulePath }); i >= 0 {
+			version = bi.Deps[i].Version
+		}
+	}
+	return "jacaudi-nextdns/" + version + " (+https://" + modulePath + ")"
+}
 
 // defaultHTTPClient returns the SDK's default *http.Client.
 // It carries an overall request timeout, TLS 1.3 floor, and tuned transport
@@ -77,9 +93,10 @@ func stripAuthOnCrossHost(req *http.Request, via []*http.Request) error {
 
 // Client represents a NextDNS client.
 type Client struct {
-	client  *http.Client
-	baseURL *url.URL
-	apiKey  Secret
+	client    *http.Client
+	baseURL   *url.URL
+	apiKey    Secret
+	userAgent string
 
 	// Service for the Profile.
 	Profiles ProfilesService
@@ -229,8 +246,9 @@ func New(opts ...ClientOption) (*Client, error) {
 	}
 
 	c := &Client{
-		client:  defaultHTTPClient(),
-		baseURL: baseURL,
+		client:    defaultHTTPClient(),
+		baseURL:   baseURL,
+		userAgent: userAgentFor(debug.ReadBuildInfo()),
 	}
 
 	for _, opt := range opts {
@@ -548,7 +566,7 @@ func (c *Client) newRequest(method string, path string, query url.Values, body i
 		req.Header.Set("Content-Type", contentType)
 	}
 	req.Header.Set("Accept", contentType)
-	req.Header.Set("User-Agent", userAgent)
+	req.Header.Set("User-Agent", c.userAgent)
 	return req, nil
 }
 
