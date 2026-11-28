@@ -64,11 +64,13 @@
 // StreamLogsRequest.LastID on a subsequent call to resume after a drop.
 // On clean server-initiated EOF, the iterator yields (nil, io.EOF).
 //
-// The streaming HTTP client clones the SDK default and zeroes its
-// Timeout, but shares the Transport. Each concurrent stream consumes
-// one slot from MaxIdleConnsPerHost (default 10). Applications running
-// many concurrent streams should pass a custom *http.Client via
-// WithHTTPClient with a larger MaxConnsPerHost.
+// The streaming HTTP client clones the configured client and zeroes its
+// Timeout. When the transport is an *http.Transport (the SDK default, or
+// one passed via WithHTTPClient), each stream also gets its own clone of
+// it with ResponseHeaderTimeout disabled, because /logs/stream sends its
+// response headers only with the first event. The caller's transport is
+// never modified; any other http.RoundTripper is used as is. Use ctx to
+// bound how long a stream may wait.
 //
 // See examples/ for runnable demos.
 package nextdns

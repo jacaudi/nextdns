@@ -9,6 +9,7 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/matryer/is"
 )
@@ -459,4 +460,45 @@ func TestLogsStreamObserverFiresOn429(t *testing.T) {
 
 	var apiErr *Error
 	c.True(errors.As(streamErr, &apiErr))
+}
+
+// The live /logs/stream sends no response headers until the first event, so a
+// quiet profile can stay silent for longer than the transport's
+// ResponseHeaderTimeout (10 s in the SDK default). Stream must not apply it,
+// and must not change the caller's transport.
+func TestLogsStreamIgnoresResponseHeaderTimeout(t *testing.T) {
+	c := is.New(t)
+
+	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		c.Equal(r.Header.Get("X-Api-Key"), "test-key")
+		time.Sleep(300 * time.Millisecond) // no headers until the first event
+		w.Header().Set("Content-Type", "text/event-stream")
+		w.Header().Set("Cache-Control", "no-store")
+		w.WriteHeader(http.StatusOK)
+		_, _ = w.Write([]byte("id: 64v32d9r6rwkcctg6cu38e9g6\ndata: {\"timestamp\":\"2026-11-28T01:00:00.000Z\",\"domain\":\"example.com\",\"root\":\"example.com\",\"encrypted\":true,\"protocol\":\"DNS-over-HTTPS\",\"status\":\"blocked\",\"reasons\":[]}\n\n"))
+	}))
+	defer ts.Close()
+
+	transport := &http.Transport{ResponseHeaderTimeout: 50 * time.Millisecond}
+	client, err := New(
+		WithBaseURL(ts.URL),
+		WithHTTPClient(&http.Client{Transport: transport}),
+		WithAPIKey("test-key"),
+	)
+	c.NoErr(err)
+
+	var got []*LogEntry
+	for entry, err := range client.Logs.Stream(context.Background(), &StreamLogsRequest{ProfileID: "abc"}) {
+		if err != nil {
+			if !errors.Is(err, io.EOF) {
+				t.Fatalf("stream ended with %v, want io.EOF", err)
+			}
+			break
+		}
+		got = append(got, entry)
+	}
+
+	c.Equal(len(got), 1)
+	c.Equal(got[0].Domain, "example.com")
+	c.Equal(transport.ResponseHeaderTimeout, 50*time.Millisecond) // caller's transport untouched
 }

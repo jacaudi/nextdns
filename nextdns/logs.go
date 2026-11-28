@@ -138,6 +138,10 @@ type LogsService interface {
 	// (nil, io.EOF) as the final pair; other end states yield a wrapped
 	// non-nil error.
 	//
+	// The stream is not subject to the transport's ResponseHeaderTimeout
+	// (the server sends headers only with the first event); use ctx to
+	// bound the wait.
+	//
 	// Caller controls reconnect: track the SSE event id (exposed on
 	// LogEntry.ID) and pass it via StreamLogsRequest.LastID on the next
 	// call to resume from the last seen event.
@@ -304,6 +308,26 @@ func (s *logsService) DownloadURL(ctx context.Context, request *DownloadLogsRequ
 	return &response.Data, nil
 }
 
+// streamTransport returns rt with ResponseHeaderTimeout disabled, because
+// /logs/stream sends its response headers only with the first event. It clones
+// rather than mutates, so the caller's transport is untouched, and passes any
+// other RoundTripper through as is.
+func streamTransport(rt http.RoundTripper) http.RoundTripper {
+	switch t := rt.(type) {
+	case *http.Transport:
+		t = t.Clone()
+		t.ResponseHeaderTimeout = 0
+		t.DisableKeepAlives = true // one-off transport: close the connection with the stream
+		return t
+	case *authTransport:
+		auth := *t
+		auth.rt = streamTransport(t.rt)
+		return &auth
+	default:
+		return rt
+	}
+}
+
 // Stream consumes the SSE event stream from /logs/stream.
 func (s *logsService) Stream(ctx context.Context, request *StreamLogsRequest) iter.Seq2[*LogEntry, error] {
 	return func(yield func(*LogEntry, error) bool) {
@@ -326,9 +350,10 @@ func (s *logsService) Stream(ctx context.Context, request *StreamLogsRequest) it
 
 		// SSE connections are long-lived; do NOT use the default Client.Timeout
 		// (30s, set in defaultHTTPClient). We need a copy of the *http.Client
-		// without the overall timeout.
+		// without the overall timeout, and without the header timeout too.
 		streamClient := *s.client.client
 		streamClient.Timeout = 0
+		streamClient.Transport = streamTransport(streamClient.Transport)
 
 		res, err := streamClient.Do(req)
 		if err != nil {
