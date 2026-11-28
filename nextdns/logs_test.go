@@ -258,12 +258,12 @@ func TestLogsStream(t *testing.T) {
 		flusher, _ := w.(http.Flusher)
 
 		// Two SSE events.
-		_, _ = w.Write([]byte("id: 64v32d9r6rwkcctg6cu38e9g60\n"))
+		_, _ = w.Write([]byte("id: 64v32d9r6rwkcctg6cu30\n"))
 		_, _ = w.Write([]byte(`data: {"timestamp":"2024-01-01T00:00:00Z","domain":"example.com","root":"example.com","encrypted":true,"protocol":"DNS-over-HTTPS","clientIp":"203.0.113.1","status":"default"}`))
 		_, _ = w.Write([]byte("\n\n"))
 		flusher.Flush()
 
-		_, _ = w.Write([]byte("id: 64v32d9r6rwkcctg6cu38e9g61\n"))
+		_, _ = w.Write([]byte("id: 64v32d9r6rwkcctg6cu31\n"))
 		_, _ = w.Write([]byte(`data: {"timestamp":"2024-01-01T00:00:01Z","domain":"test.com","root":"test.com","encrypted":true,"protocol":"DNS-over-HTTPS","clientIp":"203.0.113.1","status":"blocked"}`))
 		_, _ = w.Write([]byte("\n\n"))
 		flusher.Flush()
@@ -475,7 +475,7 @@ func TestLogsStreamIgnoresResponseHeaderTimeout(t *testing.T) {
 		w.Header().Set("Content-Type", "text/event-stream")
 		w.Header().Set("Cache-Control", "no-store")
 		w.WriteHeader(http.StatusOK)
-		_, _ = w.Write([]byte("id: 64v32d9r6rwkcctg6cu38e9g6\ndata: {\"timestamp\":\"2026-11-28T01:00:00.000Z\",\"domain\":\"example.com\",\"root\":\"example.com\",\"encrypted\":true,\"protocol\":\"DNS-over-HTTPS\",\"status\":\"blocked\",\"reasons\":[]}\n\n"))
+		_, _ = w.Write([]byte("id: 64v32d9r6rwkcctg6cu38\ndata: {\"timestamp\":\"2026-11-28T01:00:00.000Z\",\"domain\":\"example.com\",\"root\":\"example.com\",\"encrypted\":true,\"protocol\":\"DNS-over-HTTPS\",\"device\":{\"id\":\"8TD1G\",\"name\":\"Laptop\"},\"status\":\"blocked\",\"reasons\":[]}\n\n"))
 	}))
 	defer ts.Close()
 
@@ -513,7 +513,7 @@ func TestLogsGetRawDecodesTypeAndDNSSEC(t *testing.T) {
 		_, err := w.Write([]byte(`{"data":[
 			{"timestamp":"2026-11-28T01:00:00.000Z","domain":"www.example.com","root":"example.com","type":"HTTPS","dnssec":false,"encrypted":true,"protocol":"DNS-over-HTTPS","device":{"id":"8TD1G","name":"Laptop"},"status":"default","reasons":[]},
 			{"timestamp":"2026-11-28T00:59:59.000Z","domain":"www.example.com","root":"example.com","type":"AAAA","dnssec":true,"encrypted":true,"protocol":"DNS-over-HTTPS","device":{"id":"8TD1G","name":"Laptop"},"status":"default","reasons":[]}
-		],"meta":{"pagination":{"cursor":null},"stream":{"id":"64v32d9r6rwkcctg6cu38e9g6"}}}`))
+		],"meta":{"pagination":{"cursor":null},"stream":{"id":"64v32d9r6rwkcctg6cu38"}}}`))
 		c.NoErr(err)
 	}))
 	defer ts.Close()
@@ -539,7 +539,7 @@ func TestLogsStreamSendsFilters(t *testing.T) {
 		c.Equal(q.Get("raw"), "1")
 		w.Header().Set("Content-Type", "text/event-stream")
 		w.WriteHeader(http.StatusOK)
-		_, _ = w.Write([]byte("id: 64v32d9r6rwkcctg6cu38e9g7\ndata: {\"timestamp\":\"2026-11-28T01:00:00.000Z\",\"domain\":\"ads.example.com\",\"root\":\"example.com\",\"type\":\"A\",\"dnssec\":false,\"encrypted\":true,\"protocol\":\"DNS-over-HTTPS\",\"status\":\"blocked\",\"reasons\":[{\"id\":\"blocklist:nextdns-recommended\",\"name\":\"NextDNS Ads & Trackers Blocklist\"}]}\n\n"))
+		_, _ = w.Write([]byte("id: 64v32d9r6rwkcctg6cu39\ndata: {\"timestamp\":\"2026-11-28T01:00:00.000Z\",\"domain\":\"ads.example.com\",\"root\":\"example.com\",\"type\":\"A\",\"dnssec\":false,\"encrypted\":true,\"protocol\":\"DNS-over-HTTPS\",\"device\":{\"id\":\"8TD1G\",\"name\":\"Laptop\"},\"status\":\"blocked\",\"reasons\":[{\"id\":\"blocklist:nextdns-recommended\",\"name\":\"NextDNS Ads & Trackers Blocklist\"}]}\n\n"))
 	}))
 	defer ts.Close()
 
@@ -561,4 +561,49 @@ func TestLogsStreamSendsFilters(t *testing.T) {
 	c.Equal(len(got), 1)
 	c.Equal(got[0].Status, StatusBlocked)
 	c.Equal(got[0].Type, "A")
+}
+
+type passthroughRoundTripper struct{}
+
+func (passthroughRoundTripper) RoundTrip(*http.Request) (*http.Response, error) {
+	return nil, errors.New("unused")
+}
+
+func TestStreamTransport(t *testing.T) {
+	defaultClient, err := New(WithAPIKey("k"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	custom := passthroughRoundTripper{}
+	tests := []struct {
+		name string
+		rt   http.RoundTripper
+	}{
+		{"SDK default behind the API-key wrapper", defaultClient.client.Transport},
+		{"bare SDK default transport", defaultHTTPClient().Transport},
+		{"caller transport", &http.Transport{ResponseHeaderTimeout: time.Second}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			c := is.New(t)
+
+			got := streamTransport(tt.rt)
+			inner, orig := got, tt.rt
+			if a, ok := got.(*authTransport); ok {
+				c.Equal(a.apiKey.Expose(), "k") // the key wrapper is kept
+				inner, orig = a.rt, tt.rt.(*authTransport).rt
+			}
+			tr, ok := inner.(*http.Transport)
+			c.True(ok)
+			c.True(tr != orig) // a clone, never the shared transport
+			c.Equal(tr.ResponseHeaderTimeout, time.Duration(0))
+			c.True(tr.DisableKeepAlives)
+			c.True(orig.(*http.Transport).ResponseHeaderTimeout != 0) // original untouched
+		})
+	}
+
+	t.Run("other RoundTrippers pass through", func(t *testing.T) {
+		c := is.New(t)
+		c.Equal(streamTransport(custom), http.RoundTripper(custom))
+	})
 }

@@ -70,7 +70,10 @@
 // it with ResponseHeaderTimeout disabled, because /logs/stream sends its
 // response headers only with the first event. The caller's transport is
 // never modified; any other http.RoundTripper is used as is. Use ctx to
-// bound how long a stream may wait.
+// bound how long a stream may wait. Exception: a transport set up with
+// golang.org/x/net/http2.ConfigureTransport routes HTTP/2 through its
+// original http2.Transport, which may still apply the original's
+// ResponseHeaderTimeout.
 //
 // See examples/ for runnable demos.
 package nextdns
