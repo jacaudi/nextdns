@@ -742,3 +742,15 @@ func TestStreamEndStates(t *testing.T) {
 		c.True(strings.HasPrefix(errs[0].Error(), "stream logs: ")) //nolint:tricorder // errstrcmp: the operation prefix is the contract
 	})
 }
+
+func FuzzReadSSE(f *testing.F) {
+	f.Add([]byte("id: a\ndata: {\"x\":1}\n\nid: b\ndata: {\"x\":2}\n\n"))
+	f.Fuzz(func(t *testing.T, b []byte) {
+		_ = readSSE(bytes.NewReader(b), func(id, _ string) bool {
+			if strings.Contains(id, "\n") {
+				t.Errorf("readSSE emitted id %q, want no newline", id)
+			}
+			return true
+		})
+	})
+}
