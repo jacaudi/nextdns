@@ -23,7 +23,7 @@ import (
 func TestNewRequestWithQuery(t *testing.T) {
 	c := is.New(t)
 
-	client, err := New(WithBaseURL("https://api.nextdns.io/"))
+	client, err := New("k", WithBaseURL("https://api.nextdns.io/"))
 	c.NoErr(err)
 
 	query := url.Values{}
@@ -40,7 +40,7 @@ func TestNewRequestWithQuery(t *testing.T) {
 func TestNewRequestWithQueryEmpty(t *testing.T) {
 	c := is.New(t)
 
-	client, err := New(WithBaseURL("https://api.nextdns.io/"))
+	client, err := New("k", WithBaseURL("https://api.nextdns.io/"))
 	c.NoErr(err)
 
 	req, err := client.newRequest("GET", "profiles/abc123/analytics/status", nil, nil)
@@ -52,7 +52,7 @@ func TestNewRequestWithQueryEmpty(t *testing.T) {
 func TestDefaultClientHasTimeout(t *testing.T) {
 	c := is.New(t)
 
-	client, err := New(WithBaseURL("https://api.nextdns.io/"))
+	client, err := New("k", WithBaseURL("https://api.nextdns.io/"))
 	c.NoErr(err)
 	c.True(client.client.Timeout > 0)
 }
@@ -60,10 +60,10 @@ func TestDefaultClientHasTimeout(t *testing.T) {
 func TestDefaultClientTLSMinVersion(t *testing.T) {
 	c := is.New(t)
 
-	client, err := New(WithBaseURL("https://api.nextdns.io/"))
+	client, err := New("k", WithBaseURL("https://api.nextdns.io/"))
 	c.NoErr(err)
 
-	tr, ok := client.client.Transport.(*http.Transport)
+	tr, ok := client.client.Transport.(*authTransport).rt.(*http.Transport)
 	c.True(ok)
 	c.True(tr.TLSClientConfig != nil)
 	c.Equal(tr.TLSClientConfig.MinVersion, uint16(tls.VersionTLS13))
@@ -72,7 +72,7 @@ func TestDefaultClientTLSMinVersion(t *testing.T) {
 func TestNewRequestUnifiedNoQuery(t *testing.T) {
 	c := is.New(t)
 
-	client, err := New(WithBaseURL("https://api.nextdns.io/"))
+	client, err := New("k", WithBaseURL("https://api.nextdns.io/"))
 	c.NoErr(err)
 
 	req, err := client.newRequest(http.MethodGet, "profiles", nil, nil)
@@ -83,7 +83,7 @@ func TestNewRequestUnifiedNoQuery(t *testing.T) {
 func TestNewRequestUnifiedWithQuery(t *testing.T) {
 	c := is.New(t)
 
-	client, err := New(WithBaseURL("https://api.nextdns.io/"))
+	client, err := New("k", WithBaseURL("https://api.nextdns.io/"))
 	c.NoErr(err)
 
 	q := url.Values{}
@@ -106,7 +106,7 @@ func TestWithLoggerInjectsHandler(t *testing.T) {
 	}))
 	defer ts.Close()
 
-	client, err := New(WithBaseURL(ts.URL), WithLogger(logger))
+	client, err := New("k", WithBaseURL(ts.URL), WithLogger(logger))
 	c.NoErr(err)
 
 	_, err = client.Profiles.Get(context.Background(), &GetProfileRequest{ProfileID: "abc"})
@@ -131,7 +131,7 @@ func TestRateLimitObserverInvoked(t *testing.T) {
 	var seen RateLimit
 	observer := func(rl RateLimit) { seen = rl }
 
-	client, err := New(WithBaseURL(ts.URL), WithRateLimitObserver(observer))
+	client, err := New("k", WithBaseURL(ts.URL), WithRateLimitObserver(observer))
 	c.NoErr(err)
 
 	_, err = client.Profiles.Get(context.Background(), &GetProfileRequest{ProfileID: "abc"})
@@ -152,7 +152,7 @@ func TestRateLimitObserverUnsetNoOp(t *testing.T) {
 	}))
 	defer ts.Close()
 
-	client, err := New(WithBaseURL(ts.URL))
+	client, err := New("k", WithBaseURL(ts.URL))
 	c.NoErr(err)
 
 	_, err = client.Profiles.Get(context.Background(), &GetProfileRequest{ProfileID: "abc"})
@@ -170,12 +170,11 @@ func TestWithHTTPClientNoTransport(t *testing.T) {
 	defer ts.Close()
 
 	// Empty *http.Client (Transport == nil). Without the nil-Transport guard
-	// in WithAPIKey, the authTransport wrapper captures nil into t.rt, and
+	// in New, the authTransport wrapper captures nil into t.rt, and
 	// the first RoundTrip panics with a nil-pointer dereference.
-	client, err := New(
+	client, err := New("test-key",
 		WithBaseURL(ts.URL),
 		WithHTTPClient(&http.Client{}),
-		WithAPIKey(Secret("test-key")),
 	)
 	c.NoErr(err)
 
@@ -199,7 +198,7 @@ func TestAuthTransportDoesNotMutateRequest(t *testing.T) {
 	}))
 	defer ts.Close()
 
-	client, err := New(WithBaseURL(ts.URL), WithAPIKey(Secret("k")))
+	client, err := New("k", WithBaseURL(ts.URL))
 	c.NoErr(err)
 
 	// Build a request, round-trip it twice through the auth transport.
@@ -245,7 +244,7 @@ func TestRedirectStripsAPIKeyAcrossHosts(t *testing.T) {
 	}))
 	defer apiServer.Close()
 
-	client, err := New(WithBaseURL(apiServer.URL), WithAPIKey(Secret("k")))
+	client, err := New("k", WithBaseURL(apiServer.URL))
 	c.NoErr(err)
 
 	// Issue any request that goes through the default client; redirect
@@ -428,7 +427,7 @@ func TestDeleteSendsContentType(t *testing.T) {
 	}))
 	defer ts.Close()
 
-	client, err := New(WithBaseURL(ts.URL))
+	client, err := New("k", WithBaseURL(ts.URL))
 	c.NoErr(err)
 
 	err = client.Profiles.Delete(context.Background(), &DeleteProfileRequest{ProfileID: "abc"})
@@ -461,7 +460,7 @@ func TestHandleResponseClassifiesUndecodableErrorsByStatus(t *testing.T) {
 			}))
 			defer ts.Close()
 
-			client, err := New(WithBaseURL(ts.URL))
+			client, err := New("k", WithBaseURL(ts.URL))
 			c.NoErr(err)
 
 			_, err = client.Profiles.Get(context.Background(), &GetProfileRequest{ProfileID: "abc"})
@@ -495,7 +494,7 @@ func TestHandleResponseTreats2xxAsErrorOnlyWithTopLevelErrors(t *testing.T) {
 			}))
 			defer ts.Close()
 
-			client, err := New(WithBaseURL(ts.URL))
+			client, err := New("k", WithBaseURL(ts.URL))
 			c.NoErr(err)
 
 			profile, err := client.Profiles.Get(context.Background(), &GetProfileRequest{ProfileID: "abc"})
@@ -509,32 +508,17 @@ func TestHandleResponseTreats2xxAsErrorOnlyWithTopLevelErrors(t *testing.T) {
 	}
 }
 
-func TestWithAPIKeyLeavesCallerClientUntouched(t *testing.T) {
-	tests := []struct {
-		name string
-		hc   *http.Client
-	}{
-		{"http.DefaultClient", http.DefaultClient},
-		{"caller_client", &http.Client{Transport: &http.Transport{}}},
-	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			c := is.New(t)
-			snap := *tt.hc
-			t.Cleanup(func() { *tt.hc = snap }) // undo a regression's damage to the global
+func TestNewRejectsEmptyAPIKey(t *testing.T) {
+	c := is.New(t)
 
-			_, err := New(WithHTTPClient(tt.hc), WithAPIKey(Secret("k")))
-			c.NoErr(err)
-
-			// the caller's client is never rewritten
-			c.True(tt.hc.Transport == snap.Transport)
-			c.True(tt.hc.Jar == snap.Jar)
-			c.Equal(tt.hc.Timeout, snap.Timeout)
-		})
-	}
+	client, err := New("")
+	c.True(errors.Is(err, ErrEmptyAPIToken))
+	c.True(client == nil)
 }
 
-func TestAPIKeySentInEitherOptionOrder(t *testing.T) {
+func TestNewSendsAPIKey(t *testing.T) {
+	c := is.New(t)
+
 	var gotKey atomic.Value
 	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		gotKey.Store(r.Header.Get("X-Api-Key"))
@@ -542,26 +526,35 @@ func TestAPIKeySentInEitherOptionOrder(t *testing.T) {
 	}))
 	defer ts.Close()
 
-	tests := []struct {
-		name string
-		opts []ClientOption
-	}{
-		{"key_after_http_client", []ClientOption{WithBaseURL(ts.URL), WithHTTPClient(&http.Client{}), WithAPIKey(Secret("k"))}},
-		{"key_before_http_client", []ClientOption{WithBaseURL(ts.URL), WithAPIKey(Secret("k")), WithHTTPClient(&http.Client{})}},
-	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			c := is.New(t)
-			gotKey.Store("")
+	client, err := New("k", WithBaseURL(ts.URL))
+	c.NoErr(err)
+	_, err = client.Profiles.Get(t.Context(), &GetProfileRequest{ProfileID: "abc123"})
+	c.NoErr(err)
+	c.Equal(gotKey.Load(), "k")
+}
 
-			client, err := New(tt.opts...)
-			c.NoErr(err)
-			_, err = client.Profiles.Get(context.Background(), &GetProfileRequest{ProfileID: "abc"})
-			c.NoErr(err)
+func TestNewDoesNotMutateHTTPClient(t *testing.T) {
+	c := is.New(t)
 
-			c.Equal(gotKey.Load(), "k")
-		})
-	}
+	hc := &http.Client{}
+	_, err := New("k", WithHTTPClient(hc))
+	c.NoErr(err)
+	c.True(hc.Transport == nil)
+
+	before := http.DefaultClient.Transport
+	t.Cleanup(func() { http.DefaultClient.Transport = before }) // undo a regression's damage to the global
+	_, err = New("k", WithHTTPClient(http.DefaultClient))
+	c.NoErr(err)
+	c.True(http.DefaultClient.Transport == before)
+}
+
+func TestClientFormatHidesAPIKey(t *testing.T) {
+	c := is.New(t)
+
+	client, err := New("hunter2")
+	c.NoErr(err)
+	out := fmt.Sprintf("%+v %#v", *client, *client)
+	c.True(!strings.Contains(out, "hunter2"))
 }
 
 func TestUserAgentFor(t *testing.T) {
@@ -596,7 +589,7 @@ func TestRequestSendsUserAgent(t *testing.T) {
 	}))
 	defer ts.Close()
 
-	client, err := New(WithBaseURL(ts.URL))
+	client, err := New("k", WithBaseURL(ts.URL))
 	c.NoErr(err)
 
 	_, err = client.Profiles.List(t.Context(), &ListProfileRequest{})

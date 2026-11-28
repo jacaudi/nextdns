@@ -29,7 +29,7 @@ func TestSettingsGetDecodesCsam(t *testing.T) {
 	}))
 	defer ts.Close()
 
-	client, err := New(WithBaseURL(ts.URL))
+	client, err := New("k", WithBaseURL(ts.URL))
 	c.NoErr(err)
 
 	settings, err := client.Settings.Get(context.Background(), &GetSettingsRequest{ProfileID: "abc123"})
@@ -64,7 +64,7 @@ func TestSettingsUpdateSendsCsamOnlyWhenSet(t *testing.T) {
 			}))
 			defer ts.Close()
 
-			client, err := New(WithBaseURL(ts.URL))
+			client, err := New("k", WithBaseURL(ts.URL))
 			c.NoErr(err)
 
 			err = client.Settings.Update(context.Background(), &UpdateSettingsRequest{ProfileID: "abc123", Settings: tt.settings})

@@ -4,9 +4,7 @@
 //
 //	import "github.com/jacaudi/nextdns"
 //
-//	client, err := nextdns.New(
-//	    nextdns.WithAPIKey(nextdns.Secret(os.Getenv("NEXTDNS_API_KEY"))),
-//	)
+//	client, err := nextdns.New(nextdns.Secret(os.Getenv("NEXTDNS_API_KEY")))
 //	if err != nil {
 //	    log.Fatal(err)
 //	}
@@ -16,7 +14,7 @@
 // # Authentication
 //
 // All requests require an API key (https://my.nextdns.io/account) supplied via
-// the WithAPIKey client option. The Secret wrapper hides the value in fmt and
+// New's first argument. The Secret wrapper hides the value in fmt and
 // JSON output to reduce accidental leakage. See go-standards.md §15.2.
 //
 // # HTTP defaults

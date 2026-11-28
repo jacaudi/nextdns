@@ -27,7 +27,7 @@ func TestProfilesList(t *testing.T) {
 	}))
 	defer ts.Close()
 
-	client, err := New(WithBaseURL(ts.URL))
+	client, err := New("k", WithBaseURL(ts.URL))
 	c.NoErr(err)
 
 	ctx := context.Background()
@@ -56,7 +56,7 @@ func TestProfilesListWithCursor(t *testing.T) {
 	}))
 	defer ts.Close()
 
-	client, err := New(WithBaseURL(ts.URL))
+	client, err := New("k", WithBaseURL(ts.URL))
 	c.NoErr(err)
 
 	ctx := context.Background()
@@ -84,7 +84,7 @@ func TestProfilesGet(t *testing.T) {
 	}))
 	defer ts.Close()
 
-	client, err := New(WithBaseURL(ts.URL))
+	client, err := New("k", WithBaseURL(ts.URL))
 	c.NoErr(err)
 
 	ctx := context.Background()
@@ -109,7 +109,7 @@ func TestProfilesListNilRequest(t *testing.T) {
 	}))
 	defer ts.Close()
 
-	client, err := New(WithBaseURL(ts.URL))
+	client, err := New("k", WithBaseURL(ts.URL))
 	c.NoErr(err)
 
 	ctx := context.Background()
@@ -134,7 +134,7 @@ func TestProfilesGetReturnsID(t *testing.T) {
 	}))
 	defer ts.Close()
 
-	client, err := New(WithBaseURL(ts.URL))
+	client, err := New("k", WithBaseURL(ts.URL))
 	c.NoErr(err)
 
 	ctx := context.Background()
@@ -156,7 +156,7 @@ func TestProfilesUpdateOmitsIDFromBody(t *testing.T) {
 	}))
 	defer ts.Close()
 
-	client, err := New(WithBaseURL(ts.URL))
+	client, err := New("k", WithBaseURL(ts.URL))
 	c.NoErr(err)
 
 	// Get-mutate-Update pattern: ID is populated from a previous Get.

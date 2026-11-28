@@ -33,7 +33,7 @@ func TestSecurityGetDecodesEveryLiveField(t *testing.T) {
 	}))
 	defer ts.Close()
 
-	client, err := New(WithBaseURL(ts.URL))
+	client, err := New("k", WithBaseURL(ts.URL))
 	c.NoErr(err)
 
 	got, err := client.Security.Get(context.Background(), &GetSecurityRequest{ProfileID: "abc123"})
@@ -78,7 +78,7 @@ func TestSecurityUpdateOmitsUnsetNewFields(t *testing.T) {
 	}))
 	defer ts.Close()
 
-	client, err := New(WithBaseURL(ts.URL))
+	client, err := New("k", WithBaseURL(ts.URL))
 	c.NoErr(err)
 
 	on := true

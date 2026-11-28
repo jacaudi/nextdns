@@ -119,7 +119,7 @@ func TestLogsGet(t *testing.T) {
 	}))
 	defer ts.Close()
 
-	client, err := New(WithBaseURL(ts.URL))
+	client, err := New("k", WithBaseURL(ts.URL))
 	c.NoErr(err)
 
 	ctx := context.Background()
@@ -154,7 +154,7 @@ func TestLogsGetWithOptions(t *testing.T) {
 	}))
 	defer ts.Close()
 
-	client, err := New(WithBaseURL(ts.URL))
+	client, err := New("k", WithBaseURL(ts.URL))
 	c.NoErr(err)
 
 	ctx := context.Background()
@@ -186,7 +186,7 @@ func TestLogsClear(t *testing.T) {
 	}))
 	defer ts.Close()
 
-	client, err := New(WithBaseURL(ts.URL))
+	client, err := New("k", WithBaseURL(ts.URL))
 	c.NoErr(err)
 
 	ctx := context.Background()
@@ -215,7 +215,7 @@ func TestLogsDownload(t *testing.T) {
 	}))
 	defer apiTS.Close()
 
-	client, err := New(WithBaseURL(apiTS.URL))
+	client, err := New("k", WithBaseURL(apiTS.URL))
 	c.NoErr(err)
 
 	body, err := client.Logs.Download(context.Background(), &DownloadLogsRequest{ProfileID: "abc123"})
@@ -240,7 +240,7 @@ func TestLogsDownloadURL(t *testing.T) {
 	}))
 	defer ts.Close()
 
-	client, err := New(WithBaseURL(ts.URL))
+	client, err := New("k", WithBaseURL(ts.URL))
 	c.NoErr(err)
 
 	resp, err := client.Logs.DownloadURL(context.Background(), &DownloadLogsRequest{ProfileID: "abc123"})
@@ -270,7 +270,7 @@ func TestLogsStream(t *testing.T) {
 	}))
 	defer ts.Close()
 
-	client, err := New(WithBaseURL(ts.URL))
+	client, err := New("k", WithBaseURL(ts.URL))
 	c.NoErr(err)
 
 	ctx, cancel := context.WithCancel(context.Background())
@@ -305,7 +305,7 @@ func TestLogsDownloadInvokesRateLimitObserver(t *testing.T) {
 	defer ts.Close()
 
 	var seen RateLimit
-	client, err := New(
+	client, err := New("k",
 		WithBaseURL(ts.URL),
 		WithRateLimitObserver(func(rl RateLimit) { seen = rl }),
 	)
@@ -329,7 +329,7 @@ func TestLogsDownloadReturnsTypedErrorOn429(t *testing.T) {
 	}))
 	defer ts.Close()
 
-	client, err := New(WithBaseURL(ts.URL))
+	client, err := New("k", WithBaseURL(ts.URL))
 	c.NoErr(err)
 
 	_, err = client.Logs.Download(context.Background(), &DownloadLogsRequest{ProfileID: "abc"})
@@ -354,7 +354,7 @@ func TestLogsStreamAcceptsNoSpaceDataVariant(t *testing.T) {
 	}))
 	defer ts.Close()
 
-	client, err := New(WithBaseURL(ts.URL))
+	client, err := New("k", WithBaseURL(ts.URL))
 	c.NoErr(err)
 
 	var got []*LogEntry
@@ -387,7 +387,7 @@ func TestLogsStreamExposesEventID(t *testing.T) {
 	}))
 	defer ts.Close()
 
-	client, err := New(WithBaseURL(ts.URL))
+	client, err := New("k", WithBaseURL(ts.URL))
 	c.NoErr(err)
 
 	var got []*LogEntry
@@ -419,7 +419,7 @@ func TestLogsStreamYieldsEOFOnCleanEnd(t *testing.T) {
 	}))
 	defer ts.Close()
 
-	client, err := New(WithBaseURL(ts.URL))
+	client, err := New("k", WithBaseURL(ts.URL))
 	c.NoErr(err)
 
 	var lastErr error
@@ -444,7 +444,7 @@ func TestLogsStreamObserverFiresOn429(t *testing.T) {
 	defer ts.Close()
 
 	var seen RateLimit
-	client, err := New(
+	client, err := New("k",
 		WithBaseURL(ts.URL),
 		WithRateLimitObserver(func(rl RateLimit) { seen = rl }),
 	)
@@ -480,10 +480,9 @@ func TestLogsStreamIgnoresResponseHeaderTimeout(t *testing.T) {
 	defer ts.Close()
 
 	transport := &http.Transport{ResponseHeaderTimeout: 50 * time.Millisecond}
-	client, err := New(
+	client, err := New("test-key",
 		WithBaseURL(ts.URL),
 		WithHTTPClient(&http.Client{Transport: transport}),
-		WithAPIKey("test-key"),
 	)
 	c.NoErr(err)
 
@@ -518,7 +517,7 @@ func TestLogsGetRawDecodesTypeAndDNSSEC(t *testing.T) {
 	}))
 	defer ts.Close()
 
-	client, err := New(WithBaseURL(ts.URL))
+	client, err := New("k", WithBaseURL(ts.URL))
 	c.NoErr(err)
 
 	resp, err := client.Logs.Get(context.Background(), &GetLogsRequest{ProfileID: "abc", Options: &LogsQueryOptions{Raw: true}})
@@ -543,7 +542,7 @@ func TestLogsStreamSendsFilters(t *testing.T) {
 	}))
 	defer ts.Close()
 
-	client, err := New(WithBaseURL(ts.URL))
+	client, err := New("k", WithBaseURL(ts.URL))
 	c.NoErr(err)
 
 	var got []*LogEntry
@@ -570,7 +569,7 @@ func (passthroughRoundTripper) RoundTrip(*http.Request) (*http.Response, error) 
 }
 
 func TestStreamTransport(t *testing.T) {
-	defaultClient, err := New(WithAPIKey("k"))
+	defaultClient, err := New("k")
 	if err != nil {
 		t.Fatal(err)
 	}

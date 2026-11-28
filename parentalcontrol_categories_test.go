@@ -19,7 +19,7 @@ func TestParentalControlCategoriesDelete(t *testing.T) {
 	}))
 	defer ts.Close()
 
-	client, err := New(WithBaseURL(ts.URL))
+	client, err := New("k", WithBaseURL(ts.URL))
 	c.NoErr(err)
 
 	err = client.ParentalControlCategories.Delete(context.Background(), &DeleteParentalControlCategoriesRequest{
