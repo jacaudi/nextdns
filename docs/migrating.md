@@ -107,7 +107,7 @@ client, _ := nextdns.New(
 )
 ```
 
-For long-lived streaming like `Logs.Stream`, the SDK internally clones the client with `Timeout: 0` to bypass the overall timeout. No consumer action required.
+For long-lived streaming like `Logs.Stream`, the SDK internally clones the client with `Timeout: 0` to bypass the overall timeout, and clones an `*http.Transport` with `ResponseHeaderTimeout: 0` (the server sends headers only with the first event). No consumer action required.
 
 ## 8. New features (no migration required)
 
