@@ -144,8 +144,8 @@ func TestWithHTTPClientNoTransport(t *testing.T) {
 	req, err := client.newRequest(t.Context(), http.MethodGet, "anything", nil, nil)
 	c.NoErr(err)
 
-	// This RoundTrip is the line that panics pre-fix. It must complete
-	// without panicking and produce a non-nil response.
+	// RoundTrip must complete without panicking and produce a non-nil
+	// response.
 	res, err := client.client.Transport.RoundTrip(req)
 	c.NoErr(err)
 	c.True(res != nil)

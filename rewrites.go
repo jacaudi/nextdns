@@ -99,7 +99,7 @@ func (s *RewritesService) List(ctx context.Context, request *ListRewritesRequest
 	return response.Rewrites, nil
 }
 
-// Delete deletes a profile.
+// Delete deletes a rewrite.
 func (s *RewritesService) Delete(ctx context.Context, request *DeleteRewritesRequest) error {
 	if request == nil {
 		return fmt.Errorf("delete rewrites: %w", errNilRequest)

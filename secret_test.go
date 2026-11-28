@@ -47,13 +47,13 @@ func TestSecretFormatRedactsAllVerbs(t *testing.T) {
 	c := is.New(t)
 	s := Secret("supersecret")
 
-	// Stringer path (already covered by TestSecretString) — keep.
+	// Stringer path (also covered by TestSecretString).
 	c.Equal(fmt.Sprintf("%v|%s", s, s), "****|****")
 
-	// New: Format must intercept Go-syntax and wrong-verb paths too.
-	c.Equal(fmt.Sprintf("%#v", s), "****") // was "supersecret" pre-fix
+	// Format must intercept Go-syntax and wrong-verb paths too.
+	c.Equal(fmt.Sprintf("%#v", s), "****")
 	c.Equal(fmt.Sprintf("%q", s), "****")
-	c.Equal(fmt.Sprintf("%d", s), "****") // was "%!d(nextdns.Secret=supersecret)"
+	c.Equal(fmt.Sprintf("%d", s), "****") // fmt's bad-verb text would embed the raw value
 	c.Equal(fmt.Sprintf("%x", s), "****")
 
 	// Struct-embedded path — common when a config struct is formatted with %#v.

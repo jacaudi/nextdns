@@ -8,7 +8,7 @@ import (
 )
 
 // liveSecurity has every key GET /profiles/:id/security returns live,
-// including the deprecated ones the SDK no longer decodes.
+// including the deprecated ones the SDK does not decode.
 const liveSecurity = `{"data":{
 	"threatIntelligenceFeeds":false,"aiThreatDetection":false,"googleSafeBrowsing":false,
 	"cryptojacking":false,"dnsRebinding":false,"idnHomographs":false,"typosquatting":false,

@@ -11,7 +11,7 @@ import (
 // when passing it to an API call or HTTP header.
 //
 // The intent is to make accidental secret exposure (fmt.Println, log lines,
-// JSON dumps) grep-able and harder to produce. Per go-standards.md §15.2.
+// JSON dumps) grep-able and harder to produce.
 type Secret string
 
 // redacted is the single source of truth for the redaction marker emitted by
@@ -46,7 +46,7 @@ func (s Secret) Expose() string { return string(s) }
 //     diagnostic, e.g. "%!d(nextdns.Secret=raw-value)".
 //
 // Both patterns are extremely common in error wrapping (fmt.Errorf("...: %#v", cfg))
-// and in developer-debug logging. Per go-standards.md §15.2.
+// and in developer-debug logging.
 //
 // Carve-outs in the fmt package contract: %T and %p bypass fmt.Formatter.
 //   - %T prints the Go type name ("nextdns.Secret") — safe, not a leak.

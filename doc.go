@@ -13,18 +13,18 @@
 //
 // # Authentication
 //
-// All requests require an API key (https://my.nextdns.io/account) supplied via
-// New's first argument. The Secret wrapper hides the value in fmt and
-// JSON output to reduce accidental leakage. See go-standards.md §15.2.
+// Every request needs an API key (https://my.nextdns.io/account), passed as
+// New's first argument: New(apiKey, opts...). The key is a Secret, which
+// renders as "****" in fmt, slog and JSON output so it does not leak into
+// logs.
 //
 // # HTTP defaults
 //
-// The default *http.Client has a 30 second overall timeout, a TLS 1.3 floor,
-// a tuned transport (5s dial, 5s TLS handshake, 10s response header), and
-// respects HTTPS_PROXY/HTTP_PROXY/NO_PROXY env vars via
-// http.ProxyFromEnvironment. Override with WithHTTPClient when you need
-// different behavior — for example, to disable the overall timeout for
-// long-lived streaming endpoints.
+// The default *http.Client has a 30 s overall timeout, a TLS 1.3 floor, a 5 s
+// dial timeout, a 5 s TLS handshake timeout and a 10 s response header
+// timeout, and honors HTTPS_PROXY, HTTP_PROXY and NO_PROXY through
+// http.ProxyFromEnvironment. Pass WithHTTPClient to change any of these.
+// Logs.Stream lifts the overall timeout itself (see Streaming).
 //
 // # Services
 //

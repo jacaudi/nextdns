@@ -14,8 +14,9 @@ const setupLinkedIPAPIPath = "setup/linkedip"
 type SetupLinkedIP struct {
 	Servers []string `json:"servers,omitempty"`
 	IP      string   `json:"ip,omitempty"`
-	// DDNS is the hostname whose address is linked; nil means none. Whether
-	// the API clears it when sent empty is unverified.
+	// DDNS is the hostname whose address is linked. On read, nil means none.
+	// On Update, nil leaves it unchanged. Clearing DDNS through the API is
+	// unverified.
 	DDNS        *string `json:"ddns,omitempty"`
 	UpdateToken string  `json:"updateToken,omitempty"`
 }
