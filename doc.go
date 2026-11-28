@@ -30,7 +30,7 @@
 //
 // The client exposes one Service per logical area of the NextDNS API:
 //   - Profiles, Settings (and sub-services: Logs, BlockPage, Performance)
-//   - Security (and SecurityTlds), Privacy (and Blocklists, Natives)
+//   - Security (and SecurityTLDs), Privacy (and Blocklists, Natives)
 //   - ParentalControl (and Services, Categories)
 //   - Allowlist, Denylist, Rewrites
 //   - Analytics, Logs, Setup, SetupLinkedIP
