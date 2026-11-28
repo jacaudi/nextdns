@@ -814,3 +814,29 @@ func TestAnalyticsGetProtocolsSeries(t *testing.T) {
 	c.Equal(len(resp.Data), 1)
 	c.Equal(resp.Data[0].Protocol, ProtocolDoH)
 }
+
+func TestAnalyticsGetDomainsReasonFilter(t *testing.T) {
+	c := is.New(t)
+
+	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		c.Equal(r.URL.Path, "/profiles/abc123/analytics/domains")
+		c.Equal(r.URL.Query().Get("status"), "blocked")
+		c.Equal(r.URL.Query().Get("reason"), "blocklist:nextdns-recommended")
+
+		w.WriteHeader(http.StatusOK)
+		_, err := w.Write([]byte(`{"data": [{"domain": "app-measurement.com", "queries": 42}], "meta": {"pagination": {"cursor": null}}}`))
+		c.NoErr(err)
+	}))
+	defer ts.Close()
+
+	client, err := New(WithBaseURL(ts.URL))
+	c.NoErr(err)
+
+	resp, err := client.Analytics.GetDomains(context.Background(), &GetAnalyticsDomainsRequest{
+		ProfileID: "abc123",
+		Status:    StatusBlocked,
+		Reason:    "blocklist:nextdns-recommended",
+	})
+	c.NoErr(err)
+	c.Equal(resp.Data[0].ID, "app-measurement.com")
+}
