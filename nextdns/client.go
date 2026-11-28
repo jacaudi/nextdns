@@ -2,6 +2,7 @@ package nextdns
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	"crypto/tls"
 	"encoding/json"
@@ -76,6 +77,7 @@ func stripAuthOnCrossHost(req *http.Request, via []*http.Request) error {
 type Client struct {
 	client  *http.Client
 	baseURL *url.URL
+	apiKey  Secret
 
 	// Service for the Profile.
 	Profiles ProfilesService
@@ -154,38 +156,22 @@ func WithBaseURL(baseURL string) ClientOption {
 
 // WithAPIKey sets the API key to be used for requests.
 //
-// The injected X-Api-Key header is scoped to the host of c.baseURL at request
-// time: authTransport only attaches the key when the outgoing request's host
-// matches c.baseURL.Host, so the key cannot leak if a redirect ever leaves the
+// The injected X-Api-Key header is scoped to the base URL's host:
+// authTransport only attaches the key when the outgoing request's host
+// matches it, so the key cannot leak if a redirect ever leaves the
 // API host (the logs/download redirect stays on api.nextdns.io today).
 // stripAuthOnCrossHost (the default CheckRedirect) provides defense in depth.
 //
-// Option ordering: WithBaseURL may be applied before or after WithAPIKey; the
-// host check is evaluated lazily at request time. WithHTTPClient, however,
-// must be applied before WithAPIKey — it replaces c.client wholesale and
-// would discard the auth wrapper otherwise.
+// Options may be given in any order: New wraps the transport after every
+// option has run, on a copy of the *http.Client, so a client passed to
+// WithHTTPClient (http.DefaultClient included) is never modified.
 func WithAPIKey(apiKey Secret) ClientOption {
 	return func(c *Client) error {
 		if apiKey.Expose() == "" {
 			return ErrEmptyAPIToken
 		}
 
-		// http.Client.Do() falls back to http.DefaultTransport when Transport
-		// is nil. Mirror that fallback explicitly so authTransport.rt is never
-		// nil — otherwise t.rt.RoundTrip(req) panics inside the wrapper.
-		if c.client.Transport == nil {
-			c.client.Transport = http.DefaultTransport
-		}
-
-		transport := authTransport{
-			rt:     c.client.Transport,
-			apiKey: apiKey,
-			// Lazy host resolution: read c.baseURL at request time so option
-			// ordering (WithBaseURL before/after WithAPIKey) doesn't matter.
-			trustedHostFn: func() string { return c.baseURL.Host },
-		}
-
-		c.client.Transport = &transport
+		c.apiKey = apiKey
 		return nil
 	}
 }
@@ -219,6 +205,9 @@ func WithRateLimitObserver(fn func(RateLimit)) ClientOption {
 }
 
 // WithHTTPClient sets a custom HTTP client that can be used for requests.
+// New works on a shallow copy, so the client is never modified and changes
+// made to its fields after New are not seen; its Transport, Jar and
+// CheckRedirect are shared by reference. A nil client means the SDK default.
 func WithHTTPClient(client *http.Client) ClientOption {
 	return func(c *Client) error {
 		if client == nil {
@@ -248,6 +237,17 @@ func New(opts ...ClientOption) (*Client, error) {
 			return nil, err
 		}
 	}
+
+	hc := *c.client // shallow copy: never write to a client the caller owns
+	if c.apiKey != "" {
+		hc.Transport = &authTransport{
+			// Mirror http.Client's nil-Transport fallback so rt is never nil.
+			rt:          cmp.Or(hc.Transport, http.DefaultTransport),
+			apiKey:      c.apiKey,
+			trustedHost: c.baseURL.Host,
+		}
+	}
+	c.client = &hc
 
 	// Initialize the services for the Profile.
 	c.Profiles = NewProfilesService(c)
@@ -524,10 +524,8 @@ func (c *Client) newRequest(method string, path string, query url.Values, body i
 type authTransport struct {
 	rt     http.RoundTripper
 	apiKey Secret
-	// trustedHostFn returns the host that is allowed to receive X-Api-Key.
-	// It is invoked at request time so option ordering between WithBaseURL
-	// and WithAPIKey at construction does not matter.
-	trustedHostFn func() string
+	// trustedHost is the only host that receives X-Api-Key.
+	trustedHost string
 }
 
 // RoundTrip adds the authorization header to a CLONE of the inbound request,
@@ -543,10 +541,8 @@ type authTransport struct {
 // fails secure even though net/http rejects empty-Host requests in practice.
 func (t *authTransport) RoundTrip(req *http.Request) (*http.Response, error) {
 	clone := req.Clone(req.Context())
-	if t.trustedHostFn != nil {
-		if trusted := t.trustedHostFn(); trusted != "" && strings.EqualFold(clone.URL.Host, trusted) {
-			clone.Header.Set("X-Api-Key", t.apiKey.Expose())
-		}
+	if t.trustedHost != "" && strings.EqualFold(clone.URL.Host, t.trustedHost) {
+		clone.Header.Set("X-Api-Key", t.apiKey.Expose())
 	}
 	return t.rt.RoundTrip(clone)
 }
