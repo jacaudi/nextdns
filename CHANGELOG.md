@@ -1,0 +1,323 @@
+# Changelog
+
+## [0.14.1](https://github.com/jacaudi/nextdns-go/compare/v0.14.0...v0.14.1) (2026-05-29)
+
+
+### Bug Fixes
+
+* **ci:** add .releaserc.json with explicit plugin list for Go-only repo ([94b34ff](https://github.com/jacaudi/nextdns-go/commit/94b34ff2c12b1ec7aca5b105c9b4f9ac4feb5fe9))
+* **ci:** install conventional-changelog-conventionalcommits for preset ([2d3b656](https://github.com/jacaudi/nextdns-go/commit/2d3b65638d64b32ece077d9e124580d44c804da8))
+
+
+### Documentation
+
+* relocate WORKFLOW.md and MIGRATING.md into docs/; add TOC to README ([bf5cfc7](https://github.com/jacaudi/nextdns-go/commit/bf5cfc7b0715dc94e4d86d78d64b3ac4bcaaaba7))
+
+
+### Miscellaneous Chores
+
+* drop Makefile (superseded by taskfile.yml) ([98b135b](https://github.com/jacaudi/nextdns-go/commit/98b135bd0d4d73ecbd3706af726f110c9008f08b))
+* **gitignore:** add /docs/review/**/* to match plans/prompts pattern ([43c191b](https://github.com/jacaudi/nextdns-go/commit/43c191b230c45aa6df6c99413b3efb780d82efc9))
+* remove unused .github/actions/setup composite action ([346fb4f](https://github.com/jacaudi/nextdns-go/commit/346fb4fc2e4e861a1d52d46d06d26a2b79f636bc))
+* replace Makefile with taskfile.yml ([5c5c747](https://github.com/jacaudi/nextdns-go/commit/5c5c74761e780049684508e642569df2c7501efc))
+
+## [0.14.0](https://github.com/jacaudi/nextdns-go/compare/v0.13.0...v0.14.0) (2026-05-28)
+
+
+### ⚠ BREAKING CHANGES
+
+* field types on the listed struct fields changed from string/int to the corresponding named types. Untyped literal usage is unaffected; variable-typed assignment requires explicit conversion. Per F1 review of v1.0.0.
+* Client.Debug field and WithDebug() option removed.
+* type 'Profiles' renamed to 'ProfileSummary'. Code referencing the type or '[]*Profiles' must update.
+* type of NewXxxService return values changed from *xxxService (unexported) to XxxService (interface). In practice no caller can have been using the unexported type, but type assertions on the result will need updating.
+* WithAPIKey signature changed from func(string) to func(Secret). Update call sites:
+* callers passing cleanhttp.DefaultClient() via WithHTTPClient should switch to passing nil (to use the SDK default) or build their own *http.Client.
+
+### Features
+
+* add Analytics.GetDNSSEC and GetDNSSECSeries ([5aaff00](https://github.com/jacaudi/nextdns-go/commit/5aaff00be274a75d035d291e2062c513e1c8df5d))
+* add Analytics.GetEncryption and GetEncryptionSeries ([4507d88](https://github.com/jacaudi/nextdns-go/commit/4507d88d879d5516d2f4d24582944ceb80a32300))
+* add Analytics.GetIPs and GetIPsSeries ([2e96973](https://github.com/jacaudi/nextdns-go/commit/2e96973b23a912cac57a3967e36cf5e42ed1268b))
+* add Analytics.GetIPVersions and GetIPVersionsSeries ([6256409](https://github.com/jacaudi/nextdns-go/commit/625640914adce673a47a6806164def46549afd89))
+* add Analytics.GetProtocols and GetProtocolsSeries ([564ed2c](https://github.com/jacaudi/nextdns-go/commit/564ed2c7e831b594f239656138d2e0ae2e99d80c))
+* add Analytics.GetQueryTypes and GetQueryTypesSeries ([9a88a17](https://github.com/jacaudi/nextdns-go/commit/9a88a1741e02f54d845d3408a7cd1c288c3cb907))
+* add Analytics.GetReasons and GetReasonsSeries ([20baaca](https://github.com/jacaudi/nextdns-go/commit/20baaca07a19dc175292bcf53b86acffac12a7c3))
+* add Delete on ParentalControlServices and Categories ([543c6b0](https://github.com/jacaudi/nextdns-go/commit/543c6b0ce89adde28f84c6f248331ed1173b6d7b))
+* add Logs.Download and Logs.DownloadURL ([c5c5584](https://github.com/jacaudi/nextdns-go/commit/c5c5584631d6d5fba6c1721ed3be8ee650390406))
+* add Logs.Stream for SSE log streaming ([935f866](https://github.com/jacaudi/nextdns-go/commit/935f866df43cc82933986067927b1e1b47b8b31a))
+* add StatusError to LogStatus enum ([2f64fc8](https://github.com/jacaudi/nextdns-go/commit/2f64fc827ed54a8a425255fc8d44a3d914f04c1b))
+* enforce strong-typed enums on request and response fields ([195af87](https://github.com/jacaudi/nextdns-go/commit/195af875052c65fa123cc0b3b6807075278c29d9))
+* expose rate-limit headers via WithRateLimitObserver ([42b4ef7](https://github.com/jacaudi/nextdns-go/commit/42b4ef787770b61940f01a4ed008cc4b4da483ae))
+* introduce Secret type for API key ([1408679](https://github.com/jacaudi/nextdns-go/commit/14086794251af613ac74a595b1f280d5ccb46bad))
+* introduce strong-typed enums for API-stable string and int values ([ad511d9](https://github.com/jacaudi/nextdns-go/commit/ad511d968b597785418123c7860cf59f07d48278))
+* **logs:** expose SSE event ID on LogEntry; Stream signals clean EOF ([71a516b](https://github.com/jacaudi/nextdns-go/commit/71a516b18747539a0c6536bb666fc6d7414cbbdb))
+* NewXxxService constructors return exported interfaces ([bd7eca9](https://github.com/jacaudi/nextdns-go/commit/bd7eca94a405637ef86720d54808cf624473dc63))
+* rename Profiles list-item struct to ProfileSummary ([f722c67](https://github.com/jacaudi/nextdns-go/commit/f722c6731daee64d7d13313bc6ec0831b96d47ff))
+* replace cleanhttp with stdlib transport + explicit timeouts ([fde18b8](https://github.com/jacaudi/nextdns-go/commit/fde18b8299205947f8dfc0ab84f2fac843635c87))
+* replace Debug bool with WithLogger option ([fe27cde](https://github.com/jacaudi/nextdns-go/commit/fe27cde36eb4ecda4f37a4b8a9a48b34a9c4f8b6))
+* Secret implements fmt.Formatter to redact across all verbs ([5bfdc3a](https://github.com/jacaudi/nextdns-go/commit/5bfdc3aae3e7d1b6ec2c47dbf199532b50fc38fe))
+
+
+### Bug Fixes
+
+* add ID field to Profile struct ([300d54d](https://github.com/jacaudi/nextdns-go/commit/300d54d94671d38c0cb519ff2c4517dc1dc83e3a))
+* emit raw=1 (not raw=true) on logs query ([cec646d](https://github.com/jacaudi/nextdns-go/commit/cec646d04f95f4142b4ca9da9af2312fc8d68fa0))
+* harden authTransport (clone request, Set header, guard nil Transport) ([480b17e](https://github.com/jacaudi/nextdns-go/commit/480b17e5a3ae62602c299281fe1a5163d974f180))
+* **http:** restore proxy support and 30s dial timeout in defaultHTTPClient ([7939205](https://github.com/jacaudi/nextdns-go/commit/793920585eccee70cf4856bc30736e76ab4947d7))
+* **http:** set Content-Type on body-less non-GET requests ([c6bcc0d](https://github.com/jacaudi/nextdns-go/commit/c6bcc0d05c2d3d13a569f4faf314096acc7009c2))
+* **logs:** route Download through handleResponse semantics; clone client for unbounded body ([f5779e0](https://github.com/jacaudi/nextdns-go/commit/f5779e031a2df3a94de10cd74818b6105aea31b0))
+* **logs:** SSE parser accepts data: variants; Stream errors routed through parseErrorResponse ([987e67a](https://github.com/jacaudi/nextdns-go/commit/987e67adc9acc26e669a68469be597d3bbdae614))
+* **profiles:** exclude Profile.ID from PATCH body via UpdateProfileRequest.MarshalJSON ([5f7496a](https://github.com/jacaudi/nextdns-go/commit/5f7496a781798788230d446f6a0f8115883d73fe))
+* **security:** strip X-Api-Key on cross-host redirects ([ca26b37](https://github.com/jacaudi/nextdns-go/commit/ca26b3710acbcacbea5d5b32129eace6b6e227c3))
+
+
+### Refactors
+
+* **client:** fail-secure trusted-host check; tighten Task 2 docs and tests ([7ce575d](https://github.com/jacaudi/nextdns-go/commit/7ce575d8808fe3f59df8409045a4acb10fe90b27))
+* drop discarded unmarshal in seven Update methods ([9191251](https://github.com/jacaudi/nextdns-go/commit/9191251c06c9269411dd199522fd4f8b1b139254))
+* drop discarded unmarshal in three more Update methods ([f5a89f6](https://github.com/jacaudi/nextdns-go/commit/f5a89f64ed18423386fa87ac86113b827d5febdf))
+* extract Client.parseErrorResponse for shared error decoding ([9e58559](https://github.com/jacaudi/nextdns-go/commit/9e585596af7f25616c43800b2aec33e1bc9ff99e))
+* **secret:** document fmt %T/%p carve-out; extract const redacted ([c8076da](https://github.com/jacaudi/nextdns-go/commit/c8076dac61c98ff5538cbcc44abd78c6d3aa254a))
+* unify 'add single entry' request shape across services ([b2341b3](https://github.com/jacaudi/nextdns-go/commit/b2341b33944b9a97aec231efff0bff5068da7814))
+* unify newRequest and newRequestWithQuery ([e67fa23](https://github.com/jacaudi/nextdns-go/commit/e67fa23243d4c03fa77eceec831db8e878ab35a1))
+
+
+### Documentation
+
+* add nextdns/doc.go with package-level overview ([aea3276](https://github.com/jacaudi/nextdns-go/commit/aea32763e8d8547196fab8092431a4e3715c2d3c))
+* agent guidance at .claude/CLAUDE.md ([6d2cb77](https://github.com/jacaudi/nextdns-go/commit/6d2cb77df34b01ea7a1d71bfbbc9355aa518a949))
+* align doc.go HTTP defaults with restored 30s dial and proxy support ([e6d5992](https://github.com/jacaudi/nextdns-go/commit/e6d5992418d313d1c5f567f5c5a0bab6decb9411))
+* correct Analytics row count in README (9 → 11) ([8b22ca9](https://github.com/jacaudi/nextdns-go/commit/8b22ca91684c9928accddbc696796dbaae1a41c6))
+* **examples:** add analytics example ([ab6746b](https://github.com/jacaudi/nextdns-go/commit/ab6746b63c874eb574bddf00bc0a8a79a54f5159))
+* **examples:** add denylist example ([9c0af42](https://github.com/jacaudi/nextdns-go/commit/9c0af42c27ba255e6dedcae6354271cf047b10ba))
+* **examples:** add logs example ([9e75346](https://github.com/jacaudi/nextdns-go/commit/9e753468f54bbf7b3f6def1d7ac11881cabaf4bc))
+* **examples:** add profiles example ([b07957d](https://github.com/jacaudi/nextdns-go/commit/b07957d7e9811d92d51141e70a9fdf5320f500a0))
+* **examples:** demonstrate Get-mutate-Update and typed-error branching ([00142c4](https://github.com/jacaudi/nextdns-go/commit/00142c4195472f8fdedaa7a45f710da10ae0ccd9))
+* **examples:** show WithRateLimitObserver and WithLogger in logs example ([1fe99cf](https://github.com/jacaudi/nextdns-go/commit/1fe99cf8300f628cef1df45374368f16398d9582))
+* rewrite README for v1.0.0 ([c0b6728](https://github.com/jacaudi/nextdns-go/commit/c0b67287380b42bc9f990442d2357c461ffb4bda))
+* v0.x to v1.0.0 migration guide ([8d39bfe](https://github.com/jacaudi/nextdns-go/commit/8d39bfe2412a790ff20bbc8603732cd7e845f707))
+* WORKFLOW.md updated for v1.0.0 API; Stream size limit documented ([dd28e02](https://github.com/jacaudi/nextdns-go/commit/dd28e0259d20cf9ab54aa8e0f4f51ab72b180c00))
+
+
+### Miscellaneous Chores
+
+* ignore docs/prompts/ (session handoff artifacts) ([608b443](https://github.com/jacaudi/nextdns-go/commit/608b443533f0bede68b8136d3f4a95a80409facd))
+* replace WriteString(fmt.Sprintf(...)) with fmt.Fprintf in Error() ([f908c00](https://github.com/jacaudi/nextdns-go/commit/f908c00f1c88f58dd8129d7c8c5b3e38b41301bc))
+* trivial cleanups (Delete return value, Limit comment) ([ce42039](https://github.com/jacaudi/nextdns-go/commit/ce42039f64e14dd480fa32317d8e8b3441f77c74))
+
+## [0.13.0](https://github.com/jacaudi/nextdns-go/compare/v0.12.0...v0.13.0) (2026-03-28)
+
+
+### Features
+
+* expose BAV field on Settings struct ([#38](https://github.com/jacaudi/nextdns-go/issues/38)) ([f062954](https://github.com/jacaudi/nextdns-go/commit/f0629542a8b1185523860409fd6626f3895c7435)), closes [#37](https://github.com/jacaudi/nextdns-go/issues/37)
+
+## [0.12.0](https://github.com/jacaudi/nextdns-go/compare/v0.11.0...v0.12.0) (2026-03-28)
+
+
+### Features
+
+* expose Fingerprint field on Profile struct ([#36](https://github.com/jacaudi/nextdns-go/issues/36)) ([50fbd59](https://github.com/jacaudi/nextdns-go/commit/50fbd59c72d37ca34e3a66e1b5914e29e0991b9f)), closes [#35](https://github.com/jacaudi/nextdns-go/issues/35)
+
+
+### Miscellaneous Chores
+
+* **deps:** migrate to shared renovate config ([#28](https://github.com/jacaudi/nextdns-go/issues/28)) ([0ec2dd4](https://github.com/jacaudi/nextdns-go/commit/0ec2dd43a17a9bdb633c67baccb7e83024fa5ccf))
+* **deps:** update dependency go to 1.25 ([2e31ab1](https://github.com/jacaudi/nextdns-go/commit/2e31ab14c85e7422f0d39009e0ac744b5e90edd8))
+* **deps:** update github actions ([c555227](https://github.com/jacaudi/nextdns-go/commit/c5552279ff544aa0df697984d03ae355f6f2eda6))
+* **deps:** update jacaudi/github-actions action to v0.8.0 ([5a19afe](https://github.com/jacaudi/nextdns-go/commit/5a19afe840b338e8b93dc6f7db31d675a033c530))
+
+## [0.11.0](https://github.com/jacaudi/nextdns-go/compare/v0.10.0...v0.11.0) (2026-02-01)
+
+
+### Features
+
+* **profiles:** add pagination support to List method ([969885a](https://github.com/jacaudi/nextdns-go/commit/969885aff1c9e8b099c76881471b62259fc7e89e))
+
+## [0.10.0](https://github.com/jacaudi/nextdns-go/compare/v0.9.0...v0.10.0) (2026-02-01)
+
+
+### Features
+
+* **privacy-natives:** add Add method for single native ([4333c51](https://github.com/jacaudi/nextdns-go/commit/4333c51571dddff33dd9e0fc55e4ea346bee194e))
+* **privacy-natives:** add Delete method for single native ([bcba50f](https://github.com/jacaudi/nextdns-go/commit/bcba50fd08c672fcf140f7befea30304f1acc21a))
+* **privacy-natives:** add Update method for single native ([5381bce](https://github.com/jacaudi/nextdns-go/commit/5381bce4905d772cf26c907142fc52cff3003964))
+
+## [0.9.0](https://github.com/jacaudi/nextdns-go/compare/v0.8.0...v0.9.0) (2026-02-01)
+
+
+### Features
+
+* **security-tlds:** add Add method for single TLD ([dfbc290](https://github.com/jacaudi/nextdns-go/commit/dfbc290b4526895db04fb2403d558585970c8853))
+* **security-tlds:** add Delete method for single TLD ([c17a2e3](https://github.com/jacaudi/nextdns-go/commit/c17a2e3318dcb40c4fd0a46321162f89d01a4b5d))
+* **security-tlds:** add Update method for single TLD ([f7b3e30](https://github.com/jacaudi/nextdns-go/commit/f7b3e3022127e780602a5a44a81188bfce3af74e))
+
+## [0.8.0](https://github.com/jacaudi/nextdns-go/compare/v0.7.0...v0.8.0) (2026-02-01)
+
+
+### Features
+
+* **allowlist:** add Add method for single entry ([8351444](https://github.com/jacaudi/nextdns-go/commit/835144474dd01333d17aa8ec08d65e422d5cda62))
+* **denylist:** add Add method for single entry ([388f28f](https://github.com/jacaudi/nextdns-go/commit/388f28fc91234188d01c6d762069e436c685828e))
+* **privacy-blocklists:** add Add method for single blocklist ([f245d74](https://github.com/jacaudi/nextdns-go/commit/f245d749ed295bf1d9ba95b00f4d8527a8b25410))
+* **privacy-blocklists:** add Delete method for single blocklist ([ab3090c](https://github.com/jacaudi/nextdns-go/commit/ab3090ce6a932c71ee9c4e63e889cdd99848cf00))
+* **privacy-blocklists:** add Update method for single blocklist ([e543fbf](https://github.com/jacaudi/nextdns-go/commit/e543fbf92fb6c017f73a4eec2ed6a60ca3441c03))
+
+
+### Refactors
+
+* **privacy-blocklists:** add ID path helper function ([bba9e2b](https://github.com/jacaudi/nextdns-go/commit/bba9e2b37d972dacf78807576ad1414ff35ebf8a))
+
+## [0.7.0](https://github.com/jacaudi/nextdns-go/compare/v0.6.0...v0.7.0) (2026-02-01)
+
+
+### Features
+
+* **allowlist:** add Delete method for removing entries ([0f75bf3](https://github.com/jacaudi/nextdns-go/commit/0f75bf32a681ab703b06dcef25aeba0722c4702c))
+* **denylist:** add Delete method for removing entries ([b4ac70f](https://github.com/jacaudi/nextdns-go/commit/b4ac70f4d9677b746bc9c542d9cac26cab79fa4f))
+
+
+### Miscellaneous Chores
+
+* add .worktrees to gitignore ([f7de545](https://github.com/jacaudi/nextdns-go/commit/f7de545c3c036bb6edb03e74268684dc1642dece))
+
+## [0.6.0](https://github.com/jacaudi/nextdns-go/compare/v0.5.0...v0.6.0) (2026-02-01)
+
+
+### Features
+
+* **logs:** add logs types and response structures ([cc0fb23](https://github.com/jacaudi/nextdns-go/commit/cc0fb236e4cb2e2664d28a58f859e59d369a9e1d))
+* **logs:** add LogsService interface and client integration ([97d9e6c](https://github.com/jacaudi/nextdns-go/commit/97d9e6c30092af97e9c1ceb86045a19855d0698a))
+* **logs:** add request types for logs endpoints ([803daf9](https://github.com/jacaudi/nextdns-go/commit/803daf9348c4c7d851c7dec8b8311896e96169ac))
+* **logs:** implement Clear endpoint ([e9cc37c](https://github.com/jacaudi/nextdns-go/commit/e9cc37ce42efa9d9ee25d1b5a626c05893968755))
+* **logs:** implement Get endpoint ([3aaf5df](https://github.com/jacaudi/nextdns-go/commit/3aaf5df7e26a2a88c4d9b759d23b0008794d3843))
+
+
+### Miscellaneous Chores
+
+* add nolint directive and enable go mod tidy for renovate ([874a0ae](https://github.com/jacaudi/nextdns-go/commit/874a0ae887911d72d09a7fcc9b32184a7445a7e3))
+
+## [0.5.0](https://github.com/jacaudi/nextdns-go/compare/v0.3.0...v0.5.0) (2026-02-01)
+
+
+### Features
+
+* **analytics:** add analytics types and response structures ([132f4ab](https://github.com/jacaudi/nextdns-go/commit/132f4abf89ff7d52c273eede5fbfcb413c4261af))
+* **analytics:** add AnalyticsService interface and client integration ([cbd3740](https://github.com/jacaudi/nextdns-go/commit/cbd3740703a62b65646fd41b6e2cccbef752bcaa))
+* **analytics:** add request types for analytics endpoints ([121356e](https://github.com/jacaudi/nextdns-go/commit/121356ec9777d59abac1b790d85f58db4e39fa5d))
+* **analytics:** implement GetDestinations and GetDestinationsSeries endpoints ([38f8586](https://github.com/jacaudi/nextdns-go/commit/38f85860ba65cde30d0f9ad1464ed38ceff5d9dd))
+* **analytics:** implement GetDevices and GetDevicesSeries endpoints ([8421c95](https://github.com/jacaudi/nextdns-go/commit/8421c95bb29a20564933b43e9dff286ae9d7a0fc))
+* **analytics:** implement GetDomains and GetDomainsSeries endpoints ([75546f7](https://github.com/jacaudi/nextdns-go/commit/75546f70dfc08a481972051e64e5fd2c567b6963))
+* **analytics:** implement GetStatus endpoint ([67c8a03](https://github.com/jacaudi/nextdns-go/commit/67c8a03cbf41e3ba0847fd8b4f524cc11d18cfa6))
+* **analytics:** implement GetStatusSeries endpoint ([f46103f](https://github.com/jacaudi/nextdns-go/commit/f46103f46faf219baeb1c54384c264a5179f9e0f))
+* **client:** add newRequestWithQuery for query parameter support ([22c4290](https://github.com/jacaudi/nextdns-go/commit/22c42900d0316896706dc24065000df262373c92))
+
+
+### Miscellaneous Chores
+
+* add docs/plans to gitignore ([1fc16a6](https://github.com/jacaudi/nextdns-go/commit/1fc16a65478e306130745c9db0103ee58d779f3c))
+* add nolint directive for revive linter ([e4b5817](https://github.com/jacaudi/nextdns-go/commit/e4b5817bc16238d24df4863e32c8a0c3d669145c))
+
+## [0.3.0](https://github.com/jacaudi/nextdns-go/compare/v0.4.0...v0.3.0) (2026-02-01)
+
+
+### Features
+
+* **errors:** add APIError type with basic Error method ([2d37237](https://github.com/jacaudi/nextdns-go/commit/2d3723732d2da070637753537f2f08a206dab1c8))
+* **errors:** add APIError.Is() for error code matching ([f864474](https://github.com/jacaudi/nextdns-go/commit/f8644746e84bee86563333724c4e8ae1595e9492))
+* **errors:** add Error.Unwrap() for Go 1.13+ error wrapping ([6315992](https://github.com/jacaudi/nextdns-go/commit/6315992d287b7f22c356b529eef201276d88dd12))
+* **errors:** add helper functions IsNotFound, IsAuthError, IsDuplicateError, HasErrorCode ([7911bbd](https://github.com/jacaudi/nextdns-go/commit/7911bbdfa8e74293e366a5c6cd61bf02ca5508e7))
+* **errors:** extend APIError.Error() to format detail and parameter ([662983d](https://github.com/jacaudi/nextdns-go/commit/662983d632ef364dd688cd2688041ff2d165da68))
+* **errors:** improve Error.Error() formatting with separators and parameters ([1c31dd0](https://github.com/jacaudi/nextdns-go/commit/1c31dd0fb68f502aa167cc3056efcd07f2d2f90a))
+
+
+### Miscellaneous Chores
+
+* remove TODO comment for issue [#7](https://github.com/jacaudi/nextdns-go/issues/7) (implemented) ([4219472](https://github.com/jacaudi/nextdns-go/commit/4219472ed18ba130278c14caa74a77b28fe99db1))
+
+## [0.4.0](https://github.com/jacaudi/nextdns-go/compare/v0.2.0...v0.4.0) (2026-02-01)
+
+
+### Documentation
+
+* add credits to original author ([247d51f](https://github.com/jacaudi/nextdns-go/commit/247d51f4f46c7b2ef93f914072089bf5e9f82c28))
+* create issues for TODOs and update documentation ([ba1da82](https://github.com/jacaudi/nextdns-go/commit/ba1da8241f5844094047b011ed4caa0f43078ce4))
+
+
+### Miscellaneous Chores
+
+* add .private-journal/ to gitignore ([d384932](https://github.com/jacaudi/nextdns-go/commit/d38493248adbf5e799d5d6911baff212093e6e23))
+* **deps:** update actions/setup-go digest to a5f9b05 ([b057cf0](https://github.com/jacaudi/nextdns-go/commit/b057cf0b01ca26289f69b4d1c1f9f598d599d0ed))
+* **deps:** update jacaudi/github-actions action to v0.7.0 ([5e6af96](https://github.com/jacaudi/nextdns-go/commit/5e6af965611fb853b5de90a8471044beda4e17b9))
+* remove uplift configuration ([550af3a](https://github.com/jacaudi/nextdns-go/commit/550af3a098a2ce0a1bfe16e184b6a07077941470))
+
+## 0.2.0 (2026-01-23)
+
+
+### ⚠ BREAKING CHANGES
+
+* Module path changed from github.com/amalucelli/nextdns-go to github.com/jacaudi/nextdns-go. Users must update their import statements and go.mod dependencies to use the new module path.
+* functions that returns a list of objects should use "List" instead of "Get"
+
+### Features
+
+* add automated release workflow with uplift ([e7bc613](https://github.com/jacaudi/nextdns-go/commit/e7bc613f637ba7f9607c9dd0ef63d2c3df7ed4b0))
+* add github actions for ci ([#1](https://github.com/jacaudi/nextdns-go/issues/1)) ([0c781e4](https://github.com/jacaudi/nextdns-go/commit/0c781e46ba9e1f220e990f121bae6db518351023))
+* add golangci ([f2b03e1](https://github.com/jacaudi/nextdns-go/commit/f2b03e1340f5062342893c02cc624f1a0f534f8b))
+* add goreleaser ([09a9f94](https://github.com/jacaudi/nextdns-go/commit/09a9f94031e509e59a41e77c9d652d612c37722e))
+* add initial client ([47d417a](https://github.com/jacaudi/nextdns-go/commit/47d417a01ccd860aece2a7cf854fb90881ac4247))
+* add makefile ([b5d3ca2](https://github.com/jacaudi/nextdns-go/commit/b5d3ca240a8181a5d0abf08a95bb5fa68e5380d5))
+* add more linter ([b6566e3](https://github.com/jacaudi/nextdns-go/commit/b6566e3e3089ab5183e0801e2b2dbd1ea5ce1b2e))
+* add parental control recreation times ([389646b](https://github.com/jacaudi/nextdns-go/commit/389646b410ca7e52aa7587a0968187fa1d5543b2))
+* add recreation field to parental control ([d0361cf](https://github.com/jacaudi/nextdns-go/commit/d0361cf2ab7332d1fcccc47a7f1232161fb08763))
+* add service for profiles ([f3256e4](https://github.com/jacaudi/nextdns-go/commit/f3256e48748750d851cb4542a90e36e7c4085b86))
+* add unit tests for the allow and deny lists ([fccf246](https://github.com/jacaudi/nextdns-go/commit/fccf24625cb4d88452b9753ec107b1432403644d))
+* adds setup part of the profile ([869d2a1](https://github.com/jacaudi/nextdns-go/commit/869d2a1867d96be57f44e66ce066cdb10180f5a5))
+* better debug logs ([15c1a36](https://github.com/jacaudi/nextdns-go/commit/15c1a36b5157346470996477c5156c7c337bf449))
+* better debug msgs ([82a2d40](https://github.com/jacaudi/nextdns-go/commit/82a2d40ca2ba49950cd19b9c0ea21753722dd2fa))
+* big refactor, adding all missing endpoints ([b6c4060](https://github.com/jacaudi/nextdns-go/commit/b6c4060d919b67cfa8fae67c8e7a392e05cdb7ae))
+* improve debug msgs ([801763f](https://github.com/jacaudi/nextdns-go/commit/801763f58aa152afcd46ff9f654a02acf397ebf4))
+* migrate repository from amalucelli to jacaudi ([1b7d06b](https://github.com/jacaudi/nextdns-go/commit/1b7d06b6146341e2067e0ac31b7de4156d2e1588))
+* move all object params to the request type ([ebbf5f6](https://github.com/jacaudi/nextdns-go/commit/ebbf5f66147eca08fbbf1301b088ce9239a23cd2))
+* re-implemented the rewrite api ([5be49cc](https://github.com/jacaudi/nextdns-go/commit/5be49cc2f450ae102b32389af125bb141f19f551))
+* rename get to list functions ([d11fea3](https://github.com/jacaudi/nextdns-go/commit/d11fea3e85e89249dbbff11545343976e93a64c7))
+* rename patch to update ([a975b9a](https://github.com/jacaudi/nextdns-go/commit/a975b9a799d7bcf032574d1c70f47ba6ef6a8827))
+* replace `github.com/pkg/errors` with builtin errors ([#3](https://github.com/jacaudi/nextdns-go/issues/3)) ([69520b6](https://github.com/jacaudi/nextdns-go/commit/69520b61d226dacf354a817c07f6e0fedf27c904))
+* support for rewrites api ([42aa57b](https://github.com/jacaudi/nextdns-go/commit/42aa57be633ffd150cf44b7419f6dcff962c966e))
+* support setup api ([#2](https://github.com/jacaudi/nextdns-go/issues/2)) ([7206022](https://github.com/jacaudi/nextdns-go/commit/7206022a668edc9d47db57b43104fe7edfa0e306))
+* supports the ddns block ([7ec3ac3](https://github.com/jacaudi/nextdns-go/commit/7ec3ac37a2d5f34506bb8c97feeaf6c48eecafd5))
+
+
+### Bug Fixes
+
+* add missing service on the client ([f63b943](https://github.com/jacaudi/nextdns-go/commit/f63b9431f1aacb6e8349683498731114414c708a))
+* add required permissions for semantic-release workflow ([f4bdf79](https://github.com/jacaudi/nextdns-go/commit/f4bdf7919d2705b90413458563d4f0ba40442959))
+* allow and deny responses for create and update ([e961a8e](https://github.com/jacaudi/nextdns-go/commit/e961a8e08366565fc1acb79e863aafa7fa0d80b1))
+* enable depguard ([cff59cb](https://github.com/jacaudi/nextdns-go/commit/cff59cb4ed8dc527db666aeeddece1be7d02e7cc))
+* golangci lints ([6212d99](https://github.com/jacaudi/nextdns-go/commit/6212d99f73fba028b06ca4443d4a7237bcd8feca))
+* json field for block page settings ([471b7d2](https://github.com/jacaudi/nextdns-go/commit/471b7d25f5f70dd105b823151676d1a84bee80b4))
+* move user agent to the request func ([4abc1c9](https://github.com/jacaudi/nextdns-go/commit/4abc1c9feeda600d4cdaa4785b737c117b5e8c7c))
+* resolve all golangci-lint v2 errors ([#6](https://github.com/jacaudi/nextdns-go/issues/6)) ([926b811](https://github.com/jacaudi/nextdns-go/commit/926b811b4e68bd8734697950bfd373e9aa675a88))
+* simple string ([9ab7d51](https://github.com/jacaudi/nextdns-go/commit/9ab7d51bc87cb27c5843253f2e0b5b849dfabfd1))
+* update golangci-lint config to v2 format ([8c6e022](https://github.com/jacaudi/nextdns-go/commit/8c6e022a7f989142ef826988e1bb040819913439))
+
+
+### Miscellaneous Chores
+
+* add more helpers ([293c619](https://github.com/jacaudi/nextdns-go/commit/293c619fc85f709a439d4a6d2263f42cbd838372))
+* better example ([44b0903](https://github.com/jacaudi/nextdns-go/commit/44b09031e4fc70b1c2787b5055e5993c10d3f0c6))
+* better godocs ([6c2b8d2](https://github.com/jacaudi/nextdns-go/commit/6c2b8d2b1c092db8cedbd9a9ba234a34fd98006f))
+* comment example ([2164eee](https://github.com/jacaudi/nextdns-go/commit/2164eee259410d02299ff5a0101f46d207dcf2fa))
+* **deps:** update actions/setup-go digest to 7a3fe6c ([#2](https://github.com/jacaudi/nextdns-go/issues/2)) ([d0e8652](https://github.com/jacaudi/nextdns-go/commit/d0e8652ecb36ee4854667e127bd37739616baafb))
+* **deps:** update module github.com/matryer/is to v1.4.1 ([#4](https://github.com/jacaudi/nextdns-go/issues/4)) ([bea6d0b](https://github.com/jacaudi/nextdns-go/commit/bea6d0bf8602718ce486609a913d63f9d02f5cbb))
+* exported err ([da2c26e](https://github.com/jacaudi/nextdns-go/commit/da2c26e3fe54be41b2308a34ef3440edee44d5ee))
+* gitignore ([87838b7](https://github.com/jacaudi/nextdns-go/commit/87838b7b68434453cf2865d126e6574e1d2a5b3b))
+* go mod ([ad67c32](https://github.com/jacaudi/nextdns-go/commit/ad67c326412716b879a3584205bea50b54547288))
+* license ([d4ab13f](https://github.com/jacaudi/nextdns-go/commit/d4ab13fa4cb639173d67ab7f712272763590e2fc))
+* more examples ([a35c169](https://github.com/jacaudi/nextdns-go/commit/a35c1698576b570fe61c663aae3b936e9616ddcd))
+* more linters ([8e2d70b](https://github.com/jacaudi/nextdns-go/commit/8e2d70bed6a176cb1e5e70d023368ee9d85eb09a))
+* stop using ioutil ([c23fbb3](https://github.com/jacaudi/nextdns-go/commit/c23fbb310dc5b6cd5fc03c12db8088415dec66a3))
+* upgrade github-actions workflows to v0.2.0 ([a26bc63](https://github.com/jacaudi/nextdns-go/commit/a26bc634b14377ed0ea0a5d7199cdf054b3deb64))
+* use fake id ([052018e](https://github.com/jacaudi/nextdns-go/commit/052018e7d8a8eb9c685fa8cb250bc77d7dc52c27))
+* use lib http codes ([4766d06](https://github.com/jacaudi/nextdns-go/commit/4766d060f95a582eb0c22de514c1dd67de18fd6b))
+* what's supported ([9d9d7d8](https://github.com/jacaudi/nextdns-go/commit/9d9d7d8ab5cd898b764d0b57b12555e66a5ba418))
