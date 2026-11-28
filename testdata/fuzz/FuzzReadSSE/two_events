@@ -1,0 +1,2 @@
+go test fuzz v1
+[]byte("id: a\ndata: {\"x\":1}\n\nid: b\ndata: {\"x\":2}\n\n")
