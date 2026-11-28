@@ -11,7 +11,7 @@ import (
 	"log"
 	"os"
 
-	"github.com/jacaudi/nextdns-go/nextdns"
+	"github.com/jacaudi/nextdns"
 )
 
 func main() {

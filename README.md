@@ -1,8 +1,5 @@
 # nextdns-go
 
-> **Deprecated:** this module path is deprecated. v1 lives at [`github.com/jacaudi/nextdns`](https://github.com/jacaudi/nextdns).
-> See the [migration guide](https://github.com/jacaudi/nextdns/blob/main/docs/migrating.md).
-
 Go client library for the [NextDNS](https://nextdns.io/) API.
 
 ## Contents
@@ -70,7 +67,7 @@ func main() {
 | Allowlist / Denylist | ✅ |
 | Rewrites | ✅ |
 | Setup / Setup Linked IP | ✅ |
-| Analytics | ✅ all 11 endpoint families (status, domains, queryTypes, reasons, ips, dnssec, encryption, ipVersions, protocols, destinations, devices) plus their `;series` variants (`GetDomainsSeries` is deprecated: the API has no `domains;series`) |
+| Analytics | ✅ all 11 endpoint families (status, domains, queryTypes, reasons, ips, dnssec, encryption, ipVersions, protocols, destinations, devices) plus their `;series` variants (`GetDomainsSeries` always fails: the API has no `domains;series`) |
 | Logs | ✅ get, clear, download, downloadURL, stream (SSE) |
 
 ## Examples

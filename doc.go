@@ -2,7 +2,7 @@
 //
 // # Quick start
 //
-//	import "github.com/jacaudi/nextdns-go/nextdns"
+//	import "github.com/jacaudi/nextdns"
 //
 //	client, err := nextdns.New(
 //	    nextdns.WithAPIKey(nextdns.Secret(os.Getenv("NEXTDNS_API_KEY"))),
