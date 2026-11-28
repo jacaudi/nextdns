@@ -428,4 +428,3 @@ func TestDeleteSendsContentType(t *testing.T) {
 	c.NoErr(err)
 	c.Equal(seenCT, "application/json")
 }
-
