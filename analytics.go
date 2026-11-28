@@ -85,7 +85,7 @@ type GetAnalyticsDomainsRequest struct {
 	Options   *AnalyticsOptions
 	Status    []LogStatus // Filter: any of default, blocked, allowed; nil means all
 	Root      bool        // Aggregate by root domain
-	// Reason filters by one reason ID from GetReasons, e.g.
+	// Reason filters by one reason ID from Reasons, e.g.
 	// "blocklist:nextdns-recommended" or "denylist". It does not imply a Status.
 	Reason string
 }
@@ -363,18 +363,18 @@ func (s *AnalyticsService) series[T any](ctx context.Context, op, endpoint strin
 	return &AnalyticsTimeSeriesResponse[T]{Data: body.Data, Pagination: body.Meta.Pagination, Series: body.Meta.Series}, nil
 }
 
-// GetStatus returns query counts by resolution status (default, blocked, allowed).
-func (s *AnalyticsService) GetStatus(ctx context.Context, request *GetAnalyticsRequest) (*AnalyticsResponse[AnalyticsStatusEntry], error) { //nolint:tricorder // getter: the Analytics methods are renamed together in their own breaking change
+// Status returns query counts by resolution status (default, blocked, allowed).
+func (s *AnalyticsService) Status(ctx context.Context, request *GetAnalyticsRequest) (*AnalyticsResponse[AnalyticsStatusEntry], error) {
 	return s.list[AnalyticsStatusEntry](ctx, "analytics status", "status", request, nil)
 }
 
-// GetStatusSeries returns query counts by resolution status (default, blocked, allowed), as a time series.
-func (s *AnalyticsService) GetStatusSeries(ctx context.Context, request *GetAnalyticsTimeSeriesRequest) (*AnalyticsTimeSeriesResponse[AnalyticsStatusTimeSeriesEntry], error) { //nolint:tricorder // getter: the Analytics methods are renamed together in their own breaking change
+// StatusSeries returns query counts by resolution status (default, blocked, allowed), as a time series.
+func (s *AnalyticsService) StatusSeries(ctx context.Context, request *GetAnalyticsTimeSeriesRequest) (*AnalyticsTimeSeriesResponse[AnalyticsStatusTimeSeriesEntry], error) {
 	return s.series[AnalyticsStatusTimeSeriesEntry](ctx, "analytics status series", "status", request, nil)
 }
 
-// GetDomains returns the most queried domains.
-func (s *AnalyticsService) GetDomains(ctx context.Context, request *GetAnalyticsDomainsRequest) (*AnalyticsResponse[AnalyticsDomainEntry], error) { //nolint:tricorder // getter: the Analytics methods are renamed together in their own breaking change
+// Domains returns the most queried domains.
+func (s *AnalyticsService) Domains(ctx context.Context, request *GetAnalyticsDomainsRequest) (*AnalyticsResponse[AnalyticsDomainEntry], error) {
 	if request == nil {
 		return nil, fmt.Errorf("analytics domains: %w", errNilRequest)
 	}
@@ -400,83 +400,83 @@ func (s *AnalyticsService) GetDomains(ctx context.Context, request *GetAnalytics
 	return &AnalyticsResponse[AnalyticsDomainEntry]{Data: body.Data, Pagination: body.Meta.Pagination}, nil
 }
 
-// GetDevices returns query counts by device.
-func (s *AnalyticsService) GetDevices(ctx context.Context, request *GetAnalyticsRequest) (*AnalyticsResponse[AnalyticsDeviceEntry], error) { //nolint:tricorder // getter: the Analytics methods are renamed together in their own breaking change
+// Devices returns query counts by device.
+func (s *AnalyticsService) Devices(ctx context.Context, request *GetAnalyticsRequest) (*AnalyticsResponse[AnalyticsDeviceEntry], error) {
 	return s.list[AnalyticsDeviceEntry](ctx, "analytics devices", "devices", request, nil)
 }
 
-// GetDevicesSeries returns query counts by device, as a time series.
-func (s *AnalyticsService) GetDevicesSeries(ctx context.Context, request *GetAnalyticsTimeSeriesRequest) (*AnalyticsTimeSeriesResponse[AnalyticsDeviceTimeSeriesEntry], error) { //nolint:tricorder // getter: the Analytics methods are renamed together in their own breaking change
+// DevicesSeries returns query counts by device, as a time series.
+func (s *AnalyticsService) DevicesSeries(ctx context.Context, request *GetAnalyticsTimeSeriesRequest) (*AnalyticsTimeSeriesResponse[AnalyticsDeviceTimeSeriesEntry], error) {
 	return s.series[AnalyticsDeviceTimeSeriesEntry](ctx, "analytics devices series", "devices", request, nil)
 }
 
-// GetQueryTypes returns query counts by DNS query type (A, AAAA, …).
-func (s *AnalyticsService) GetQueryTypes(ctx context.Context, request *GetAnalyticsRequest) (*AnalyticsResponse[AnalyticsQueryTypeEntry], error) { //nolint:tricorder // getter: the Analytics methods are renamed together in their own breaking change
+// QueryTypes returns query counts by DNS query type (A, AAAA, …).
+func (s *AnalyticsService) QueryTypes(ctx context.Context, request *GetAnalyticsRequest) (*AnalyticsResponse[AnalyticsQueryTypeEntry], error) {
 	return s.list[AnalyticsQueryTypeEntry](ctx, "analytics query types", "queryTypes", request, nil)
 }
 
-// GetQueryTypesSeries returns query counts by DNS query type (A, AAAA, …), as a time series.
-func (s *AnalyticsService) GetQueryTypesSeries(ctx context.Context, request *GetAnalyticsTimeSeriesRequest) (*AnalyticsTimeSeriesResponse[AnalyticsQueryTypeTimeSeriesEntry], error) { //nolint:tricorder // getter: the Analytics methods are renamed together in their own breaking change
+// QueryTypesSeries returns query counts by DNS query type (A, AAAA, …), as a time series.
+func (s *AnalyticsService) QueryTypesSeries(ctx context.Context, request *GetAnalyticsTimeSeriesRequest) (*AnalyticsTimeSeriesResponse[AnalyticsQueryTypeTimeSeriesEntry], error) {
 	return s.series[AnalyticsQueryTypeTimeSeriesEntry](ctx, "analytics query types series", "queryTypes", request, nil)
 }
 
-// GetReasons returns query counts by block or allow reason (e.g. blocklist name).
-func (s *AnalyticsService) GetReasons(ctx context.Context, request *GetAnalyticsRequest) (*AnalyticsResponse[AnalyticsReasonEntry], error) { //nolint:tricorder // getter: the Analytics methods are renamed together in their own breaking change
+// Reasons returns query counts by block or allow reason (e.g. blocklist name).
+func (s *AnalyticsService) Reasons(ctx context.Context, request *GetAnalyticsRequest) (*AnalyticsResponse[AnalyticsReasonEntry], error) {
 	return s.list[AnalyticsReasonEntry](ctx, "analytics reasons", "reasons", request, nil)
 }
 
-// GetReasonsSeries returns query counts by block or allow reason (e.g. blocklist name), as a time series.
-func (s *AnalyticsService) GetReasonsSeries(ctx context.Context, request *GetAnalyticsTimeSeriesRequest) (*AnalyticsTimeSeriesResponse[AnalyticsReasonTimeSeriesEntry], error) { //nolint:tricorder // getter: the Analytics methods are renamed together in their own breaking change
+// ReasonsSeries returns query counts by block or allow reason (e.g. blocklist name), as a time series.
+func (s *AnalyticsService) ReasonsSeries(ctx context.Context, request *GetAnalyticsTimeSeriesRequest) (*AnalyticsTimeSeriesResponse[AnalyticsReasonTimeSeriesEntry], error) {
 	return s.series[AnalyticsReasonTimeSeriesEntry](ctx, "analytics reasons series", "reasons", request, nil)
 }
 
-// GetIPs returns query counts by client IP.
-func (s *AnalyticsService) GetIPs(ctx context.Context, request *GetAnalyticsRequest) (*AnalyticsResponse[AnalyticsIPEntry], error) { //nolint:tricorder // getter: the Analytics methods are renamed together in their own breaking change
+// IPs returns query counts by client IP.
+func (s *AnalyticsService) IPs(ctx context.Context, request *GetAnalyticsRequest) (*AnalyticsResponse[AnalyticsIPEntry], error) {
 	return s.list[AnalyticsIPEntry](ctx, "analytics ips", "ips", request, nil)
 }
 
-// GetIPsSeries returns query counts by client IP, as a time series.
-func (s *AnalyticsService) GetIPsSeries(ctx context.Context, request *GetAnalyticsTimeSeriesRequest) (*AnalyticsTimeSeriesResponse[AnalyticsIPTimeSeriesEntry], error) { //nolint:tricorder // getter: the Analytics methods are renamed together in their own breaking change
+// IPsSeries returns query counts by client IP, as a time series.
+func (s *AnalyticsService) IPsSeries(ctx context.Context, request *GetAnalyticsTimeSeriesRequest) (*AnalyticsTimeSeriesResponse[AnalyticsIPTimeSeriesEntry], error) {
 	return s.series[AnalyticsIPTimeSeriesEntry](ctx, "analytics ips series", "ips", request, nil)
 }
 
-// GetDNSSEC returns query counts by DNSSEC validation.
-func (s *AnalyticsService) GetDNSSEC(ctx context.Context, request *GetAnalyticsRequest) (*AnalyticsResponse[AnalyticsDNSSECEntry], error) { //nolint:tricorder // getter: the Analytics methods are renamed together in their own breaking change
+// DNSSEC returns query counts by DNSSEC validation.
+func (s *AnalyticsService) DNSSEC(ctx context.Context, request *GetAnalyticsRequest) (*AnalyticsResponse[AnalyticsDNSSECEntry], error) {
 	return s.list[AnalyticsDNSSECEntry](ctx, "analytics dnssec", "dnssec", request, nil)
 }
 
-// GetDNSSECSeries returns query counts by DNSSEC validation, as a time series.
-func (s *AnalyticsService) GetDNSSECSeries(ctx context.Context, request *GetAnalyticsTimeSeriesRequest) (*AnalyticsTimeSeriesResponse[AnalyticsDNSSECTimeSeriesEntry], error) { //nolint:tricorder // getter: the Analytics methods are renamed together in their own breaking change
+// DNSSECSeries returns query counts by DNSSEC validation, as a time series.
+func (s *AnalyticsService) DNSSECSeries(ctx context.Context, request *GetAnalyticsTimeSeriesRequest) (*AnalyticsTimeSeriesResponse[AnalyticsDNSSECTimeSeriesEntry], error) {
 	return s.series[AnalyticsDNSSECTimeSeriesEntry](ctx, "analytics dnssec series", "dnssec", request, nil)
 }
 
-// GetEncryption returns query counts by whether the query was encrypted.
-func (s *AnalyticsService) GetEncryption(ctx context.Context, request *GetAnalyticsRequest) (*AnalyticsResponse[AnalyticsEncryptionEntry], error) { //nolint:tricorder // getter: the Analytics methods are renamed together in their own breaking change
+// Encryption returns query counts by whether the query was encrypted.
+func (s *AnalyticsService) Encryption(ctx context.Context, request *GetAnalyticsRequest) (*AnalyticsResponse[AnalyticsEncryptionEntry], error) {
 	return s.list[AnalyticsEncryptionEntry](ctx, "analytics encryption", "encryption", request, nil)
 }
 
-// GetEncryptionSeries returns query counts by whether the query was encrypted, as a time series.
-func (s *AnalyticsService) GetEncryptionSeries(ctx context.Context, request *GetAnalyticsTimeSeriesRequest) (*AnalyticsTimeSeriesResponse[AnalyticsEncryptionTimeSeriesEntry], error) { //nolint:tricorder // getter: the Analytics methods are renamed together in their own breaking change
+// EncryptionSeries returns query counts by whether the query was encrypted, as a time series.
+func (s *AnalyticsService) EncryptionSeries(ctx context.Context, request *GetAnalyticsTimeSeriesRequest) (*AnalyticsTimeSeriesResponse[AnalyticsEncryptionTimeSeriesEntry], error) {
 	return s.series[AnalyticsEncryptionTimeSeriesEntry](ctx, "analytics encryption series", "encryption", request, nil)
 }
 
-// GetIPVersions returns query counts by IP version (4 or 6).
-func (s *AnalyticsService) GetIPVersions(ctx context.Context, request *GetAnalyticsRequest) (*AnalyticsResponse[AnalyticsIPVersionEntry], error) { //nolint:tricorder // getter: the Analytics methods are renamed together in their own breaking change
+// IPVersions returns query counts by IP version (4 or 6).
+func (s *AnalyticsService) IPVersions(ctx context.Context, request *GetAnalyticsRequest) (*AnalyticsResponse[AnalyticsIPVersionEntry], error) {
 	return s.list[AnalyticsIPVersionEntry](ctx, "analytics ip versions", "ipVersions", request, nil)
 }
 
-// GetIPVersionsSeries returns query counts by IP version (4 or 6), as a time series.
-func (s *AnalyticsService) GetIPVersionsSeries(ctx context.Context, request *GetAnalyticsTimeSeriesRequest) (*AnalyticsTimeSeriesResponse[AnalyticsIPVersionTimeSeriesEntry], error) { //nolint:tricorder // getter: the Analytics methods are renamed together in their own breaking change
+// IPVersionsSeries returns query counts by IP version (4 or 6), as a time series.
+func (s *AnalyticsService) IPVersionsSeries(ctx context.Context, request *GetAnalyticsTimeSeriesRequest) (*AnalyticsTimeSeriesResponse[AnalyticsIPVersionTimeSeriesEntry], error) {
 	return s.series[AnalyticsIPVersionTimeSeriesEntry](ctx, "analytics ip versions series", "ipVersions", request, nil)
 }
 
-// GetProtocols returns query counts by DNS protocol (DoH, DoT, DoQ, UDP, TCP).
-func (s *AnalyticsService) GetProtocols(ctx context.Context, request *GetAnalyticsRequest) (*AnalyticsResponse[AnalyticsProtocolEntry], error) { //nolint:tricorder // getter: the Analytics methods are renamed together in their own breaking change
+// Protocols returns query counts by DNS protocol (DoH, DoT, DoQ, UDP, TCP).
+func (s *AnalyticsService) Protocols(ctx context.Context, request *GetAnalyticsRequest) (*AnalyticsResponse[AnalyticsProtocolEntry], error) {
 	return s.list[AnalyticsProtocolEntry](ctx, "analytics protocols", "protocols", request, nil)
 }
 
-// GetProtocolsSeries returns query counts by DNS protocol (DoH, DoT, DoQ, UDP, TCP), as a time series.
-func (s *AnalyticsService) GetProtocolsSeries(ctx context.Context, request *GetAnalyticsTimeSeriesRequest) (*AnalyticsTimeSeriesResponse[AnalyticsProtocolTimeSeriesEntry], error) { //nolint:tricorder // getter: the Analytics methods are renamed together in their own breaking change
+// ProtocolsSeries returns query counts by DNS protocol (DoH, DoT, DoQ, UDP, TCP), as a time series.
+func (s *AnalyticsService) ProtocolsSeries(ctx context.Context, request *GetAnalyticsTimeSeriesRequest) (*AnalyticsTimeSeriesResponse[AnalyticsProtocolTimeSeriesEntry], error) {
 	return s.series[AnalyticsProtocolTimeSeriesEntry](ctx, "analytics protocols series", "protocols", request, nil)
 }
 
