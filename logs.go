@@ -125,58 +125,8 @@ type StreamLogsRequest struct {
 }
 
 // LogsService provides access to NextDNS query logs.
-type LogsService interface {
-	// Get queries DNS query logs with filtering and pagination.
-	Get(ctx context.Context, request *GetLogsRequest) (*LogsResponse, error)
-
-	// Clear deletes all logs for a profile.
-	Clear(ctx context.Context, request *ClearLogsRequest) error
-
-	// Download follows the 302 to fetch the CSV log archive. Caller owns
-	// the returned ReadCloser and must Close() it.
-	Download(ctx context.Context, request *DownloadLogsRequest) (io.ReadCloser, error)
-
-	// DownloadURL returns the URL where the CSV log archive can be fetched,
-	// without following the redirect. Useful for showing a loader while the
-	// file is being generated.
-	DownloadURL(ctx context.Context, request *DownloadLogsRequest) (*DownloadLogsURLResponse, error)
-
-	// Stream consumes the /logs/stream SSE endpoint as an iterator.
-	// Iteration ends when ctx is cancelled, the connection drops, or the
-	// server closes the stream cleanly. A clean server-side close yields
-	// (nil, io.EOF) as the final pair; other end states yield a wrapped
-	// non-nil error.
-	//
-	// The stream is not subject to the transport's ResponseHeaderTimeout
-	// (the server sends headers only with the first event); use ctx to
-	// bound the wait.
-	//
-	// Caller controls reconnect: track the SSE event id (exposed on
-	// LogEntry.ID) and pass it via StreamLogsRequest.LastID on the next
-	// call to resume from the last seen event.
-	//
-	// Event size limit: the SSE parser allocates a 1 MiB per-event buffer.
-	// A single event whose data: payload exceeds this triggers
-	// bufio.ErrTooLong, which is yielded as the terminal error and ends
-	// the stream. The limit is not configurable on LogsService; callers
-	// needing a larger ceiling must fork Stream (e.g. via a custom
-	// *http.Client injected with WithHTTPClient and a private SSE
-	// reader).
-	Stream(ctx context.Context, request *StreamLogsRequest) iter.Seq2[*LogEntry, error]
-}
-
-type logsService struct {
+type LogsService struct {
 	client *Client
-}
-
-// Compile-time check that logsService implements LogsService.
-var _ LogsService = &logsService{}
-
-// NewLogsService creates a new logs service.
-func NewLogsService(client *Client) LogsService {
-	return &logsService{
-		client: client,
-	}
 }
 
 // buildLogsQuery converts LogsQueryOptions to url.Values.
@@ -220,7 +170,7 @@ func logsPath(profileID string) string {
 }
 
 // Get queries DNS query logs with filtering and pagination.
-func (s *logsService) Get(ctx context.Context, request *GetLogsRequest) (*LogsResponse, error) {
+func (s *LogsService) Get(ctx context.Context, request *GetLogsRequest) (*LogsResponse, error) {
 	if request == nil {
 		return nil, errNilRequest
 	}
@@ -246,7 +196,7 @@ func (s *logsService) Get(ctx context.Context, request *GetLogsRequest) (*LogsRe
 }
 
 // Clear deletes all logs for a profile.
-func (s *logsService) Clear(ctx context.Context, request *ClearLogsRequest) error {
+func (s *LogsService) Clear(ctx context.Context, request *ClearLogsRequest) error {
 	if request == nil {
 		return errNilRequest
 	}
@@ -272,7 +222,7 @@ func (s *logsService) Clear(ctx context.Context, request *ClearLogsRequest) erro
 // archives for high-volume profiles can be tens of MB, easily exceeding
 // the SDK default 30s. The Transport (and X-Api-Key injection / proxy
 // settings / CheckRedirect) is shared with the SDK default.
-func (s *logsService) Download(ctx context.Context, request *DownloadLogsRequest) (io.ReadCloser, error) {
+func (s *LogsService) Download(ctx context.Context, request *DownloadLogsRequest) (io.ReadCloser, error) {
 	if request == nil {
 		return nil, errNilRequest
 	}
@@ -302,8 +252,9 @@ func (s *logsService) Download(ctx context.Context, request *DownloadLogsRequest
 	return res.Body, nil
 }
 
-// DownloadURL returns the public URL where the CSV log archive can be fetched.
-func (s *logsService) DownloadURL(ctx context.Context, request *DownloadLogsRequest) (*DownloadLogsURLResponse, error) {
+// DownloadURL returns the public URL where the CSV log archive can be fetched,
+// without following the redirect.
+func (s *LogsService) DownloadURL(ctx context.Context, request *DownloadLogsRequest) (*DownloadLogsURLResponse, error) {
 	if request == nil {
 		return nil, errNilRequest
 	}
@@ -347,8 +298,26 @@ func streamTransport(rt http.RoundTripper) http.RoundTripper {
 	}
 }
 
-// Stream consumes the SSE event stream from /logs/stream.
-func (s *logsService) Stream(ctx context.Context, request *StreamLogsRequest) iter.Seq2[*LogEntry, error] { //nolint:gocyclo // the SSE loop; extracted into readSSE later in this branch
+// Stream consumes the /logs/stream SSE endpoint as an iterator.
+// Iteration ends when ctx is cancelled, the connection drops, or the
+// server closes the stream cleanly. A clean server-side close yields
+// (nil, io.EOF) as the final pair; other end states yield a wrapped
+// non-nil error.
+//
+// The stream is not subject to the transport's ResponseHeaderTimeout
+// (the server sends headers only with the first event); use ctx to
+// bound the wait.
+//
+// Caller controls reconnect: track the SSE event id (exposed on
+// LogEntry.ID) and pass it via StreamLogsRequest.LastID on the next
+// call to resume from the last seen event.
+//
+// Event size limit: the SSE parser allocates a 1 MiB per-event buffer.
+// A single event whose data: payload exceeds this triggers
+// bufio.ErrTooLong, which is yielded as the terminal error and ends
+// the stream. The limit is not configurable; callers needing a larger
+// ceiling must use their own SSE reader.
+func (s *LogsService) Stream(ctx context.Context, request *StreamLogsRequest) iter.Seq2[*LogEntry, error] { //nolint:gocyclo // the SSE loop; extracted into readSSE later in this branch
 	return func(yield func(*LogEntry, error) bool) {
 		if request == nil {
 			yield(nil, errNilRequest)

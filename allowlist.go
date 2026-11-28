@@ -47,36 +47,18 @@ type AddAllowlistRequest struct {
 	Active    *bool  `json:"active,omitempty"`
 }
 
-// AllowlistService is an interface for communicating with the NextDNS allowlist API endpoint.
-type AllowlistService interface {
-	Create(context.Context, *CreateAllowlistRequest) error
-	List(context.Context, *ListAllowlistRequest) ([]*Allowlist, error)
-	Update(context.Context, *UpdateAllowlistRequest) error
-	Delete(context.Context, *DeleteAllowlistRequest) error
-	Add(context.Context, *AddAllowlistRequest) error
-}
-
 // allowlistResponse represents the allowlist response.
 type allowlistResponse struct {
 	Allowlist []*Allowlist `json:"data"`
 }
 
-// privacyService represents the NextDNS allowlist service.
-type allowlistService struct {
+// AllowlistService communicates with the NextDNS allowlist API endpoint.
+type AllowlistService struct {
 	client *Client
 }
 
-var _ AllowlistService = &allowlistService{}
-
-// NewAllowlistService returns a new NextDNS allowlist service.
-func NewAllowlistService(client *Client) AllowlistService {
-	return &allowlistService{
-		client: client,
-	}
-}
-
 // Create creates an allowlist for a profile.
-func (s *allowlistService) Create(ctx context.Context, request *CreateAllowlistRequest) error {
+func (s *AllowlistService) Create(ctx context.Context, request *CreateAllowlistRequest) error {
 	if request == nil {
 		return errNilRequest
 	}
@@ -95,7 +77,7 @@ func (s *allowlistService) Create(ctx context.Context, request *CreateAllowlistR
 }
 
 // List returns the allowlist of a profile.
-func (s *allowlistService) List(ctx context.Context, request *ListAllowlistRequest) ([]*Allowlist, error) {
+func (s *AllowlistService) List(ctx context.Context, request *ListAllowlistRequest) ([]*Allowlist, error) {
 	if request == nil {
 		return nil, errNilRequest
 	}
@@ -115,7 +97,7 @@ func (s *allowlistService) List(ctx context.Context, request *ListAllowlistReque
 }
 
 // Update updates an allowlist of a profile.
-func (s *allowlistService) Update(ctx context.Context, request *UpdateAllowlistRequest) error {
+func (s *AllowlistService) Update(ctx context.Context, request *UpdateAllowlistRequest) error {
 	if request == nil {
 		return errNilRequest
 	}
@@ -134,7 +116,7 @@ func (s *allowlistService) Update(ctx context.Context, request *UpdateAllowlistR
 }
 
 // Delete removes an entry from the allowlist.
-func (s *allowlistService) Delete(ctx context.Context, request *DeleteAllowlistRequest) error {
+func (s *AllowlistService) Delete(ctx context.Context, request *DeleteAllowlistRequest) error {
 	if request == nil {
 		return errNilRequest
 	}
@@ -153,7 +135,7 @@ func (s *allowlistService) Delete(ctx context.Context, request *DeleteAllowlistR
 }
 
 // Add adds a single entry to the allowlist.
-func (s *allowlistService) Add(ctx context.Context, request *AddAllowlistRequest) error {
+func (s *AllowlistService) Add(ctx context.Context, request *AddAllowlistRequest) error {
 	if request == nil {
 		return errNilRequest
 	}

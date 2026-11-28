@@ -51,36 +51,18 @@ type DeletePrivacyNativesRequest struct {
 	NativeID  string
 }
 
-// PrivacyNativesService is an interface for communicating with the NextDNS privacy native tracking protection API endpoint.
-type PrivacyNativesService interface {
-	Create(context.Context, *CreatePrivacyNativesRequest) error
-	List(context.Context, *ListPrivacyNativesRequest) ([]*PrivacyNatives, error)
-	Add(context.Context, *AddPrivacyNativesRequest) error
-	Update(context.Context, *UpdatePrivacyNativesRequest) error
-	Delete(context.Context, *DeletePrivacyNativesRequest) error
-}
-
 // privacyNativesResponse represents the NextDNS privacy native tracking protection service.
 type privacyNativesResponse struct {
 	PrivacyNatives []*PrivacyNatives `json:"data"`
 }
 
-// privacyNativesService represents the NextDNS privacy native tracking protection service.
-type privacyNativesService struct {
+// PrivacyNativesService communicates with the NextDNS privacy native tracking protection API endpoint.
+type PrivacyNativesService struct {
 	client *Client
 }
 
-var _ PrivacyNativesService = &privacyNativesService{}
-
-// NewPrivacyNativesService returns a new NextDNS privacy native tracking protection service.
-func NewPrivacyNativesService(client *Client) PrivacyNativesService {
-	return &privacyNativesService{
-		client: client,
-	}
-}
-
 // Create creates a privacy native tracking protection list.
-func (s *privacyNativesService) Create(ctx context.Context, request *CreatePrivacyNativesRequest) error {
+func (s *PrivacyNativesService) Create(ctx context.Context, request *CreatePrivacyNativesRequest) error {
 	if request == nil {
 		return errNilRequest
 	}
@@ -100,7 +82,7 @@ func (s *privacyNativesService) Create(ctx context.Context, request *CreatePriva
 }
 
 // List returns the privacy native tracking protection list.
-func (s *privacyNativesService) List(ctx context.Context, request *ListPrivacyNativesRequest) ([]*PrivacyNatives, error) {
+func (s *PrivacyNativesService) List(ctx context.Context, request *ListPrivacyNativesRequest) ([]*PrivacyNatives, error) {
 	if request == nil {
 		return nil, errNilRequest
 	}
@@ -120,7 +102,7 @@ func (s *privacyNativesService) List(ctx context.Context, request *ListPrivacyNa
 }
 
 // Add adds a single native tracking protection.
-func (s *privacyNativesService) Add(ctx context.Context, request *AddPrivacyNativesRequest) error {
+func (s *PrivacyNativesService) Add(ctx context.Context, request *AddPrivacyNativesRequest) error {
 	if request == nil {
 		return errNilRequest
 	}
@@ -139,7 +121,7 @@ func (s *privacyNativesService) Add(ctx context.Context, request *AddPrivacyNati
 }
 
 // Update modifies a single native tracking protection entry.
-func (s *privacyNativesService) Update(ctx context.Context, request *UpdatePrivacyNativesRequest) error {
+func (s *PrivacyNativesService) Update(ctx context.Context, request *UpdatePrivacyNativesRequest) error {
 	if request == nil {
 		return errNilRequest
 	}
@@ -163,7 +145,7 @@ func (s *privacyNativesService) Update(ctx context.Context, request *UpdatePriva
 }
 
 // Delete removes a single native tracking protection.
-func (s *privacyNativesService) Delete(ctx context.Context, request *DeletePrivacyNativesRequest) error {
+func (s *PrivacyNativesService) Delete(ctx context.Context, request *DeletePrivacyNativesRequest) error {
 	if request == nil {
 		return errNilRequest
 	}

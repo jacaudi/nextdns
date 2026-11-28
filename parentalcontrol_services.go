@@ -41,35 +41,18 @@ type DeleteParentalControlServicesRequest struct {
 	ID        string
 }
 
-// ParentalControlServicesService is an interface for communicating with the NextDNS parental control services API endpoint.
-type ParentalControlServicesService interface {
-	Create(context.Context, *CreateParentalControlServicesRequest) error
-	List(context.Context, *ListParentalControlServicesRequest) ([]*ParentalControlServices, error)
-	Update(context.Context, *UpdateParentalControlServicesRequest) error
-	Delete(context.Context, *DeleteParentalControlServicesRequest) error
-}
-
 // parentalControlServicesResponse represents the NextDNS parental control services service.
 type parentalControlServicesResponse struct {
 	ParentalControlServices []*ParentalControlServices `json:"data"`
 }
 
-// parentalControlServicesService represents the NextDNS parental control services service.
-type parentalControlServicesService struct {
+// ParentalControlServicesService communicates with the NextDNS parental control services API endpoint.
+type ParentalControlServicesService struct {
 	client *Client
 }
 
-var _ ParentalControlServicesService = &parentalControlServicesService{}
-
-// NewParentalControlServicesService returns a new NextDNS parental control services service.
-func NewParentalControlServicesService(client *Client) ParentalControlServicesService {
-	return &parentalControlServicesService{
-		client: client,
-	}
-}
-
 // Create creates a parental control services list.
-func (s *parentalControlServicesService) Create(ctx context.Context, request *CreateParentalControlServicesRequest) error {
+func (s *ParentalControlServicesService) Create(ctx context.Context, request *CreateParentalControlServicesRequest) error {
 	if request == nil {
 		return errNilRequest
 	}
@@ -89,7 +72,7 @@ func (s *parentalControlServicesService) Create(ctx context.Context, request *Cr
 }
 
 // List returns a parental control services list.
-func (s *parentalControlServicesService) List(ctx context.Context, request *ListParentalControlServicesRequest) ([]*ParentalControlServices, error) {
+func (s *ParentalControlServicesService) List(ctx context.Context, request *ListParentalControlServicesRequest) ([]*ParentalControlServices, error) {
 	if request == nil {
 		return nil, errNilRequest
 	}
@@ -109,7 +92,7 @@ func (s *parentalControlServicesService) List(ctx context.Context, request *List
 }
 
 // Update updates a parental control services list.
-func (s *parentalControlServicesService) Update(ctx context.Context, request *UpdateParentalControlServicesRequest) error {
+func (s *ParentalControlServicesService) Update(ctx context.Context, request *UpdateParentalControlServicesRequest) error {
 	if request == nil {
 		return errNilRequest
 	}
@@ -128,7 +111,7 @@ func (s *parentalControlServicesService) Update(ctx context.Context, request *Up
 }
 
 // Delete removes a single parental control service entry.
-func (s *parentalControlServicesService) Delete(ctx context.Context, request *DeleteParentalControlServicesRequest) error {
+func (s *ParentalControlServicesService) Delete(ctx context.Context, request *DeleteParentalControlServicesRequest) error {
 	if request == nil {
 		return errNilRequest
 	}

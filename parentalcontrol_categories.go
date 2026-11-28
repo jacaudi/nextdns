@@ -41,35 +41,18 @@ type DeleteParentalControlCategoriesRequest struct {
 	ID        string
 }
 
-// ParentalControlCategoriesService is an interface for communicating with the NextDNS parental control categories API endpoint.
-type ParentalControlCategoriesService interface {
-	Create(context.Context, *CreateParentalControlCategoriesRequest) error
-	List(context.Context, *ListParentalControlCategoriesRequest) ([]*ParentalControlCategories, error)
-	Update(context.Context, *UpdateParentalControlCategoriesRequest) error
-	Delete(context.Context, *DeleteParentalControlCategoriesRequest) error
-}
-
 // parentalControlCategoriesResponse represents the parental control categories response.
 type parentalControlCategoriesResponse struct {
 	ParentalControlCategories []*ParentalControlCategories `json:"data"`
 }
 
-// parentalControlCategoriesService represents the NextDNS parental control categories service.
-type parentalControlCategoriesService struct {
+// ParentalControlCategoriesService communicates with the NextDNS parental control categories API endpoint.
+type ParentalControlCategoriesService struct {
 	client *Client
 }
 
-var _ ParentalControlCategoriesService = &parentalControlCategoriesService{}
-
-// NewParentalControlCategoriesService returns a new NextDNS parental control categories service.
-func NewParentalControlCategoriesService(client *Client) ParentalControlCategoriesService {
-	return &parentalControlCategoriesService{
-		client: client,
-	}
-}
-
 // Create creates a parental control categories list.
-func (s *parentalControlCategoriesService) Create(ctx context.Context, request *CreateParentalControlCategoriesRequest) error {
+func (s *ParentalControlCategoriesService) Create(ctx context.Context, request *CreateParentalControlCategoriesRequest) error {
 	if request == nil {
 		return errNilRequest
 	}
@@ -89,7 +72,7 @@ func (s *parentalControlCategoriesService) Create(ctx context.Context, request *
 }
 
 // List returns a parental control categories list.
-func (s *parentalControlCategoriesService) List(ctx context.Context, request *ListParentalControlCategoriesRequest) ([]*ParentalControlCategories, error) {
+func (s *ParentalControlCategoriesService) List(ctx context.Context, request *ListParentalControlCategoriesRequest) ([]*ParentalControlCategories, error) {
 	if request == nil {
 		return nil, errNilRequest
 	}
@@ -109,7 +92,7 @@ func (s *parentalControlCategoriesService) List(ctx context.Context, request *Li
 }
 
 // Update updates a parental control categories list.
-func (s *parentalControlCategoriesService) Update(ctx context.Context, request *UpdateParentalControlCategoriesRequest) error {
+func (s *ParentalControlCategoriesService) Update(ctx context.Context, request *UpdateParentalControlCategoriesRequest) error {
 	if request == nil {
 		return errNilRequest
 	}
@@ -128,7 +111,7 @@ func (s *parentalControlCategoriesService) Update(ctx context.Context, request *
 }
 
 // Delete removes a single parental control category entry.
-func (s *parentalControlCategoriesService) Delete(ctx context.Context, request *DeleteParentalControlCategoriesRequest) error {
+func (s *ParentalControlCategoriesService) Delete(ctx context.Context, request *DeleteParentalControlCategoriesRequest) error {
 	if request == nil {
 		return errNilRequest
 	}

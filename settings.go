@@ -35,33 +35,18 @@ type GetSettingsRequest struct {
 	ProfileID string
 }
 
-// SettingsService is an interface for communicating with the NextDNS settings API endpoint.
-type SettingsService interface {
-	Get(context.Context, *GetSettingsRequest) (*Settings, error)
-	Update(context.Context, *UpdateSettingsRequest) error
-}
-
 // settingsResponse represents the settings response.
 type settingsResponse struct {
 	Settings *Settings `json:"data"`
 }
 
-// settingsService represents the NextDNS settings service.
-type settingsService struct {
+// SettingsService communicates with the NextDNS settings API endpoint.
+type SettingsService struct {
 	client *Client
 }
 
-var _ SettingsService = &settingsService{}
-
-// NewSettingsService returns a new NextDNS settings service.
-func NewSettingsService(client *Client) SettingsService {
-	return &settingsService{
-		client: client,
-	}
-}
-
 // Get returns the settings of a profile.
-func (s *settingsService) Get(ctx context.Context, request *GetSettingsRequest) (*Settings, error) {
+func (s *SettingsService) Get(ctx context.Context, request *GetSettingsRequest) (*Settings, error) {
 	if request == nil {
 		return nil, errNilRequest
 	}
@@ -81,7 +66,7 @@ func (s *settingsService) Get(ctx context.Context, request *GetSettingsRequest) 
 }
 
 // Update updates the settings of a profile.
-func (s *settingsService) Update(ctx context.Context, request *UpdateSettingsRequest) error {
+func (s *SettingsService) Update(ctx context.Context, request *UpdateSettingsRequest) error {
 	if request == nil {
 		return errNilRequest
 	}

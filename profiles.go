@@ -8,7 +8,7 @@ import (
 	"net/url"
 )
 
-// profilesService is the HTTP path for the profiles API.
+// ProfilesService is the HTTP path for the profiles API.
 const profilesAPIPath = "profiles"
 
 // CreateProfileRequest encapsulates the request for creating a new profile.
@@ -60,15 +60,6 @@ type ListProfileRequest struct {
 // DeleteProfileRequest encapsulates the request for deleting a profile.
 type DeleteProfileRequest struct {
 	ProfileID string
-}
-
-// ProfilesService is an interface for communicating with the NextDNS API.
-type ProfilesService interface {
-	Create(context.Context, *CreateProfileRequest) (string, error)
-	Get(context.Context, *GetProfileRequest) (*Profile, error)
-	Update(context.Context, *UpdateProfileRequest) error
-	List(context.Context, *ListProfileRequest) (*ListProfilesResponse, error)
-	Delete(context.Context, *DeleteProfileRequest) error
 }
 
 // Profile represents a NextDNS profile.
@@ -125,22 +116,13 @@ type ListProfilesResponse struct {
 	Cursor string
 }
 
-// profilesService represents the NextDNS profiles service.
-type profilesService struct {
+// ProfilesService communicates with the NextDNS API.
+type ProfilesService struct {
 	client *Client
 }
 
-var _ ProfilesService = &profilesService{}
-
-// NewProfilesService returns a new NextDNS profiles service.
-func NewProfilesService(client *Client) ProfilesService {
-	return &profilesService{
-		client: client,
-	}
-}
-
 // List returns a list of profiles with pagination support.
-func (s *profilesService) List(ctx context.Context, request *ListProfileRequest) (*ListProfilesResponse, error) {
+func (s *ProfilesService) List(ctx context.Context, request *ListProfileRequest) (*ListProfilesResponse, error) {
 	var req *http.Request
 	var err error
 
@@ -168,7 +150,7 @@ func (s *profilesService) List(ctx context.Context, request *ListProfileRequest)
 }
 
 // Create creates a profile and returns a profile ID.
-func (s *profilesService) Create(ctx context.Context, request *CreateProfileRequest) (string, error) {
+func (s *ProfilesService) Create(ctx context.Context, request *CreateProfileRequest) (string, error) {
 	if request == nil {
 		return "", errNilRequest
 	}
@@ -187,7 +169,7 @@ func (s *profilesService) Create(ctx context.Context, request *CreateProfileRequ
 }
 
 // Update updates the settings of a profile.
-func (s *profilesService) Update(ctx context.Context, request *UpdateProfileRequest) error {
+func (s *ProfilesService) Update(ctx context.Context, request *UpdateProfileRequest) error {
 	if request == nil {
 		return errNilRequest
 	}
@@ -206,7 +188,7 @@ func (s *profilesService) Update(ctx context.Context, request *UpdateProfileRequ
 }
 
 // Get returns a profile.
-func (s *profilesService) Get(ctx context.Context, request *GetProfileRequest) (*Profile, error) {
+func (s *ProfilesService) Get(ctx context.Context, request *GetProfileRequest) (*Profile, error) {
 	if request == nil {
 		return nil, errNilRequest
 	}
@@ -226,7 +208,7 @@ func (s *profilesService) Get(ctx context.Context, request *GetProfileRequest) (
 }
 
 // Delete deletes a profile.
-func (s *profilesService) Delete(ctx context.Context, request *DeleteProfileRequest) error {
+func (s *ProfilesService) Delete(ctx context.Context, request *DeleteProfileRequest) error {
 	if request == nil {
 		return errNilRequest
 	}

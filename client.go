@@ -97,45 +97,45 @@ type Client struct {
 	userAgent string
 
 	// Service for the Profile.
-	Profiles ProfilesService
+	Profiles *ProfilesService
 
 	// Services for the Allowlist and Denylist.
-	Allowlist AllowlistService
-	Denylist  DenylistService
+	Allowlist *AllowlistService
+	Denylist  *DenylistService
 
 	// Services for the ParentalControl.
-	ParentalControl           ParentalControlService
-	ParentalControlServices   ParentalControlServicesService
-	ParentalControlCategories ParentalControlCategoriesService
+	ParentalControl           *ParentalControlService
+	ParentalControlServices   *ParentalControlServicesService
+	ParentalControlCategories *ParentalControlCategoriesService
 
 	// Services for the Privacy.
-	Privacy           PrivacyService
-	PrivacyBlocklists PrivacyBlocklistsService
-	PrivacyNatives    PrivacyNativesService
+	Privacy           *PrivacyService
+	PrivacyBlocklists *PrivacyBlocklistsService
+	PrivacyNatives    *PrivacyNativesService
 
 	// Services for the Settings.
-	Settings            SettingsService
-	SettingsLogs        SettingsLogsService
-	SettingsBlockPage   SettingsBlockPageService
-	SettingsPerformance SettingsPerformanceService
+	Settings            *SettingsService
+	SettingsLogs        *SettingsLogsService
+	SettingsBlockPage   *SettingsBlockPageService
+	SettingsPerformance *SettingsPerformanceService
 
 	// Services for the Security.
-	Security SecurityService
+	Security *SecurityService
 	// Deprecated: see SecurityTldsService.
-	SecurityTlds SecurityTldsService
+	SecurityTlds *SecurityTldsService
 
 	// Services for the Rewrites.
-	Rewrites RewritesService
+	Rewrites *RewritesService
 
 	// Services for the Setup.
-	Setup         SetupService
-	SetupLinkedIP SetupLinkedIPService
+	Setup         *SetupService
+	SetupLinkedIP *SetupLinkedIPService
 
 	// Services for Analytics.
-	Analytics AnalyticsService
+	Analytics *AnalyticsService
 
 	// Services for Logs.
-	Logs LogsService
+	Logs *LogsService
 
 	// Optional debug logger; when set, the SDK logs requests and responses
 	// at slog.LevelDebug.
@@ -225,44 +225,44 @@ func New(apiKey Secret, opts ...ClientOption) (*Client, error) {
 	c.client = &hc
 
 	// Initialize the services for the Profile.
-	c.Profiles = NewProfilesService(c)
+	c.Profiles = &ProfilesService{client: c}
 
 	// Initialize the services for the Allowlist and Denylist.
-	c.Allowlist = NewAllowlistService(c)
-	c.Denylist = NewDenylistService(c)
+	c.Allowlist = &AllowlistService{client: c}
+	c.Denylist = &DenylistService{client: c}
 
 	// Initialize the services for the ParentalControl.
-	c.ParentalControl = NewParentalControlService(c)
-	c.ParentalControlServices = NewParentalControlServicesService(c)
-	c.ParentalControlCategories = NewParentalControlCategoriesService(c)
+	c.ParentalControl = &ParentalControlService{client: c}
+	c.ParentalControlServices = &ParentalControlServicesService{client: c}
+	c.ParentalControlCategories = &ParentalControlCategoriesService{client: c}
 
 	// Initialize the services for the Privacy.
-	c.Privacy = NewPrivacyService(c)
-	c.PrivacyBlocklists = NewPrivacyBlocklistsService(c)
-	c.PrivacyNatives = NewPrivacyNativesService(c)
+	c.Privacy = &PrivacyService{client: c}
+	c.PrivacyBlocklists = &PrivacyBlocklistsService{client: c}
+	c.PrivacyNatives = &PrivacyNativesService{client: c}
 
 	// Initialize the services for the Settings.
-	c.Settings = NewSettingsService(c)
-	c.SettingsLogs = NewSettingsLogsService(c)
-	c.SettingsBlockPage = NewSettingsBlockPageService(c)
-	c.SettingsPerformance = NewSettingsPerformanceService(c)
+	c.Settings = &SettingsService{client: c}
+	c.SettingsLogs = &SettingsLogsService{client: c}
+	c.SettingsBlockPage = &SettingsBlockPageService{client: c}
+	c.SettingsPerformance = &SettingsPerformanceService{client: c}
 
 	// Initialize the services for the Security.
-	c.Security = NewSecurityService(c)
-	c.SecurityTlds = NewSecurityTldsService(c)
+	c.Security = &SecurityService{client: c}
+	c.SecurityTlds = &SecurityTldsService{client: c}
 
 	// Initialize the services for the Rewrites.
-	c.Rewrites = NewRewritesService(c)
+	c.Rewrites = &RewritesService{client: c}
 
 	// Initialize the services for the Setup.
-	c.Setup = NewSetupService(c)
-	c.SetupLinkedIP = NewSetupLinkedIPService(c)
+	c.Setup = &SetupService{client: c}
+	c.SetupLinkedIP = &SetupLinkedIPService{client: c}
 
 	// Initialize the services for Analytics.
-	c.Analytics = NewAnalyticsService(c)
+	c.Analytics = &AnalyticsService{client: c}
 
 	// Initialize the services for Logs.
-	c.Logs = NewLogsService(c)
+	c.Logs = &LogsService{client: c}
 
 	return c, nil
 }

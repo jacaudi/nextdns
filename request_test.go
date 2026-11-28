@@ -45,7 +45,7 @@ func serviceMethods(client *Client) []serviceMethod {
 	v := reflect.ValueOf(client).Elem()
 	for i := range v.NumField() {
 		svc := v.Field(i)
-		if !v.Type().Field(i).IsExported() || svc.Kind() != reflect.Interface {
+		if !v.Type().Field(i).IsExported() || svc.Kind() != reflect.Pointer {
 			continue
 		}
 		for j := range svc.NumMethod() {

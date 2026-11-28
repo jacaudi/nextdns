@@ -28,33 +28,18 @@ type UpdateSetupLinkedIPRequest struct {
 	SetupLinkedIP *SetupLinkedIP
 }
 
-// SetupLinkedIPService is an interface for communicating with the NextDNS setup linked ip API endpoint.
-type SetupLinkedIPService interface {
-	Get(context.Context, *GetSetupLinkedIPRequest) (*SetupLinkedIP, error)
-	Update(context.Context, *UpdateSetupLinkedIPRequest) error
-}
-
 // SetupLinkedIPResponse represents the setup linked ip response.
 type setupLinkedIPResponse struct {
 	SetupLinkedIP *SetupLinkedIP `json:"data"`
 }
 
-// SetupLinkedIPService represents the NextDNS setup linked ip service.
-type setupLinkedIPService struct {
+// SetupLinkedIPService communicates with the NextDNS setup linked ip API endpoint.
+type SetupLinkedIPService struct {
 	client *Client
 }
 
-var _ SetupLinkedIPService = &setupLinkedIPService{}
-
-// NewSetupLinkedIPService returns a new NextDNS setup linked ip service.
-func NewSetupLinkedIPService(client *Client) SetupLinkedIPService {
-	return &setupLinkedIPService{
-		client: client,
-	}
-}
-
 // Get returns the setup linked ip of a profile.
-func (s *setupLinkedIPService) Get(ctx context.Context, request *GetSetupLinkedIPRequest) (*SetupLinkedIP, error) {
+func (s *SetupLinkedIPService) Get(ctx context.Context, request *GetSetupLinkedIPRequest) (*SetupLinkedIP, error) {
 	if request == nil {
 		return nil, errNilRequest
 	}
@@ -74,7 +59,7 @@ func (s *setupLinkedIPService) Get(ctx context.Context, request *GetSetupLinkedI
 }
 
 // Update updates the setup linked ip of a profile.
-func (s *setupLinkedIPService) Update(ctx context.Context, request *UpdateSetupLinkedIPRequest) error {
+func (s *SetupLinkedIPService) Update(ctx context.Context, request *UpdateSetupLinkedIPRequest) error {
 	if request == nil {
 		return errNilRequest
 	}

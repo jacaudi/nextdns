@@ -34,33 +34,18 @@ type UpdateSettingsLogsRequest struct {
 	SettingsLogs *SettingsLogs
 }
 
-// SettingsLogsService is an interface for communicating with the NextDNS settings logs API endpoint.
-type SettingsLogsService interface {
-	Get(context.Context, *GetSettingsLogsRequest) (*SettingsLogs, error)
-	Update(context.Context, *UpdateSettingsLogsRequest) error
-}
-
 // settingsLogsResponse represents the settings logs response.
 type settingsLogsResponse struct {
 	SettingsLogs *SettingsLogs `json:"data"`
 }
 
-// settingsLogsService represents the NextDNS settings logs service.
-type settingsLogsService struct {
+// SettingsLogsService communicates with the NextDNS settings logs API endpoint.
+type SettingsLogsService struct {
 	client *Client
 }
 
-var _ SettingsLogsService = &settingsLogsService{}
-
-// NewSettingsLogsService returns a new NextDNS settings logs service.
-func NewSettingsLogsService(client *Client) SettingsLogsService {
-	return &settingsLogsService{
-		client: client,
-	}
-}
-
 // Get returns the settings logs of a profile.
-func (s *settingsLogsService) Get(ctx context.Context, request *GetSettingsLogsRequest) (*SettingsLogs, error) {
+func (s *SettingsLogsService) Get(ctx context.Context, request *GetSettingsLogsRequest) (*SettingsLogs, error) {
 	if request == nil {
 		return nil, errNilRequest
 	}
@@ -80,7 +65,7 @@ func (s *settingsLogsService) Get(ctx context.Context, request *GetSettingsLogsR
 }
 
 // Update updates the settings logs of a profile.
-func (s *settingsLogsService) Update(ctx context.Context, request *UpdateSettingsLogsRequest) error {
+func (s *SettingsLogsService) Update(ctx context.Context, request *UpdateSettingsLogsRequest) error {
 	if request == nil {
 		return errNilRequest
 	}
