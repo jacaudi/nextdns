@@ -3,5 +3,30 @@
   "extends": [
     "github>jacaudi/renovate-config:base",
     "github>jacaudi/renovate-config:go"
+  ],
+  "semanticCommitType": "deps",
+  "semanticCommitScope": null,
+  "commitMessagePrefix": "deps:",
+  "customManagers": [
+    {
+      "customType": "regex",
+      "description": "Tool pins annotated `# renovate: datasource=<ds> depName=<name>` (setup action: actionlint, golangci-lint, govulncheck, hadolint). Any number of `#` lines may sit between the annotation and the `KEY: value` line, and the key may be any name: Renovate's built-in githubActionsVersions manager only matches keys ending in _VERSION, so it would miss these `VERSION:` pins. From jacaudi/stormglass#295.",
+      "managerFilePatterns": [
+        "/\\.ya?ml$/"
+      ],
+      "matchStrings": [
+        "# renovate: datasource=(?<datasource>\\S+) depName=(?<depName>\\S+)\\n(?:\\s*#[^\\n]*\\n)*\\s*\\w+: ['\"]?(?:[\\w-]+@)?(?<currentValue>[^\\s'\"]+)"
+      ]
+    }
+  ],
+  "packageRules": [
+    {
+      "description": "golangci-lint and govulncheck must lead every Go toolchain bump (newer toolchains emit export data older lint builds cannot read); one PR moves all three. Mirrors jacaudi/stormglass.",
+      "matchDepNames": [
+        "golangci/golangci-lint",
+        "golang.org/x/vuln"
+      ],
+      "groupName": "go-toolchain"
+    }
   ]
 }
