@@ -27,7 +27,7 @@ func TestSecurityTldsAdd(t *testing.T) {
 	c.NoErr(err)
 
 	ctx := context.Background()
-	err = client.SecurityTlds.Add(ctx, &AddSecurityTldsRequest{
+	err = client.SecurityTLDs.Add(ctx, &AddSecurityTldsRequest{
 		ProfileID: "abc123",
 		ID:        "xyz",
 	})
@@ -54,7 +54,7 @@ func TestSecurityTldsUpdate(t *testing.T) {
 
 	ctx := context.Background()
 	active := false
-	err = client.SecurityTlds.Update(ctx, &UpdateSecurityTldsRequest{
+	err = client.SecurityTLDs.Update(ctx, &UpdateSecurityTldsRequest{
 		ProfileID: "abc123",
 		TldID:     "xyz",
 		Active:    &active,
@@ -81,7 +81,7 @@ func TestSecurityTldsDelete(t *testing.T) {
 	c.NoErr(err)
 
 	ctx := context.Background()
-	err = client.SecurityTlds.Delete(ctx, &DeleteSecurityTldsRequest{
+	err = client.SecurityTLDs.Delete(ctx, &DeleteSecurityTldsRequest{
 		ProfileID: "abc123",
 		TldID:     "xyz",
 	})

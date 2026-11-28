@@ -22,9 +22,10 @@ import (
 
 // Client's service fields are concrete pointers, not interfaces.
 var (
-	_ *ProfilesService  = (&Client{}).Profiles
-	_ *AnalyticsService = (&Client{}).Analytics
-	_ *LogsService      = (&Client{}).Logs
+	_ *ProfilesService     = (&Client{}).Profiles
+	_ *AnalyticsService    = (&Client{}).Analytics
+	_ *LogsService         = (&Client{}).Logs
+	_ *SecurityTLDsService = (&Client{}).SecurityTLDs
 )
 
 func TestNewRequestWithQuery(t *testing.T) {

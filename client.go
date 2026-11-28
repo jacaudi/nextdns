@@ -121,8 +121,8 @@ type Client struct {
 
 	// Services for the Security.
 	Security *SecurityService
-	// Deprecated: see SecurityTldsService.
-	SecurityTlds *SecurityTldsService
+	// Deprecated: see SecurityTLDsService.
+	SecurityTLDs *SecurityTLDsService
 
 	// Services for the Rewrites.
 	Rewrites *RewritesService
@@ -249,7 +249,7 @@ func New(apiKey Secret, opts ...ClientOption) (*Client, error) {
 
 	// Initialize the services for the Security.
 	c.Security = &SecurityService{client: c}
-	c.SecurityTlds = &SecurityTldsService{client: c}
+	c.SecurityTLDs = &SecurityTLDsService{client: c}
 
 	// Initialize the services for the Rewrites.
 	c.Rewrites = &RewritesService{client: c}

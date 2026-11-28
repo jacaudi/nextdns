@@ -56,16 +56,16 @@ type securityTldsResponse struct {
 	SecurityTlds []*SecurityTlds `json:"data"`
 }
 
-// SecurityTldsService communicates with the NextDNS security TLDs API endpoint.
+// SecurityTLDsService communicates with the NextDNS security TLDs API endpoint.
 //
 // Deprecated: /security/tlds is deprecated and its catalog frozen; block a
 // TLD with a Denylist entry instead.
-type SecurityTldsService struct {
+type SecurityTLDsService struct {
 	client *Client
 }
 
 // Create creates a security TLDs list.
-func (s *SecurityTldsService) Create(ctx context.Context, request *CreateSecurityTldsRequest) error {
+func (s *SecurityTLDsService) Create(ctx context.Context, request *CreateSecurityTldsRequest) error {
 	if request == nil {
 		return errNilRequest
 	}
@@ -85,7 +85,7 @@ func (s *SecurityTldsService) Create(ctx context.Context, request *CreateSecurit
 }
 
 // List returns a security TLDs list.
-func (s *SecurityTldsService) List(ctx context.Context, request *ListSecurityTldsRequest) ([]*SecurityTlds, error) {
+func (s *SecurityTLDsService) List(ctx context.Context, request *ListSecurityTldsRequest) ([]*SecurityTlds, error) {
 	if request == nil {
 		return nil, errNilRequest
 	}
@@ -105,7 +105,7 @@ func (s *SecurityTldsService) List(ctx context.Context, request *ListSecurityTld
 }
 
 // Add adds a single TLD to the blocked list.
-func (s *SecurityTldsService) Add(ctx context.Context, request *AddSecurityTldsRequest) error {
+func (s *SecurityTLDsService) Add(ctx context.Context, request *AddSecurityTldsRequest) error {
 	if request == nil {
 		return errNilRequest
 	}
@@ -124,7 +124,7 @@ func (s *SecurityTldsService) Add(ctx context.Context, request *AddSecurityTldsR
 }
 
 // Update modifies a single TLD entry.
-func (s *SecurityTldsService) Update(ctx context.Context, request *UpdateSecurityTldsRequest) error {
+func (s *SecurityTLDsService) Update(ctx context.Context, request *UpdateSecurityTldsRequest) error {
 	if request == nil {
 		return errNilRequest
 	}
@@ -148,7 +148,7 @@ func (s *SecurityTldsService) Update(ctx context.Context, request *UpdateSecurit
 }
 
 // Delete removes a single TLD from the blocked list.
-func (s *SecurityTldsService) Delete(ctx context.Context, request *DeleteSecurityTldsRequest) error {
+func (s *SecurityTLDsService) Delete(ctx context.Context, request *DeleteSecurityTldsRequest) error {
 	if request == nil {
 		return errNilRequest
 	}
