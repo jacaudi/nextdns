@@ -292,10 +292,6 @@ func (s *logsService) Download(ctx context.Context, request *DownloadLogsRequest
 		return nil, fmt.Errorf("error making request to download logs: %w", err)
 	}
 
-	if s.client.rateLimitObserver != nil {
-		s.client.rateLimitObserver(parseRateLimit(res.Header))
-	}
-
 	if res.StatusCode >= 400 {
 		defer func() { _ = res.Body.Close() }()
 		return nil, s.client.parseErrorResponse(res)
@@ -396,9 +392,6 @@ func (s *logsService) Stream(ctx context.Context, request *StreamLogsRequest) it
 		}
 		defer func() { _ = res.Body.Close() }()
 
-		if s.client.rateLimitObserver != nil {
-			s.client.rateLimitObserver(parseRateLimit(res.Header))
-		}
 		if res.StatusCode != http.StatusOK {
 			yield(nil, s.client.parseErrorResponse(res))
 			return

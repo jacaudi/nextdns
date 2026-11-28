@@ -45,11 +45,6 @@
 // ID that is empty, "." or "..") returns an error wrapping ErrInvalidRequest;
 // check it with errors.Is. Pass IDs raw: the SDK escapes them.
 //
-// # Rate limiting
-//
-// NextDNS sends no X-RateLimit-* headers today, so the deprecated
-// WithRateLimitObserver always reports a zero RateLimit.
-//
 // # Streaming
 //
 // Logs.Stream consumes /logs/stream as a Go 1.23 range-over-func iterator:
