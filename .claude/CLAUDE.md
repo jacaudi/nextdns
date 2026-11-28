@@ -23,7 +23,7 @@ The repo uses [Task](https://taskfile.dev) (`brew install go-task`). `taskfile.y
 
 ## Releases
 
-release-please (`release-please-config.json`, `.release-please-manifest.json`) keeps a release PR titled `chore: release X.Y.Z` open on `main`; merging it tags `vX.Y.Z` and publishes the GitHub Release. Versions come from Conventional Commits; Renovate commits use `deps:` so they land in the changelog's Dependencies section. Never set `release-as` in the config. See `docs/workflow.md`.
+release-please (`.github/release-please-config.json`, `.github/.release-please-manifest.json`) keeps a release PR titled `chore: release X.Y.Z` open on `main`; merging it tags `vX.Y.Z` and publishes the GitHub Release. Versions come from Conventional Commits; Renovate commits use `deps:` so they land in the changelog's Dependencies section. Never set `release-as` in the config. See `docs/workflow.md`.
 
 ## Gotchas
 
