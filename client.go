@@ -121,7 +121,7 @@ type Client struct {
 
 	// Services for the Security.
 	Security *SecurityService
-	// Deprecated: see SecurityTLDsService.
+	// Deprecated: NextDNS deprecated manual TLD blocking; block a TLD with a Denylist entry (for example ID "zip"). The endpoints stay available with no scheduled removal date.
 	SecurityTLDs *SecurityTLDsService
 
 	// Services for the Rewrites.
@@ -475,6 +475,15 @@ func escapeSegment(id string) string {
 		b.WriteByte(hex[ch&15])
 	}
 	return b.String()
+}
+
+// writeForms returns a new slice holding forWrite of each element of s.
+func writeForms[T any](s []T, forWrite func(T) T) []T {
+	out := slices.Clone(s)
+	for i, e := range out {
+		out[i] = forWrite(e)
+	}
+	return out
 }
 
 // newRequest creates a new HTTP request with optional query parameters and body.

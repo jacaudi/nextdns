@@ -1,4 +1,3 @@
-//nolint:dupl // ParentalControlServiceEntry and ParentalControlCategoryEntry are separate API resources with the same shape; a shared generic is out of scope
 package nextdns
 
 import (
@@ -13,8 +12,20 @@ const parentalControlServicesAPIPath = "parentalControl/services"
 // ParentalControlServiceEntry represents a parental control service of a profile.
 type ParentalControlServiceEntry struct {
 	ID         string `json:"id,omitempty"`
-	Active     bool   `json:"active"`
-	Recreation bool   `json:"recreation"`
+	Active     *bool  `json:"active,omitempty"`
+	Recreation *bool  `json:"recreation,omitempty"`
+	// Website is read-only and never sent.
+	Website *string `json:"website,omitempty"`
+}
+
+// forWrite returns a copy of e without Website.
+func (e *ParentalControlServiceEntry) forWrite() *ParentalControlServiceEntry {
+	if e == nil {
+		return nil
+	}
+	w := *e
+	w.Website = nil
+	return &w
 }
 
 // CreateParentalControlServicesRequest encapsulates the request for creating a parental control services list.
@@ -57,7 +68,7 @@ func (s *ParentalControlServicesService) Create(ctx context.Context, request *Cr
 		return fmt.Errorf("create parental control services: %w", errNilRequest)
 	}
 	path := fmt.Sprintf("%s/%s", profileAPIPath(request.ProfileID), parentalControlServicesAPIPath)
-	req, err := s.client.newRequest(http.MethodPut, path, nil, request.ParentalControlServices)
+	req, err := s.client.newRequest(http.MethodPut, path, nil, writeForms(request.ParentalControlServices, (*ParentalControlServiceEntry).forWrite))
 	if err != nil {
 		return fmt.Errorf("create parental control services: %w", err)
 	}
@@ -97,7 +108,11 @@ func (s *ParentalControlServicesService) Update(ctx context.Context, request *Up
 		return fmt.Errorf("update parental control services: %w", errNilRequest)
 	}
 	path := fmt.Sprintf("%s/%s", profileAPIPath(request.ProfileID), parentalControlServicesIDAPIPath(request.ID))
-	req, err := s.client.newRequest(http.MethodPatch, path, nil, request.ParentalControlServices)
+	body := request.ParentalControlServices.forWrite()
+	if body != nil {
+		body.ID = "" // the path carries it
+	}
+	req, err := s.client.newRequest(http.MethodPatch, path, nil, body)
 	if err != nil {
 		return fmt.Errorf("update parental control services: %w", err)
 	}

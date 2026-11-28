@@ -4,6 +4,7 @@ import (
 	"context"
 	"net/http"
 	"net/http/httptest"
+	"reflect"
 	"testing"
 
 	"github.com/matryer/is"
@@ -87,4 +88,29 @@ func TestPrivacyBlocklistsDelete(t *testing.T) {
 	})
 
 	c.NoErr(err)
+}
+
+func TestPrivacyBlocklistsCreateStripsReadOnly(t *testing.T) {
+	c := is.New(t)
+	client, got := recordServer(t, "")
+	request := &CreatePrivacyBlocklistsRequest{ProfileID: "abc123", PrivacyBlocklists: privacyFixture().Blocklists}
+
+	err := client.PrivacyBlocklists.Create(t.Context(), request)
+	c.NoErr(err)
+
+	c.Equal(got.method, "PUT")
+	c.Equal(got.path, "/profiles/abc123/privacy/blocklists")
+	c.Equal(decodeJSON(t, got.body), decodeJSON(t, `[{"id":"oisd"}]`))
+	c.True(reflect.DeepEqual(request.PrivacyBlocklists, privacyFixture().Blocklists))
+}
+
+func TestPrivacyBlocklistsListDecodesNulls(t *testing.T) {
+	c := is.New(t)
+	client, _ := recordServer(t, `{"data":[{"id":"x","name":null,"website":null,"entries":10,"updatedOn":"2026-11-01T00:00:00.000Z","description":"d"}]}`)
+
+	got, err := client.PrivacyBlocklists.List(t.Context(), &ListPrivacyBlocklistsRequest{ProfileID: "abc123"})
+	c.NoErr(err)
+	c.True(got[0].Name == nil)
+	c.True(got[0].Website == nil)
+	c.Equal(got[0].Entries, 10)
 }

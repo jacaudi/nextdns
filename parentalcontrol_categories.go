@@ -1,4 +1,3 @@
-//nolint:dupl // ParentalControlCategoryEntry and ParentalControlServiceEntry are separate API resources with the same shape; a shared generic is out of scope
 package nextdns
 
 import (
@@ -13,8 +12,8 @@ const parentalControlCategoriesAPIPath = "parentalControl/categories"
 // ParentalControlCategoryEntry represents a parental control category of a profile.
 type ParentalControlCategoryEntry struct {
 	ID         string `json:"id,omitempty"`
-	Active     bool   `json:"active"`
-	Recreation bool   `json:"recreation"`
+	Active     *bool  `json:"active,omitempty"`
+	Recreation *bool  `json:"recreation,omitempty"`
 }
 
 // CreateParentalControlCategoriesRequest encapsulates the request for creating a parental control categories list.
@@ -97,7 +96,13 @@ func (s *ParentalControlCategoriesService) Update(ctx context.Context, request *
 		return fmt.Errorf("update parental control categories: %w", errNilRequest)
 	}
 	path := fmt.Sprintf("%s/%s", profileAPIPath(request.ProfileID), parentalControlCategoriesIDAPIPath(request.ID))
-	req, err := s.client.newRequest(http.MethodPatch, path, nil, request.ParentalControlCategories)
+	var body *ParentalControlCategoryEntry
+	if e := request.ParentalControlCategories; e != nil {
+		w := *e
+		w.ID = "" // the path carries it
+		body = &w
+	}
+	req, err := s.client.newRequest(http.MethodPatch, path, nil, body)
 	if err != nil {
 		return fmt.Errorf("update parental control categories: %w", err)
 	}

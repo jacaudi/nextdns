@@ -4,6 +4,7 @@ import (
 	"context"
 	"net/http"
 	"net/http/httptest"
+	"reflect"
 	"testing"
 
 	"github.com/matryer/is"
@@ -33,6 +34,21 @@ func TestSecurityTLDsAdd(t *testing.T) {
 	})
 
 	c.NoErr(err)
+}
+
+func TestSecurityTLDsCreate(t *testing.T) {
+	c := is.New(t)
+	client, got := recordServer(t, "")
+	tlds := func() []*SecurityTLD { return []*SecurityTLD{{ID: "zip"}} }
+	request := &CreateSecurityTLDsRequest{ProfileID: "abc123", SecurityTLDs: tlds()}
+
+	err := client.SecurityTLDs.Create(t.Context(), request)
+	c.NoErr(err)
+
+	c.Equal(got.method, "PUT")
+	c.Equal(got.path, "/profiles/abc123/security/tlds")
+	c.Equal(decodeJSON(t, got.body), decodeJSON(t, `[{"id":"zip"}]`))
+	c.True(reflect.DeepEqual(request.SecurityTLDs, tlds()))
 }
 
 func TestSecurityTLDsUpdate(t *testing.T) {

@@ -9,21 +9,17 @@ import (
 // securityAPIPath is the HTTP path for the security API.
 const securityAPIPath = "security"
 
-// Security represents the security settings of a profile.
+// Security represents the security settings of a profile. A nil field is
+// not sent, so Update keeps the server's value.
 type Security struct {
-	ThreatIntelligenceFeeds bool `json:"threatIntelligenceFeeds"`
-	AIThreatDetection       bool `json:"aiThreatDetection"`
-	GoogleSafeBrowsing      bool `json:"googleSafeBrowsing"`
-	Cryptojacking           bool `json:"cryptojacking"`
-	DNSRebinding            bool `json:"dnsRebinding"`
-	NRD                     bool `json:"nrd"`
-	DDNS                    bool `json:"ddns"`
-	Parking                 bool `json:"parking"`
-
-	// The protections below are pointers so an Update that leaves them nil
-	// does not send false and switch them off. Only HighRiskTLDs is in the
-	// API docs; the API returns the others too.
-
+	ThreatIntelligenceFeeds         *bool `json:"threatIntelligenceFeeds,omitempty"`
+	AIThreatDetection               *bool `json:"aiThreatDetection,omitempty"`
+	GoogleSafeBrowsing              *bool `json:"googleSafeBrowsing,omitempty"`
+	Cryptojacking                   *bool `json:"cryptojacking,omitempty"`
+	DNSRebinding                    *bool `json:"dnsRebinding,omitempty"`
+	NRD                             *bool `json:"nrd,omitempty"`
+	DDNS                            *bool `json:"ddns,omitempty"`
+	Parking                         *bool `json:"parking,omitempty"`
 	HighRiskTLDs                    *bool `json:"highRiskTlds,omitempty"`
 	NewlyActiveDomains              *bool `json:"newlyActiveDomains,omitempty"`
 	AlgorithmicallyGeneratedDomains *bool `json:"algorithmicallyGeneratedDomains,omitempty"`

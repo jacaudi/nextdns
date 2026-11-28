@@ -2,6 +2,7 @@ package nextdns
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"io"
 	"iter"
@@ -31,6 +32,47 @@ func pathServer(t *testing.T) (*Client, *atomic.Value, *atomic.Int64) {
 		t.Fatal(err)
 	}
 	return client, &path, &hits
+}
+
+// sent is the last request a recordServer received.
+type sent struct {
+	method, path string
+	body         []byte
+}
+
+// recordServer answers GET with getBody and every other method with 204, and
+// records the last non-GET request.
+func recordServer(t *testing.T, getBody string) (*Client, *sent) {
+	t.Helper()
+	var last sent
+	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == http.MethodGet {
+			_, _ = w.Write([]byte(getBody))
+			return
+		}
+		body, err := io.ReadAll(r.Body)
+		if err != nil {
+			t.Error(err)
+		}
+		last = sent{r.Method, r.URL.EscapedPath(), body}
+		w.WriteHeader(http.StatusNoContent)
+	}))
+	t.Cleanup(ts.Close)
+	client, err := New("k", WithBaseURL(ts.URL))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return client, &last
+}
+
+// decodeJSON decodes s so two bodies compare by value, not by key order.
+func decodeJSON[T ~string | ~[]byte](t *testing.T, s T) any {
+	t.Helper()
+	var v any
+	if err := json.Unmarshal([]byte(s), &v); err != nil {
+		t.Fatalf("decode %q: %v", s, err)
+	}
+	return v
 }
 
 type serviceMethod struct {

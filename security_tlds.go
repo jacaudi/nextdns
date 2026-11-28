@@ -57,8 +57,7 @@ type securityTLDsResponse struct {
 
 // SecurityTLDsService communicates with the NextDNS security TLDs API endpoint.
 //
-// Deprecated: /security/tlds is deprecated and its catalog frozen; block a
-// TLD with a Denylist entry instead.
+// Deprecated: NextDNS deprecated manual TLD blocking; block a TLD with a Denylist entry (for example ID "zip"). The endpoints stay available with no scheduled removal date.
 type SecurityTLDsService struct {
 	client *Client
 }
