@@ -5,12 +5,14 @@ import (
 	"context"
 	"crypto/tls"
 	"errors"
+	"fmt"
 	"io"
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
 	"reflect"
+	"runtime/debug"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -555,4 +557,44 @@ func TestAPIKeySentInEitherOptionOrder(t *testing.T) {
 			c.Equal(gotKey.Load(), "k")
 		})
 	}
+}
+
+func TestUserAgentFor(t *testing.T) {
+	const want = "jacaudi-nextdns/%s (+https://github.com/jacaudi/nextdns)"
+	tests := []struct {
+		name string
+		bi   *debug.BuildInfo
+		ok   bool
+		ver  string
+	}{
+		{"no_build_info", nil, false, "dev"},
+		{"dependency", &debug.BuildInfo{Deps: []*debug.Module{{Path: "github.com/jacaudi/nextdns", Version: "v1.0.0"}}}, true, "v1.0.0"},
+		{"main_module_devel", &debug.BuildInfo{Main: debug.Module{Path: "github.com/jacaudi/nextdns", Version: "(devel)"}}, true, "dev"},
+		{"main_module_tagged", &debug.BuildInfo{Main: debug.Module{Path: "github.com/jacaudi/nextdns", Version: "v1.2.3"}}, true, "v1.2.3"},
+		{"old_path_ignored", &debug.BuildInfo{Deps: []*debug.Module{{Path: "github.com/jacaudi/nextdns-go", Version: "v0.15.0"}}}, true, "dev"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			is.New(t).Equal(userAgentFor(tt.bi, tt.ok), fmt.Sprintf(want, tt.ver))
+		})
+	}
+}
+
+func TestRequestSendsUserAgent(t *testing.T) {
+	c := is.New(t)
+
+	var got string
+	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		got = r.Header.Get("User-Agent")
+		_, err := w.Write([]byte(`{"data": []}`))
+		c.NoErr(err)
+	}))
+	defer ts.Close()
+
+	client, err := New(WithBaseURL(ts.URL))
+	c.NoErr(err)
+
+	_, err = client.Profiles.List(t.Context(), &ListProfileRequest{})
+	c.NoErr(err)
+	c.Equal(got, "jacaudi-nextdns/dev (+https://github.com/jacaudi/nextdns)")
 }
