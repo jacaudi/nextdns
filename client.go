@@ -273,11 +273,23 @@ func (c *Client) do(ctx context.Context, req *http.Request, v any) error {
 
 	res, err := c.client.Do(req)
 	if err != nil {
-		return err
+		return requestError(req, err)
 	}
 	defer func() { _ = res.Body.Close() }()
 
-	return c.handleResponse(res, v)
+	if err := c.handleResponse(res, v); err != nil {
+		return requestError(req, err)
+	}
+	return nil
+}
+
+// requestError prefixes err with req's method and path. A *url.Error is
+// replaced by its Err, because its text carries the full request URL.
+func requestError(req *http.Request, err error) error {
+	if ue, ok := errors.AsType[*url.Error](err); ok {
+		err = ue.Err
+	}
+	return fmt.Errorf("%s %s: %w", req.Method, req.URL.EscapedPath(), err)
 }
 
 // handleResponse handles the response from the NextDNS API and decodes the response into v if provided.
@@ -465,12 +477,12 @@ func (c *Client) newRequest(method, path string, query url.Values, body any) (*h
 		dots, _, _ := strings.Cut(seg, ";")
 		return seg == "" || dots == "." || dots == ".."
 	}) {
-		return nil, fmt.Errorf(`%w: path %q: a profile or item ID must not be empty, "." or ".."`, ErrInvalidRequest, path)
+		return nil, fmt.Errorf(`%s /%s: %w: a profile or item ID must not be empty, "." or ".."`, method, path, ErrInvalidRequest)
 	}
 
 	u, err := c.baseURL.Parse(path)
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("%s /%s: %w", method, path, err)
 	}
 
 	if len(query) > 0 {
@@ -484,7 +496,7 @@ func (c *Client) newRequest(method, path string, query url.Values, body any) (*h
 	if body != nil && method != http.MethodGet {
 		bodyBuf = new(bytes.Buffer)
 		if err := json.NewEncoder(bodyBuf).Encode(body); err != nil {
-			return nil, err
+			return nil, fmt.Errorf("%s /%s: %w", method, path, err)
 		}
 		bodyReader = bodyBuf
 	}
@@ -504,7 +516,7 @@ func (c *Client) newRequest(method, path string, query url.Values, body any) (*h
 
 	req, err := http.NewRequest(method, u.String(), bodyReader)
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("%s /%s: %w", method, path, err)
 	}
 
 	if method != http.MethodGet {
