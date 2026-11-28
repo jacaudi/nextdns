@@ -7,5 +7,5 @@ Demonstrates listing, creating, getting, updating, and deleting a NextDNS profil
 ## Run
 
 ```bash
-NEXTDNS_API_KEY=... go run .
+NEXTDNS_API_KEY=... go run ./examples/profiles
 ```

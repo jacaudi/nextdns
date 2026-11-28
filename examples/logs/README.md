@@ -9,7 +9,7 @@ Demonstrates the three log access patterns:
 ## Run
 
 ```bash
-NEXTDNS_API_KEY=... NEXTDNS_PROFILE_ID=abc123 go run . query
-NEXTDNS_API_KEY=... NEXTDNS_PROFILE_ID=abc123 go run . download
-NEXTDNS_API_KEY=... NEXTDNS_PROFILE_ID=abc123 go run . stream
+NEXTDNS_API_KEY=... NEXTDNS_PROFILE_ID=abc123 go run ./examples/logs query
+NEXTDNS_API_KEY=... NEXTDNS_PROFILE_ID=abc123 go run ./examples/logs download
+NEXTDNS_API_KEY=... NEXTDNS_PROFILE_ID=abc123 go run ./examples/logs stream
 ```

@@ -26,7 +26,6 @@ tasks:
       - task: repo:ci
       - task: go:ci
       - task: coverage
-      - task: examples
 
   lint:
     desc: Static checks only
@@ -43,22 +42,8 @@ tasks:
     desc: Compile the module and every example
     cmds:
       - go build ./...
-      - task: examples
 
   ## Repo-specific
-
-  examples:
-    desc: Build each examples/<name>/ module
-    cmds:
-      # Each example is its own module with `replace ... => ../..`, so the root
-      # `go build ./...` and `go test ./...` never see them. `-o /dev/null`:
-      # each holds one main package, so a bare build drops a binary in the tree.
-      - |
-        set -eu
-        for dir in examples/*/; do
-          echo "building ${dir}"
-          (cd "${dir}" && go build -o /dev/null ./...)
-        done
 
   coverage:
     desc: Run the tests with a coverage profile and print per-function coverage
