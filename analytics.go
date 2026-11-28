@@ -221,58 +221,6 @@ type GetAnalyticsDestinationsTimeSeriesRequest struct {
 	Type      DestinationType
 }
 
-// AnalyticsService provides access to NextDNS analytics data.
-type AnalyticsService interface {
-	// Status returns query counts by resolution status (default, blocked, allowed).
-	GetStatus(ctx context.Context, request *GetAnalyticsRequest) (*AnalyticsResponse, error)
-	GetStatusSeries(ctx context.Context, request *GetAnalyticsTimeSeriesRequest) (*AnalyticsTimeSeriesResponse, error)
-
-	// Domains returns top queried domains.
-	GetDomains(ctx context.Context, request *GetAnalyticsDomainsRequest) (*AnalyticsResponse, error)
-	// GetDomainsSeries requests domains as a time series.
-	//
-	// Deprecated: the API has no domains;series endpoint (it answers 404
-	// notFound), so this always returns an error for which IsNotFound is
-	// true. Use GetDomains.
-	GetDomainsSeries(ctx context.Context, request *GetAnalyticsDomainsTimeSeriesRequest) (*AnalyticsTimeSeriesResponse, error)
-
-	// Devices returns connected devices and query distribution.
-	GetDevices(ctx context.Context, request *GetAnalyticsRequest) (*AnalyticsResponse, error)
-	GetDevicesSeries(ctx context.Context, request *GetAnalyticsTimeSeriesRequest) (*AnalyticsTimeSeriesResponse, error)
-
-	// Destinations returns queries by country or GAFAM company.
-	GetDestinations(ctx context.Context, request *GetAnalyticsDestinationsRequest) (*AnalyticsResponse, error)
-	GetDestinationsSeries(ctx context.Context, request *GetAnalyticsDestinationsTimeSeriesRequest) (*AnalyticsTimeSeriesResponse, error)
-
-	// QueryTypes returns counts by DNS query type (A, AAAA, etc.).
-	GetQueryTypes(ctx context.Context, request *GetAnalyticsRequest) (*AnalyticsResponse, error)
-	GetQueryTypesSeries(ctx context.Context, request *GetAnalyticsTimeSeriesRequest) (*AnalyticsTimeSeriesResponse, error)
-
-	// Reasons returns counts by block reason (e.g. blocklist name).
-	GetReasons(ctx context.Context, request *GetAnalyticsRequest) (*AnalyticsResponse, error)
-	GetReasonsSeries(ctx context.Context, request *GetAnalyticsTimeSeriesRequest) (*AnalyticsTimeSeriesResponse, error)
-
-	// IPs returns counts by client IP.
-	GetIPs(ctx context.Context, request *GetAnalyticsRequest) (*AnalyticsResponse, error)
-	GetIPsSeries(ctx context.Context, request *GetAnalyticsTimeSeriesRequest) (*AnalyticsTimeSeriesResponse, error)
-
-	// DNSSEC returns counts by DNSSEC validation status.
-	GetDNSSEC(ctx context.Context, request *GetAnalyticsRequest) (*AnalyticsDNSSECResponse, error)
-	GetDNSSECSeries(ctx context.Context, request *GetAnalyticsTimeSeriesRequest) (*AnalyticsDNSSECTimeSeriesResponse, error)
-
-	// Encryption returns counts by query encryption status.
-	GetEncryption(ctx context.Context, request *GetAnalyticsRequest) (*AnalyticsEncryptionResponse, error)
-	GetEncryptionSeries(ctx context.Context, request *GetAnalyticsTimeSeriesRequest) (*AnalyticsEncryptionTimeSeriesResponse, error)
-
-	// IPVersions returns counts by IP version (4 or 6).
-	GetIPVersions(ctx context.Context, request *GetAnalyticsRequest) (*AnalyticsIPVersionResponse, error)
-	GetIPVersionsSeries(ctx context.Context, request *GetAnalyticsTimeSeriesRequest) (*AnalyticsIPVersionTimeSeriesResponse, error)
-
-	// Protocols returns counts by DNS protocol (DoH, DoT, DoQ, UDP, TCP).
-	GetProtocols(ctx context.Context, request *GetAnalyticsRequest) (*AnalyticsProtocolResponse, error)
-	GetProtocolsSeries(ctx context.Context, request *GetAnalyticsTimeSeriesRequest) (*AnalyticsProtocolTimeSeriesResponse, error)
-}
-
 // AnalyticsDNSSECEntry is one row of the dnssec analytics response.
 type AnalyticsDNSSECEntry struct {
 	Validated bool `json:"validated"`
@@ -433,18 +381,9 @@ type AnalyticsProtocolTimeSeriesResponse struct {
 	Series     AnalyticsSeriesInfo
 }
 
-type analyticsService struct {
+// AnalyticsService provides access to NextDNS analytics data.
+type AnalyticsService struct {
 	client *Client
-}
-
-// Compile-time check that analyticsService implements AnalyticsService.
-var _ AnalyticsService = &analyticsService{}
-
-// NewAnalyticsService creates a new analytics service.
-func NewAnalyticsService(client *Client) AnalyticsService {
-	return &analyticsService{
-		client: client,
-	}
 }
 
 // buildAnalyticsQuery converts AnalyticsOptions to url.Values.
@@ -497,7 +436,7 @@ func analyticsPath(profileID, endpoint string) string {
 }
 
 // GetStatus returns query counts by resolution status.
-func (s *analyticsService) GetStatus(ctx context.Context, request *GetAnalyticsRequest) (*AnalyticsResponse, error) {
+func (s *AnalyticsService) GetStatus(ctx context.Context, request *GetAnalyticsRequest) (*AnalyticsResponse, error) {
 	if request == nil {
 		return nil, errNilRequest
 	}
@@ -522,7 +461,7 @@ func (s *analyticsService) GetStatus(ctx context.Context, request *GetAnalyticsR
 }
 
 // GetStatusSeries returns query counts by resolution status as time series.
-func (s *analyticsService) GetStatusSeries(ctx context.Context, request *GetAnalyticsTimeSeriesRequest) (*AnalyticsTimeSeriesResponse, error) {
+func (s *AnalyticsService) GetStatusSeries(ctx context.Context, request *GetAnalyticsTimeSeriesRequest) (*AnalyticsTimeSeriesResponse, error) {
 	if request == nil {
 		return nil, errNilRequest
 	}
@@ -548,7 +487,7 @@ func (s *analyticsService) GetStatusSeries(ctx context.Context, request *GetAnal
 }
 
 // GetDomains returns top queried domains.
-func (s *analyticsService) GetDomains(ctx context.Context, request *GetAnalyticsDomainsRequest) (*AnalyticsResponse, error) {
+func (s *AnalyticsService) GetDomains(ctx context.Context, request *GetAnalyticsDomainsRequest) (*AnalyticsResponse, error) {
 	if request == nil {
 		return nil, errNilRequest
 	}
@@ -584,7 +523,7 @@ func (s *analyticsService) GetDomains(ctx context.Context, request *GetAnalytics
 // GetDomainsSeries requests top queried domains as a time series.
 //
 // Deprecated: the API answers 404 notFound; use GetDomains.
-func (s *analyticsService) GetDomainsSeries(ctx context.Context, request *GetAnalyticsDomainsTimeSeriesRequest) (*AnalyticsTimeSeriesResponse, error) {
+func (s *AnalyticsService) GetDomainsSeries(ctx context.Context, request *GetAnalyticsDomainsTimeSeriesRequest) (*AnalyticsTimeSeriesResponse, error) {
 	if request == nil {
 		return nil, errNilRequest
 	}
@@ -616,7 +555,7 @@ func (s *analyticsService) GetDomainsSeries(ctx context.Context, request *GetAna
 }
 
 // GetDevices returns connected devices and query distribution.
-func (s *analyticsService) GetDevices(ctx context.Context, request *GetAnalyticsRequest) (*AnalyticsResponse, error) {
+func (s *AnalyticsService) GetDevices(ctx context.Context, request *GetAnalyticsRequest) (*AnalyticsResponse, error) {
 	if request == nil {
 		return nil, errNilRequest
 	}
@@ -641,7 +580,7 @@ func (s *analyticsService) GetDevices(ctx context.Context, request *GetAnalytics
 }
 
 // GetDevicesSeries returns connected devices and query distribution as time series.
-func (s *analyticsService) GetDevicesSeries(ctx context.Context, request *GetAnalyticsTimeSeriesRequest) (*AnalyticsTimeSeriesResponse, error) {
+func (s *AnalyticsService) GetDevicesSeries(ctx context.Context, request *GetAnalyticsTimeSeriesRequest) (*AnalyticsTimeSeriesResponse, error) {
 	if request == nil {
 		return nil, errNilRequest
 	}
@@ -667,7 +606,7 @@ func (s *analyticsService) GetDevicesSeries(ctx context.Context, request *GetAna
 }
 
 // GetDestinations returns queries by country or GAFAM company.
-func (s *analyticsService) GetDestinations(ctx context.Context, request *GetAnalyticsDestinationsRequest) (*AnalyticsResponse, error) {
+func (s *AnalyticsService) GetDestinations(ctx context.Context, request *GetAnalyticsDestinationsRequest) (*AnalyticsResponse, error) {
 	if request == nil {
 		return nil, errNilRequest
 	}
@@ -695,7 +634,7 @@ func (s *analyticsService) GetDestinations(ctx context.Context, request *GetAnal
 }
 
 // GetDestinationsSeries returns queries by country or GAFAM company as time series.
-func (s *analyticsService) GetDestinationsSeries(ctx context.Context, request *GetAnalyticsDestinationsTimeSeriesRequest) (*AnalyticsTimeSeriesResponse, error) {
+func (s *AnalyticsService) GetDestinationsSeries(ctx context.Context, request *GetAnalyticsDestinationsTimeSeriesRequest) (*AnalyticsTimeSeriesResponse, error) {
 	if request == nil {
 		return nil, errNilRequest
 	}
@@ -724,7 +663,7 @@ func (s *analyticsService) GetDestinationsSeries(ctx context.Context, request *G
 }
 
 // GetQueryTypes returns counts by DNS query type.
-func (s *analyticsService) GetQueryTypes(ctx context.Context, request *GetAnalyticsRequest) (*AnalyticsResponse, error) {
+func (s *AnalyticsService) GetQueryTypes(ctx context.Context, request *GetAnalyticsRequest) (*AnalyticsResponse, error) {
 	if request == nil {
 		return nil, errNilRequest
 	}
@@ -749,7 +688,7 @@ func (s *analyticsService) GetQueryTypes(ctx context.Context, request *GetAnalyt
 }
 
 // GetQueryTypesSeries returns counts by DNS query type as a time series.
-func (s *analyticsService) GetQueryTypesSeries(ctx context.Context, request *GetAnalyticsTimeSeriesRequest) (*AnalyticsTimeSeriesResponse, error) {
+func (s *AnalyticsService) GetQueryTypesSeries(ctx context.Context, request *GetAnalyticsTimeSeriesRequest) (*AnalyticsTimeSeriesResponse, error) {
 	if request == nil {
 		return nil, errNilRequest
 	}
@@ -775,7 +714,7 @@ func (s *analyticsService) GetQueryTypesSeries(ctx context.Context, request *Get
 }
 
 // GetReasons returns counts by block reason.
-func (s *analyticsService) GetReasons(ctx context.Context, request *GetAnalyticsRequest) (*AnalyticsResponse, error) {
+func (s *AnalyticsService) GetReasons(ctx context.Context, request *GetAnalyticsRequest) (*AnalyticsResponse, error) {
 	if request == nil {
 		return nil, errNilRequest
 	}
@@ -800,7 +739,7 @@ func (s *analyticsService) GetReasons(ctx context.Context, request *GetAnalytics
 }
 
 // GetReasonsSeries returns counts by block reason as a time series.
-func (s *analyticsService) GetReasonsSeries(ctx context.Context, request *GetAnalyticsTimeSeriesRequest) (*AnalyticsTimeSeriesResponse, error) {
+func (s *AnalyticsService) GetReasonsSeries(ctx context.Context, request *GetAnalyticsTimeSeriesRequest) (*AnalyticsTimeSeriesResponse, error) {
 	if request == nil {
 		return nil, errNilRequest
 	}
@@ -826,7 +765,7 @@ func (s *analyticsService) GetReasonsSeries(ctx context.Context, request *GetAna
 }
 
 // GetIPs returns counts by client IP.
-func (s *analyticsService) GetIPs(ctx context.Context, request *GetAnalyticsRequest) (*AnalyticsResponse, error) {
+func (s *AnalyticsService) GetIPs(ctx context.Context, request *GetAnalyticsRequest) (*AnalyticsResponse, error) {
 	if request == nil {
 		return nil, errNilRequest
 	}
@@ -851,7 +790,7 @@ func (s *analyticsService) GetIPs(ctx context.Context, request *GetAnalyticsRequ
 }
 
 // GetIPsSeries returns counts by client IP as a time series.
-func (s *analyticsService) GetIPsSeries(ctx context.Context, request *GetAnalyticsTimeSeriesRequest) (*AnalyticsTimeSeriesResponse, error) {
+func (s *AnalyticsService) GetIPsSeries(ctx context.Context, request *GetAnalyticsTimeSeriesRequest) (*AnalyticsTimeSeriesResponse, error) {
 	if request == nil {
 		return nil, errNilRequest
 	}
@@ -877,7 +816,7 @@ func (s *analyticsService) GetIPsSeries(ctx context.Context, request *GetAnalyti
 }
 
 // GetDNSSEC returns DNSSEC validation analytics.
-func (s *analyticsService) GetDNSSEC(ctx context.Context, request *GetAnalyticsRequest) (*AnalyticsDNSSECResponse, error) {
+func (s *AnalyticsService) GetDNSSEC(ctx context.Context, request *GetAnalyticsRequest) (*AnalyticsDNSSECResponse, error) {
 	if request == nil {
 		return nil, errNilRequest
 	}
@@ -902,7 +841,7 @@ func (s *analyticsService) GetDNSSEC(ctx context.Context, request *GetAnalyticsR
 }
 
 // GetDNSSECSeries returns DNSSEC validation analytics as a time series.
-func (s *analyticsService) GetDNSSECSeries(ctx context.Context, request *GetAnalyticsTimeSeriesRequest) (*AnalyticsDNSSECTimeSeriesResponse, error) {
+func (s *AnalyticsService) GetDNSSECSeries(ctx context.Context, request *GetAnalyticsTimeSeriesRequest) (*AnalyticsDNSSECTimeSeriesResponse, error) {
 	if request == nil {
 		return nil, errNilRequest
 	}
@@ -928,7 +867,7 @@ func (s *analyticsService) GetDNSSECSeries(ctx context.Context, request *GetAnal
 }
 
 // GetEncryption returns query encryption analytics.
-func (s *analyticsService) GetEncryption(ctx context.Context, request *GetAnalyticsRequest) (*AnalyticsEncryptionResponse, error) {
+func (s *AnalyticsService) GetEncryption(ctx context.Context, request *GetAnalyticsRequest) (*AnalyticsEncryptionResponse, error) {
 	if request == nil {
 		return nil, errNilRequest
 	}
@@ -953,7 +892,7 @@ func (s *analyticsService) GetEncryption(ctx context.Context, request *GetAnalyt
 }
 
 // GetEncryptionSeries returns query encryption analytics as a time series.
-func (s *analyticsService) GetEncryptionSeries(ctx context.Context, request *GetAnalyticsTimeSeriesRequest) (*AnalyticsEncryptionTimeSeriesResponse, error) {
+func (s *AnalyticsService) GetEncryptionSeries(ctx context.Context, request *GetAnalyticsTimeSeriesRequest) (*AnalyticsEncryptionTimeSeriesResponse, error) {
 	if request == nil {
 		return nil, errNilRequest
 	}
@@ -979,7 +918,7 @@ func (s *analyticsService) GetEncryptionSeries(ctx context.Context, request *Get
 }
 
 // GetIPVersions returns IP-version analytics.
-func (s *analyticsService) GetIPVersions(ctx context.Context, request *GetAnalyticsRequest) (*AnalyticsIPVersionResponse, error) {
+func (s *AnalyticsService) GetIPVersions(ctx context.Context, request *GetAnalyticsRequest) (*AnalyticsIPVersionResponse, error) {
 	if request == nil {
 		return nil, errNilRequest
 	}
@@ -1004,7 +943,7 @@ func (s *analyticsService) GetIPVersions(ctx context.Context, request *GetAnalyt
 }
 
 // GetIPVersionsSeries returns IP-version analytics as a time series.
-func (s *analyticsService) GetIPVersionsSeries(ctx context.Context, request *GetAnalyticsTimeSeriesRequest) (*AnalyticsIPVersionTimeSeriesResponse, error) {
+func (s *AnalyticsService) GetIPVersionsSeries(ctx context.Context, request *GetAnalyticsTimeSeriesRequest) (*AnalyticsIPVersionTimeSeriesResponse, error) {
 	if request == nil {
 		return nil, errNilRequest
 	}
@@ -1030,7 +969,7 @@ func (s *analyticsService) GetIPVersionsSeries(ctx context.Context, request *Get
 }
 
 // GetProtocols returns DNS protocol analytics.
-func (s *analyticsService) GetProtocols(ctx context.Context, request *GetAnalyticsRequest) (*AnalyticsProtocolResponse, error) {
+func (s *AnalyticsService) GetProtocols(ctx context.Context, request *GetAnalyticsRequest) (*AnalyticsProtocolResponse, error) {
 	if request == nil {
 		return nil, errNilRequest
 	}
@@ -1055,7 +994,7 @@ func (s *analyticsService) GetProtocols(ctx context.Context, request *GetAnalyti
 }
 
 // GetProtocolsSeries returns DNS protocol analytics as a time series.
-func (s *analyticsService) GetProtocolsSeries(ctx context.Context, request *GetAnalyticsTimeSeriesRequest) (*AnalyticsProtocolTimeSeriesResponse, error) {
+func (s *AnalyticsService) GetProtocolsSeries(ctx context.Context, request *GetAnalyticsTimeSeriesRequest) (*AnalyticsProtocolTimeSeriesResponse, error) {
 	if request == nil {
 		return nil, errNilRequest
 	}

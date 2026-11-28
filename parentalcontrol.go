@@ -53,33 +53,18 @@ type GetParentalControlRequest struct {
 	ProfileID string
 }
 
-// ParentalControlService is an interface for communicating with the NextDNS parental control API endpoint.
-type ParentalControlService interface {
-	Get(context.Context, *GetParentalControlRequest) (*ParentalControl, error)
-	Update(context.Context, *UpdateParentalControlRequest) error
-}
-
 // parentalControlResponse represents the NextDNS parental control service.
 type parentalControlResponse struct {
 	ParentalControl *ParentalControl `json:"data"`
 }
 
-// parentalControlService represents the NextDNS parental control service.
-type parentalControlService struct {
+// ParentalControlService communicates with the NextDNS parental control API endpoint.
+type ParentalControlService struct {
 	client *Client
 }
 
-var _ ParentalControlService = &parentalControlService{}
-
-// NewParentalControlService returns a new NextDNS parental control service.
-func NewParentalControlService(client *Client) ParentalControlService {
-	return &parentalControlService{
-		client: client,
-	}
-}
-
 // Get returns the parental control settings of a profile.
-func (s *parentalControlService) Get(ctx context.Context, request *GetParentalControlRequest) (*ParentalControl, error) {
+func (s *ParentalControlService) Get(ctx context.Context, request *GetParentalControlRequest) (*ParentalControl, error) {
 	if request == nil {
 		return nil, errNilRequest
 	}
@@ -99,7 +84,7 @@ func (s *parentalControlService) Get(ctx context.Context, request *GetParentalCo
 }
 
 // Update updates the parental control settings of a profile.
-func (s *parentalControlService) Update(ctx context.Context, request *UpdateParentalControlRequest) error {
+func (s *ParentalControlService) Update(ctx context.Context, request *UpdateParentalControlRequest) error {
 	if request == nil {
 		return errNilRequest
 	}

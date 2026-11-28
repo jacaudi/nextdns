@@ -27,33 +27,18 @@ type UpdateSettingsPerformanceRequest struct {
 	SettingsPerformance *SettingsPerformance
 }
 
-// SettingsPerformanceService is an interface for communicating with the NextDNS settings performance API endpoint.
-type SettingsPerformanceService interface {
-	Get(context.Context, *GetSettingsPerformanceRequest) (*SettingsPerformance, error)
-	Update(context.Context, *UpdateSettingsPerformanceRequest) error
-}
-
 // settingsPerformanceResponse represents the settings performance response.
 type settingsPerformanceResponse struct {
 	SettingsPerformance *SettingsPerformance `json:"data"`
 }
 
-// settingsPerformanceService represents the NextDNS settings performance service.
-type settingsPerformanceService struct {
+// SettingsPerformanceService communicates with the NextDNS settings performance API endpoint.
+type SettingsPerformanceService struct {
 	client *Client
 }
 
-var _ SettingsPerformanceService = &settingsPerformanceService{}
-
-// NewSettingsPerformanceService returns a new NextDNS settings performance service.
-func NewSettingsPerformanceService(client *Client) SettingsPerformanceService {
-	return &settingsPerformanceService{
-		client: client,
-	}
-}
-
 // Get returns the performance settings of a profile.
-func (s *settingsPerformanceService) Get(ctx context.Context, request *GetSettingsPerformanceRequest) (*SettingsPerformance, error) {
+func (s *SettingsPerformanceService) Get(ctx context.Context, request *GetSettingsPerformanceRequest) (*SettingsPerformance, error) {
 	if request == nil {
 		return nil, errNilRequest
 	}
@@ -73,7 +58,7 @@ func (s *settingsPerformanceService) Get(ctx context.Context, request *GetSettin
 }
 
 // Update updates the performance settings of a profile.
-func (s *settingsPerformanceService) Update(ctx context.Context, request *UpdateSettingsPerformanceRequest) error {
+func (s *SettingsPerformanceService) Update(ctx context.Context, request *UpdateSettingsPerformanceRequest) error {
 	if request == nil {
 		return errNilRequest
 	}

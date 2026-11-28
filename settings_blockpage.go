@@ -25,33 +25,18 @@ type UpdateSettingsBlockPageRequest struct {
 	SettingsBlockPage *SettingsBlockPage
 }
 
-// SettingsBlockPageService is an interface for communicating with the NextDNS settings block page API endpoint.
-type SettingsBlockPageService interface {
-	Get(context.Context, *GetSettingsBlockPageRequest) (*SettingsBlockPage, error)
-	Update(context.Context, *UpdateSettingsBlockPageRequest) error
-}
-
 // settingsBlockPageResponse represents the settings block page response.
 type settingsBlockPageResponse struct {
 	SettingsBlockPage *SettingsBlockPage `json:"data"`
 }
 
-// settingsBlockPageService represents the NextDNS settings block page service.
-type settingsBlockPageService struct {
+// SettingsBlockPageService communicates with the NextDNS settings block page API endpoint.
+type SettingsBlockPageService struct {
 	client *Client
 }
 
-var _ SettingsBlockPageService = &settingsBlockPageService{}
-
-// NewSettingsBlockPageService returns a new NextDNS settings block page service.
-func NewSettingsBlockPageService(client *Client) SettingsBlockPageService {
-	return &settingsBlockPageService{
-		client: client,
-	}
-}
-
 // Get returns the settings block page of a profile.
-func (s *settingsBlockPageService) Get(ctx context.Context, request *GetSettingsBlockPageRequest) (*SettingsBlockPage, error) {
+func (s *SettingsBlockPageService) Get(ctx context.Context, request *GetSettingsBlockPageRequest) (*SettingsBlockPage, error) {
 	if request == nil {
 		return nil, errNilRequest
 	}
@@ -71,7 +56,7 @@ func (s *settingsBlockPageService) Get(ctx context.Context, request *GetSettings
 }
 
 // Update updates the settings block page of a profile.
-func (s *settingsBlockPageService) Update(ctx context.Context, request *UpdateSettingsBlockPageRequest) error {
+func (s *SettingsBlockPageService) Update(ctx context.Context, request *UpdateSettingsBlockPageRequest) error {
 	if request == nil {
 		return errNilRequest
 	}

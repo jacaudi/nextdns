@@ -71,33 +71,18 @@ type GetSecurityRequest struct {
 	ProfileID string
 }
 
-// SecurityService is an interface for communicating with the NextDNS security API endpoint.
-type SecurityService interface {
-	Get(context.Context, *GetSecurityRequest) (*Security, error)
-	Update(context.Context, *UpdateSecurityRequest) error
-}
-
 // securityResponse represents the security settings response.
 type securityResponse struct {
 	Security *Security `json:"data"`
 }
 
-// securityService represents the NextDNS security service.
-type securityService struct {
+// SecurityService communicates with the NextDNS security API endpoint.
+type SecurityService struct {
 	client *Client
 }
 
-var _ SecurityService = &securityService{}
-
-// NewSecurityService returns a new NextDNS security service.
-func NewSecurityService(client *Client) SecurityService {
-	return &securityService{
-		client: client,
-	}
-}
-
 // Get returns the security settings of a profile.
-func (s *securityService) Get(ctx context.Context, request *GetSecurityRequest) (*Security, error) {
+func (s *SecurityService) Get(ctx context.Context, request *GetSecurityRequest) (*Security, error) {
 	if request == nil {
 		return nil, errNilRequest
 	}
@@ -117,7 +102,7 @@ func (s *securityService) Get(ctx context.Context, request *GetSecurityRequest) 
 }
 
 // Update updates the security settings of a profile.
-func (s *securityService) Update(ctx context.Context, request *UpdateSecurityRequest) error {
+func (s *SecurityService) Update(ctx context.Context, request *UpdateSecurityRequest) error {
 	if request == nil {
 		return errNilRequest
 	}

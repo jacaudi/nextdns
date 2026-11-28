@@ -34,13 +34,6 @@ type DeleteRewritesRequest struct {
 	ID        string
 }
 
-// RewritesService is an interface for communicating with the NextDNS rewrites API endpoint.
-type RewritesService interface {
-	Create(context.Context, *CreateRewritesRequest) (string, error)
-	List(context.Context, *ListRewritesRequest) ([]*Rewrites, error)
-	Delete(context.Context, *DeleteRewritesRequest) error
-}
-
 // rewritesResponse represents the rewrites response.
 type rewritesResponse struct {
 	Rewrites []*Rewrites `json:"data"`
@@ -51,22 +44,13 @@ type createRewritesResponse struct {
 	Rewrites *Rewrites `json:"data"`
 }
 
-// privacyService represents the NextDNS rewrites service.
-type rewritesService struct {
+// RewritesService communicates with the NextDNS rewrites API endpoint.
+type RewritesService struct {
 	client *Client
 }
 
-var _ RewritesService = &rewritesService{}
-
-// NewRewritesService returns a new NextDNS rewrites service.
-func NewRewritesService(client *Client) RewritesService {
-	return &rewritesService{
-		client: client,
-	}
-}
-
 // Create creates a rewrite and returns its ID.
-func (s *rewritesService) Create(ctx context.Context, request *CreateRewritesRequest) (string, error) {
+func (s *RewritesService) Create(ctx context.Context, request *CreateRewritesRequest) (string, error) {
 	if request == nil {
 		return "", errNilRequest
 	}
@@ -87,7 +71,7 @@ func (s *rewritesService) Create(ctx context.Context, request *CreateRewritesReq
 }
 
 // List returns the rewrites of a profile.
-func (s *rewritesService) List(ctx context.Context, request *ListRewritesRequest) ([]*Rewrites, error) {
+func (s *RewritesService) List(ctx context.Context, request *ListRewritesRequest) ([]*Rewrites, error) {
 	if request == nil {
 		return nil, errNilRequest
 	}
@@ -107,7 +91,7 @@ func (s *rewritesService) List(ctx context.Context, request *ListRewritesRequest
 }
 
 // Delete deletes a profile.
-func (s *rewritesService) Delete(ctx context.Context, request *DeleteRewritesRequest) error {
+func (s *RewritesService) Delete(ctx context.Context, request *DeleteRewritesRequest) error {
 	if request == nil {
 		return errNilRequest
 	}

@@ -20,6 +20,13 @@ import (
 	"github.com/matryer/is"
 )
 
+// Client's service fields are concrete pointers, not interfaces.
+var (
+	_ *ProfilesService  = (&Client{}).Profiles
+	_ *AnalyticsService = (&Client{}).Analytics
+	_ *LogsService      = (&Client{}).Logs
+)
+
 func TestNewRequestWithQuery(t *testing.T) {
 	c := is.New(t)
 

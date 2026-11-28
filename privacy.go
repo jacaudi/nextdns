@@ -31,33 +31,18 @@ type GetPrivacyRequest struct {
 	ProfileID string
 }
 
-// PrivacyService is an interface for communicating with the NextDNS privacy settings API endpoint.
-type PrivacyService interface {
-	Get(context.Context, *GetPrivacyRequest) (*Privacy, error)
-	Update(context.Context, *UpdatePrivacyRequest) error
-}
-
 // privacyResponse represents the NextDNS privacy settings service.
 type privacyResponse struct {
 	Privacy *Privacy `json:"data"`
 }
 
-// privacyService represents the NextDNS privacy settings service.
-type privacyService struct {
+// PrivacyService communicates with the NextDNS privacy settings API endpoint.
+type PrivacyService struct {
 	client *Client
 }
 
-var _ PrivacyService = &privacyService{}
-
-// NewPrivacyService returns a new NextDNS privacy service.
-func NewPrivacyService(client *Client) PrivacyService {
-	return &privacyService{
-		client: client,
-	}
-}
-
 // Get returns the privacy settings of a profile.
-func (s *privacyService) Get(ctx context.Context, request *GetPrivacyRequest) (*Privacy, error) {
+func (s *PrivacyService) Get(ctx context.Context, request *GetPrivacyRequest) (*Privacy, error) {
 	if request == nil {
 		return nil, errNilRequest
 	}
@@ -77,7 +62,7 @@ func (s *privacyService) Get(ctx context.Context, request *GetPrivacyRequest) (*
 }
 
 // Update updates the privacy settings of a profile.
-func (s *privacyService) Update(ctx context.Context, request *UpdatePrivacyRequest) error {
+func (s *PrivacyService) Update(ctx context.Context, request *UpdatePrivacyRequest) error {
 	if request == nil {
 		return errNilRequest
 	}

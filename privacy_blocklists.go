@@ -57,36 +57,18 @@ type DeletePrivacyBlocklistsRequest struct {
 	BlocklistID string
 }
 
-// PrivacyBlocklistsService is an interface for communicating with the NextDNS privacy blocklist API endpoint.
-type PrivacyBlocklistsService interface {
-	Create(context.Context, *CreatePrivacyBlocklistsRequest) error
-	List(context.Context, *ListPrivacyBlocklistsRequest) ([]*PrivacyBlocklists, error)
-	Add(context.Context, *AddPrivacyBlocklistsRequest) error
-	Update(context.Context, *UpdatePrivacyBlocklistsRequest) error
-	Delete(context.Context, *DeletePrivacyBlocklistsRequest) error
-}
-
 // privacyBlocklistsResponse represents the NextDNS privacy blocklist service.
 type privacyBlocklistsResponse struct {
 	PrivacyBlocklists []*PrivacyBlocklists `json:"data"`
 }
 
-// privacyBlocklistsService represents the NextDNS privacy blocklist service.
-type privacyBlocklistsService struct {
+// PrivacyBlocklistsService communicates with the NextDNS privacy blocklist API endpoint.
+type PrivacyBlocklistsService struct {
 	client *Client
 }
 
-var _ PrivacyBlocklistsService = &privacyBlocklistsService{}
-
-// NewPrivacyBlocklistsService returns a new NextDNS privacy blocklist service.
-func NewPrivacyBlocklistsService(client *Client) PrivacyBlocklistsService {
-	return &privacyBlocklistsService{
-		client: client,
-	}
-}
-
 // Create creates a privacy blocklist list for a profile.
-func (s *privacyBlocklistsService) Create(ctx context.Context, request *CreatePrivacyBlocklistsRequest) error {
+func (s *PrivacyBlocklistsService) Create(ctx context.Context, request *CreatePrivacyBlocklistsRequest) error {
 	if request == nil {
 		return errNilRequest
 	}
@@ -106,7 +88,7 @@ func (s *privacyBlocklistsService) Create(ctx context.Context, request *CreatePr
 }
 
 // List returns the privacy blocklist for a profile.
-func (s *privacyBlocklistsService) List(ctx context.Context, request *ListPrivacyBlocklistsRequest) ([]*PrivacyBlocklists, error) {
+func (s *PrivacyBlocklistsService) List(ctx context.Context, request *ListPrivacyBlocklistsRequest) ([]*PrivacyBlocklists, error) {
 	if request == nil {
 		return nil, errNilRequest
 	}
@@ -126,7 +108,7 @@ func (s *privacyBlocklistsService) List(ctx context.Context, request *ListPrivac
 }
 
 // Add adds a single blocklist to the privacy settings.
-func (s *privacyBlocklistsService) Add(ctx context.Context, request *AddPrivacyBlocklistsRequest) error {
+func (s *PrivacyBlocklistsService) Add(ctx context.Context, request *AddPrivacyBlocklistsRequest) error {
 	if request == nil {
 		return errNilRequest
 	}
@@ -145,7 +127,7 @@ func (s *privacyBlocklistsService) Add(ctx context.Context, request *AddPrivacyB
 }
 
 // Update modifies a single blocklist entry.
-func (s *privacyBlocklistsService) Update(ctx context.Context, request *UpdatePrivacyBlocklistsRequest) error {
+func (s *PrivacyBlocklistsService) Update(ctx context.Context, request *UpdatePrivacyBlocklistsRequest) error {
 	if request == nil {
 		return errNilRequest
 	}
@@ -169,7 +151,7 @@ func (s *privacyBlocklistsService) Update(ctx context.Context, request *UpdatePr
 }
 
 // Delete removes a single blocklist from the privacy settings.
-func (s *privacyBlocklistsService) Delete(ctx context.Context, request *DeletePrivacyBlocklistsRequest) error {
+func (s *PrivacyBlocklistsService) Delete(ctx context.Context, request *DeletePrivacyBlocklistsRequest) error {
 	if request == nil {
 		return errNilRequest
 	}
