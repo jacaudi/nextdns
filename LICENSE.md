@@ -1,6 +1,7 @@
 MIT License
 
 Copyright 2022 Alexandre Malucelli
+Copyright 2026 jacaudi
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
