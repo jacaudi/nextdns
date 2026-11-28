@@ -269,6 +269,12 @@ func New(apiKey Secret, opts ...ClientOption) (*Client, error) {
 
 // do executes an HTTP request and decodes the response into v.
 func (c *Client) do(ctx context.Context, req *http.Request, v any) error {
+	return c.send(ctx, req, v, true)
+}
+
+// send is do with control over whether the debug log records the response
+// body; pass false for a body that carries a secret.
+func (c *Client) send(ctx context.Context, req *http.Request, v any, logBody bool) error {
 	req = req.WithContext(ctx)
 
 	res, err := c.client.Do(req)
@@ -277,7 +283,7 @@ func (c *Client) do(ctx context.Context, req *http.Request, v any) error {
 	}
 	defer func() { _ = res.Body.Close() }()
 
-	if err := c.handleResponse(res, v); err != nil {
+	if err := c.handleResponse(res, v, logBody); err != nil {
 		return requestError(req, err)
 	}
 	return nil
@@ -295,16 +301,20 @@ func requestError(req *http.Request, err error) error {
 // handleResponse handles the response from the NextDNS API and decodes the response into v if provided.
 // The goal is to handle the common errors that can occur when making a request to the NextDNS API,
 // and also provide custom error responses for the client.
-func (c *Client) handleResponse(res *http.Response, v any) error {
+func (c *Client) handleResponse(res *http.Response, v any, logBody bool) error {
 	out, err := io.ReadAll(res.Body)
 	if err != nil {
 		return err
 	}
 
 	if c.debugLogger != nil {
+		body := redacted
+		if logBody {
+			body = string(out)
+		}
 		c.debugLogger.Debug("nextdns response",
 			"status", res.StatusCode,
-			"body", string(out))
+			"body", body)
 	}
 
 	// If there is no response body, then we don't need to do anything.

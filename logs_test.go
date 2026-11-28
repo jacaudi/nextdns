@@ -1,10 +1,12 @@
 package nextdns
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
 	"io"
+	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -405,6 +407,49 @@ func TestLogsStreamYieldsEOFOnCleanEnd(t *testing.T) {
 	c.True(errors.Is(lastErr, io.EOF))
 }
 
+func TestLogsStreamRequestErrors(t *testing.T) {
+	const prefix = "GET /profiles/abc/logs/stream: "
+
+	t.Run("status_429", func(t *testing.T) {
+		c := is.New(t)
+
+		ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+			w.WriteHeader(http.StatusTooManyRequests)
+			_, _ = w.Write([]byte(`{"errors":[{"code":"rate_limited"}]}`))
+		}))
+		defer ts.Close()
+		client, err := New("k", WithBaseURL(ts.URL))
+		c.NoErr(err)
+
+		var streamErr error
+		for _, err := range client.Logs.Stream(t.Context(), &StreamLogsRequest{ProfileID: "abc"}) {
+			streamErr = err
+			break
+		}
+		_, ok := errors.AsType[*Error](streamErr)
+		c.True(ok)
+		c.True(strings.Contains(streamErr.Error(), prefix)) //nolint:tricorder // errstrcmp: the method and path in the text are the contract
+	})
+
+	t.Run("closed_server", func(t *testing.T) {
+		c := is.New(t)
+
+		ts := httptest.NewServer(http.NotFoundHandler())
+		client, err := New("k", WithBaseURL(ts.URL))
+		c.NoErr(err)
+		ts.Close()
+
+		var streamErr error
+		for _, err := range client.Logs.Stream(t.Context(), &StreamLogsRequest{ProfileID: "abc"}) {
+			streamErr = err
+			break
+		}
+		c.True(streamErr != nil)
+		c.True(strings.Contains(streamErr.Error(), prefix))     //nolint:tricorder // errstrcmp: the method and path in the text are the contract
+		c.True(!strings.Contains(streamErr.Error(), "http://")) //nolint:tricorder // errstrcmp: the URL's absence from the text is the contract
+	})
+}
+
 // The live /logs/stream sends no response headers until the first event, so a
 // quiet profile can stay silent for longer than the transport's
 // ResponseHeaderTimeout (10 s in the SDK default). Stream must not apply it,
@@ -548,4 +593,86 @@ func TestStreamTransport(t *testing.T) {
 		c := is.New(t)
 		c.Equal(streamTransport(custom), http.RoundTripper(custom))
 	})
+}
+
+// downloadServer serves /profiles/abc123/logs/download as a 302 to
+// /logs/abc123/SECRETTOKEN, which target handles.
+func downloadServer(t *testing.T, target http.HandlerFunc) *httptest.Server {
+	t.Helper()
+	mux := http.NewServeMux()
+	mux.HandleFunc("GET /profiles/abc123/logs/download", func(w http.ResponseWriter, r *http.Request) {
+		http.Redirect(w, r, "/logs/abc123/SECRETTOKEN", http.StatusFound)
+	})
+	mux.HandleFunc("GET /logs/abc123/SECRETTOKEN", target)
+	ts := httptest.NewServer(mux)
+	t.Cleanup(ts.Close)
+	return ts
+}
+
+func debugLogger() (*slog.Logger, *bytes.Buffer) {
+	var buf bytes.Buffer
+	return slog.New(slog.NewJSONHandler(&buf, &slog.HandlerOptions{Level: slog.LevelDebug})), &buf
+}
+
+func TestDownloadRedirectFailureHidesToken(t *testing.T) {
+	c := is.New(t)
+
+	ts := downloadServer(t, func(w http.ResponseWriter, _ *http.Request) {
+		hj, ok := w.(http.Hijacker)
+		if !ok {
+			t.Error("ResponseWriter is not an http.Hijacker")
+			return
+		}
+		conn, _, err := hj.Hijack()
+		if err != nil {
+			t.Errorf("hijack: %v", err)
+			return
+		}
+		_ = conn.Close() // drop the connection without a response
+	})
+	client, err := New("k", WithBaseURL(ts.URL))
+	c.NoErr(err)
+
+	_, err = client.Logs.Download(t.Context(), &DownloadLogsRequest{ProfileID: "abc123"})
+	c.True(err != nil)
+	c.True(strings.Contains(err.Error(), "GET /profiles/abc123/logs/download")) //nolint:tricorder // errstrcmp: the method and path in the text are the contract
+	c.True(!strings.Contains(err.Error(), "SECRETTOKEN"))                       //nolint:tricorder // errstrcmp: the token's absence from the text is the contract
+}
+
+func TestDownloadURLDebugLogRedactsBody(t *testing.T) {
+	c := is.New(t)
+
+	const tokenURL = "https://api.nextdns.io/logs/abc123/SECRETTOKEN"
+	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		_, _ = w.Write([]byte(`{"data":{"url":"` + tokenURL + `"}}`))
+	}))
+	defer ts.Close()
+	logger, buf := debugLogger()
+	client, err := New("k", WithBaseURL(ts.URL), WithLogger(logger))
+	c.NoErr(err)
+
+	res, err := client.Logs.DownloadURL(t.Context(), &DownloadLogsRequest{ProfileID: "abc123"})
+	c.NoErr(err)
+	c.Equal(res.URL, tokenURL)
+	c.True(!strings.Contains(buf.String(), "SECRETTOKEN"))
+}
+
+func TestDownloadDebugLogOmitsLocation(t *testing.T) {
+	c := is.New(t)
+
+	ts := downloadServer(t, func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "text/csv")
+		_, _ = w.Write([]byte("a,b\n"))
+	})
+	logger, buf := debugLogger()
+	client, err := New("k", WithBaseURL(ts.URL), WithLogger(logger))
+	c.NoErr(err)
+
+	body, err := client.Logs.Download(t.Context(), &DownloadLogsRequest{ProfileID: "abc123"})
+	c.NoErr(err)
+	defer func() { _ = body.Close() }()
+	got, err := io.ReadAll(body)
+	c.NoErr(err)
+	c.Equal(string(got), "a,b\n")
+	c.True(!strings.Contains(buf.String(), "SECRETTOKEN"))
 }

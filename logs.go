@@ -287,14 +287,16 @@ func (s *logsService) Download(ctx context.Context, request *DownloadLogsRequest
 	downloadClient := *s.client.client
 	downloadClient.Timeout = 0
 
+	// requestError drops the *url.Error, whose URL may be the redirect
+	// target carrying the download token.
 	res, err := downloadClient.Do(req)
 	if err != nil {
-		return nil, fmt.Errorf("error making request to download logs: %w", err)
+		return nil, requestError(req, err)
 	}
 
 	if res.StatusCode >= 400 {
 		defer func() { _ = res.Body.Close() }()
-		return nil, s.client.parseErrorResponse(res)
+		return nil, requestError(req, s.client.parseErrorResponse(res))
 	}
 
 	return res.Body, nil
@@ -317,7 +319,7 @@ func (s *logsService) DownloadURL(ctx context.Context, request *DownloadLogsRequ
 	var response struct {
 		Data DownloadLogsURLResponse `json:"data"`
 	}
-	err = s.client.do(ctx, req, &response)
+	err = s.client.send(ctx, req, &response, false) // the body's URL carries the download token
 	if err != nil {
 		return nil, fmt.Errorf("error making request to get logs download URL: %w", err)
 	}
@@ -387,13 +389,13 @@ func (s *logsService) Stream(ctx context.Context, request *StreamLogsRequest) it
 
 		res, err := streamClient.Do(req)
 		if err != nil {
-			yield(nil, fmt.Errorf("error opening logs stream: %w", err))
+			yield(nil, requestError(req, err))
 			return
 		}
 		defer func() { _ = res.Body.Close() }()
 
 		if res.StatusCode != http.StatusOK {
-			yield(nil, s.client.parseErrorResponse(res))
+			yield(nil, requestError(req, s.client.parseErrorResponse(res)))
 			return
 		}
 
