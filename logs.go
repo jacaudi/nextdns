@@ -54,8 +54,8 @@ type LogEntry struct {
 
 // LogsQueryOptions contains parameters for querying logs.
 type LogsQueryOptions struct {
-	From   string    // Date filter (ISO 8601, Unix timestamp, or relative like "-7d")
-	To     string    // Date filter
+	From   TimeRef   // Start of the range; empty means the API default
+	To     TimeRef   // End of the range; empty means now
 	Sort   SortOrder // "asc" or "desc" (default: "desc")
 	Limit  int       // Results per page (10-1000, default 100)
 	Cursor string    // Pagination cursor
@@ -136,10 +136,10 @@ func buildLogsQuery(opts *LogsQueryOptions) url.Values {
 		return query
 	}
 	if opts.From != "" {
-		query.Set("from", opts.From)
+		query.Set("from", string(opts.From))
 	}
 	if opts.To != "" {
-		query.Set("to", opts.To)
+		query.Set("to", string(opts.To))
 	}
 	if opts.Sort != "" {
 		query.Set("sort", string(opts.Sort))

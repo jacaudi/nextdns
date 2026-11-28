@@ -53,6 +53,40 @@ const (
 // String implements fmt.Stringer.
 func (d DestinationType) String() string { return string(d) }
 
+// TimeSeriesInterval is the width of one time-series window: "1h", "1d", or
+// a number of seconds such as "3600". Empty lets the API choose.
+type TimeSeriesInterval string
+
+// String implements fmt.Stringer.
+func (i TimeSeriesInterval) String() string { return string(i) }
+
+// TimeSeriesAlignment selects how time-series windows line up.
+type TimeSeriesAlignment string
+
+// TimeSeriesAlignment values accepted by the analytics series endpoints.
+const (
+	AlignmentStart TimeSeriesAlignment = "start"
+	AlignmentEnd   TimeSeriesAlignment = "end"
+	AlignmentClock TimeSeriesAlignment = "clock"
+)
+
+// String implements fmt.Stringer.
+func (a TimeSeriesAlignment) String() string { return string(a) }
+
+// TimeSeriesPartials selects which incomplete windows a time series keeps.
+type TimeSeriesPartials string
+
+// TimeSeriesPartials values accepted by the analytics series endpoints.
+const (
+	PartialsNone  TimeSeriesPartials = "none"
+	PartialsStart TimeSeriesPartials = "start"
+	PartialsEnd   TimeSeriesPartials = "end"
+	PartialsAll   TimeSeriesPartials = "all"
+)
+
+// String implements fmt.Stringer.
+func (p TimeSeriesPartials) String() string { return string(p) }
+
 // DNSProtocol identifies the wire protocol used for a DNS query.
 type DNSProtocol string
 
