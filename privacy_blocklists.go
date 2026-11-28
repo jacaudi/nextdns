@@ -15,15 +15,23 @@ func privacyBlocklistsIDAPIPath(id string) string {
 	return fmt.Sprintf("%s/%s", privacyBlocklistsAPIPath, escapeSegment(id))
 }
 
-// PrivacyBlocklist represents a privacy blocklist of a profile.
+// PrivacyBlocklist represents a privacy blocklist of a profile. Only ID is
+// sent; the other fields are read-only.
 type PrivacyBlocklist struct {
-	ID        string     `json:"id"`
-	Name      string     `json:"name,omitempty"`
-	Website   string     `json:"website,omitempty"`
-	Entries   int        `json:"entries,omitempty"`
-	UpdatedOn *time.Time `json:"updatedOn,omitempty"`
-	// Description is read-only; the API returns it on Get.
-	Description string `json:"description,omitempty"`
+	ID          string     `json:"id"`
+	Name        *string    `json:"name,omitempty"`
+	Website     *string    `json:"website,omitempty"`
+	Entries     int        `json:"entries,omitzero"`
+	UpdatedOn   *time.Time `json:"updatedOn,omitempty"`
+	Description string     `json:"description,omitempty"`
+}
+
+// forWrite returns a copy of b with only its ID.
+func (b *PrivacyBlocklist) forWrite() *PrivacyBlocklist {
+	if b == nil {
+		return nil
+	}
+	return &PrivacyBlocklist{ID: b.ID}
 }
 
 // CreatePrivacyBlocklistsRequest encapsulates the request for creating a privacy blocklist.
@@ -73,7 +81,7 @@ func (s *PrivacyBlocklistsService) Create(ctx context.Context, request *CreatePr
 		return fmt.Errorf("create privacy blocklists: %w", errNilRequest)
 	}
 	path := fmt.Sprintf("%s/%s", profileAPIPath(request.ProfileID), privacyBlocklistsAPIPath)
-	req, err := s.client.newRequest(http.MethodPut, path, nil, request.PrivacyBlocklists)
+	req, err := s.client.newRequest(http.MethodPut, path, nil, writeForms(request.PrivacyBlocklists, (*PrivacyBlocklist).forWrite))
 	if err != nil {
 		return fmt.Errorf("create privacy blocklists: %w", err)
 	}

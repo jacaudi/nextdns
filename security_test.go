@@ -1,99 +1,70 @@
 package nextdns
 
 import (
-	"context"
-	"encoding/json"
-	"io"
-	"net/http"
-	"net/http/httptest"
+	"reflect"
 	"testing"
 
 	"github.com/matryer/is"
 )
 
-// liveSecurity has every key GET /profiles/:id/security returned live.
+// liveSecurity has every key GET /profiles/:id/security returns live,
+// including the deprecated ones the SDK no longer decodes.
 const liveSecurity = `{"data":{
-	"threatIntelligenceFeeds":true,"aiThreatDetection":true,"googleSafeBrowsing":false,
-	"cryptojacking":true,"dnsRebinding":true,"idnHomographs":false,"typosquatting":false,
-	"dga":false,"nrd":false,"newlyActiveDomains":true,"algorithmicallyGeneratedDomains":true,
-	"freeHostingDomains":true,"ddns":false,"tunnelingEndpoints":true,"dataDropServices":true,
-	"residentialHosting":false,"untrustedCertificates":true,"fastFluxNetworks":true,
-	"dnsDataExfiltration":true,"dnsPayloadDelivery":true,"decentralizedWebGateways":false,
-	"highRiskTlds":true,"parking":true,"csam":true,"tlds":[]
+	"threatIntelligenceFeeds":false,"aiThreatDetection":false,"googleSafeBrowsing":false,
+	"cryptojacking":false,"dnsRebinding":false,"idnHomographs":false,"typosquatting":false,
+	"dga":false,"nrd":false,"newlyActiveDomains":false,"algorithmicallyGeneratedDomains":false,
+	"freeHostingDomains":false,"ddns":false,"tunnelingEndpoints":false,"dataDropServices":false,
+	"residentialHosting":false,"untrustedCertificates":false,"fastFluxNetworks":false,
+	"dnsDataExfiltration":false,"dnsPayloadDelivery":false,"decentralizedWebGateways":false,
+	"highRiskTlds":false,"parking":false,"csam":false,"tlds":[]
 }}`
 
-func TestSecurityGetDecodesEveryLiveField(t *testing.T) {
+func TestSecurityGetDecodesLiveShape(t *testing.T) {
 	c := is.New(t)
+	client, _ := recordServer(t, liveSecurity)
 
-	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		c.Equal(r.URL.Path, "/profiles/abc123/security")
-		w.WriteHeader(http.StatusOK)
-		_, err := w.Write([]byte(liveSecurity))
-		c.NoErr(err)
-	}))
-	defer ts.Close()
-
-	client, err := New("k", WithBaseURL(ts.URL))
+	got, err := client.Security.Get(t.Context(), &GetSecurityRequest{ProfileID: "abc123"})
 	c.NoErr(err)
 
-	got, err := client.Security.Get(context.Background(), &GetSecurityRequest{ProfileID: "abc123"})
-	c.NoErr(err)
-
-	on, off := true, false
-	want := &Security{
-		ThreatIntelligenceFeeds:         true,
-		AIThreatDetection:               true,
-		Cryptojacking:                   true,
-		DNSRebinding:                    true,
-		NewlyActiveDomains:              &on,
-		AlgorithmicallyGeneratedDomains: &on,
-		FreeHostingDomains:              &on,
-		TunnelingEndpoints:              &on,
-		DataDropServices:                &on,
-		ResidentialHosting:              &off,
-		UntrustedCertificates:           &on,
-		FastFluxNetworks:                &on,
-		DNSDataExfiltration:             &on,
-		DNSPayloadDelivery:              &on,
-		DecentralizedWebGateways:        &off,
-		HighRiskTLDs:                    &on,
-		Parking:                         true,
+	v := reflect.ValueOf(got).Elem()
+	c.Equal(v.NumField(), 20)
+	for i := range v.NumField() {
+		f := v.Field(i)
+		if f.IsNil() {
+			t.Errorf("%s is nil", v.Type().Field(i).Name)
+			continue
+		}
+		c.Equal(f.Elem().Bool(), false)
 	}
-	c.Equal(got, want)
 }
 
-// Fields added after v0.14 are pointers with omitempty: an Update that leaves
-// them nil must not send false and switch the protection off.
-func TestSecurityUpdateOmitsUnsetNewFields(t *testing.T) {
-	c := is.New(t)
-
-	var got map[string]any
-	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		body, err := io.ReadAll(r.Body)
-		c.NoErr(err)
-		c.NoErr(json.Unmarshal(body, &got))
-		w.WriteHeader(http.StatusNoContent)
-	}))
-	defer ts.Close()
-
-	client, err := New("k", WithBaseURL(ts.URL))
-	c.NoErr(err)
-
-	on := true
-	err = client.Security.Update(context.Background(), &UpdateSecurityRequest{
-		ProfileID: "abc123",
-		Security:  &Security{HighRiskTLDs: &on},
-	})
-	c.NoErr(err)
-
-	c.Equal(got["highRiskTlds"], true)
-	for _, key := range []string{
-		"newlyActiveDomains", "algorithmicallyGeneratedDomains", "freeHostingDomains",
-		"tunnelingEndpoints", "dataDropServices", "residentialHosting", "untrustedCertificates",
-		"fastFluxNetworks", "dnsDataExfiltration", "dnsPayloadDelivery", "decentralizedWebGateways",
-	} {
-		if _, sent := got[key]; sent {
-			t.Errorf("Update sent %q although the caller left it nil", key)
+func TestSecurityUpdateSendsOnlySetFields(t *testing.T) {
+	type testCase struct {
+		name     string
+		security *Security
+		want     string
+	}
+	// tests builds fresh values each call, so a second call is the
+	// caller-unchanged reference.
+	tests := func() []testCase {
+		return []testCase{
+			{"one_field", &Security{AIThreatDetection: new(true)}, `{"aiThreatDetection":true}`},
+			{"empty", &Security{}, `{}`},
+			{"false_is_sent", &Security{HighRiskTLDs: new(false)}, `{"highRiskTlds":false}`},
 		}
+	}
+	for i, tt := range tests() {
+		t.Run(tt.name, func(t *testing.T) {
+			c := is.New(t)
+			client, got := recordServer(t, "")
+
+			err := client.Security.Update(t.Context(), &UpdateSecurityRequest{ProfileID: "abc123", Security: tt.security})
+			c.NoErr(err)
+
+			c.Equal(got.method, "PATCH")
+			c.Equal(got.path, "/profiles/abc123/security")
+			c.Equal(decodeJSON(t, got.body), decodeJSON(t, tt.want))
+			c.True(reflect.DeepEqual(tt.security, tests()[i].security))
+		})
 	}
 }

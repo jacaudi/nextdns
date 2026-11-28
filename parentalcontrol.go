@@ -11,8 +11,8 @@ const parentalControlAPIPath = "parentalControl"
 
 // ParentalControlRecreationInterval represents the start and end time of a parental control recreation interval.
 type ParentalControlRecreationInterval struct {
-	Start string `json:"start"`
-	End   string `json:"end"`
+	Start *string `json:"start,omitempty"`
+	End   *string `json:"end,omitempty"`
 }
 
 // ParentalControlRecreationTimes represents the days and times of the week when the parental control is active.
@@ -28,18 +28,33 @@ type ParentalControlRecreationTimes struct {
 
 // ParentalControlRecreation represents the parental control recreation of a profile.
 type ParentalControlRecreation struct {
-	Times    *ParentalControlRecreationTimes `json:"times"`
-	Timezone string                          `json:"timezone"`
+	Times    *ParentalControlRecreationTimes `json:"times,omitempty"`
+	Timezone *string                         `json:"timezone,omitempty"`
 }
 
-// ParentalControl represents the parental control settings of a profile.
+// ParentalControl represents the parental control settings of a profile. A
+// nil field is not sent, so Update keeps the server's value.
 type ParentalControl struct {
-	Services              []*ParentalControlServiceEntry  `json:"services,omitempty"`
+	// Services replaces the whole list when sent; use ParentalControlServices
+	// to change one entry.
+	Services []*ParentalControlServiceEntry `json:"services,omitempty"`
+	// Categories replaces the whole list when sent; use
+	// ParentalControlCategories to change one entry.
 	Categories            []*ParentalControlCategoryEntry `json:"categories,omitempty"`
 	Recreation            *ParentalControlRecreation      `json:"recreation,omitempty"`
-	SafeSearch            bool                            `json:"safeSearch"`
-	YoutubeRestrictedMode bool                            `json:"youtubeRestrictedMode"`
-	BlockBypass           bool                            `json:"blockBypass"`
+	SafeSearch            *bool                           `json:"safeSearch,omitempty"`
+	YoutubeRestrictedMode *bool                           `json:"youtubeRestrictedMode,omitempty"`
+	BlockBypass           *bool                           `json:"blockBypass,omitempty"`
+}
+
+// forWrite returns a copy of p without the read-only service fields.
+func (p *ParentalControl) forWrite() *ParentalControl {
+	if p == nil {
+		return nil
+	}
+	w := *p
+	w.Services = writeForms(p.Services, (*ParentalControlServiceEntry).forWrite)
+	return &w
 }
 
 // UpdateParentalControlRequest encapsulates the request for updating a parental control settings.
@@ -89,7 +104,7 @@ func (s *ParentalControlService) Update(ctx context.Context, request *UpdatePare
 		return fmt.Errorf("update parental control: %w", errNilRequest)
 	}
 	path := fmt.Sprintf("%s/%s", profileAPIPath(request.ProfileID), parentalControlAPIPath)
-	req, err := s.client.newRequest(http.MethodPatch, path, nil, request.ParentalControl)
+	req, err := s.client.newRequest(http.MethodPatch, path, nil, request.ParentalControl.forWrite())
 	if err != nil {
 		return fmt.Errorf("update parental control: %w", err)
 	}

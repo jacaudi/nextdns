@@ -9,15 +9,28 @@ import (
 // privacyAPIPath is the HTTP path for the privacy settings API.
 const privacyAPIPath = "privacy"
 
-// Privacy represents the privacy settings of a profile.
+// Privacy represents the privacy settings of a profile. A nil field is not
+// sent, so Update keeps the server's value.
 type Privacy struct {
-	Blocklists        []*PrivacyBlocklist `json:"blocklists,omitempty"`
-	Natives           []*PrivacyNative    `json:"natives,omitempty"`
-	DisguisedTrackers bool                `json:"disguisedTrackers"`
-	AllowAffiliate    bool                `json:"allowAffiliate"`
-	// RotatingAdDomains is returned by the API but not yet in its docs. nil
-	// leaves the setting unchanged on Update.
-	RotatingAdDomains *bool `json:"rotatingAdDomains,omitempty"`
+	// Blocklists replaces the whole list when sent; use PrivacyBlocklists to
+	// change one entry.
+	Blocklists []*PrivacyBlocklist `json:"blocklists,omitempty"`
+	// Natives replaces the whole list when sent; use PrivacyNatives to change
+	// one entry.
+	Natives           []*PrivacyNative `json:"natives,omitempty"`
+	DisguisedTrackers *bool            `json:"disguisedTrackers,omitempty"`
+	AllowAffiliate    *bool            `json:"allowAffiliate,omitempty"`
+	RotatingAdDomains *bool            `json:"rotatingAdDomains,omitempty"`
+}
+
+// forWrite returns a copy of p without the read-only blocklist fields.
+func (p *Privacy) forWrite() *Privacy {
+	if p == nil {
+		return nil
+	}
+	w := *p
+	w.Blocklists = writeForms(p.Blocklists, (*PrivacyBlocklist).forWrite)
+	return &w
 }
 
 // UpdatePrivacyRequest encapsulates the request for updating the privacy settings of a profile.
@@ -67,7 +80,7 @@ func (s *PrivacyService) Update(ctx context.Context, request *UpdatePrivacyReque
 		return fmt.Errorf("update privacy: %w", errNilRequest)
 	}
 	path := fmt.Sprintf("%s/%s", profileAPIPath(request.ProfileID), privacyAPIPath)
-	req, err := s.client.newRequest(http.MethodPatch, path, nil, request.Privacy)
+	req, err := s.client.newRequest(http.MethodPatch, path, nil, request.Privacy.forWrite())
 	if err != nil {
 		return fmt.Errorf("update privacy: %w", err)
 	}
