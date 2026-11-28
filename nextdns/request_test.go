@@ -176,3 +176,22 @@ func TestInvalidPathIDsAreRejected(t *testing.T) {
 		})
 	}
 }
+
+func TestEveryMethodRejectsNilRequest(t *testing.T) {
+	client, _, hits := pathServer(t)
+	for _, sm := range serviceMethods(client) {
+		t.Run(sm.name, func(t *testing.T) {
+			m := sm.fn
+			if sm.name == "Profiles.List" {
+				t.Skip("a nil request is valid: List has only optional fields")
+			}
+			c := is.New(t)
+			before := hits.Load()
+
+			err := callErr(t, m, reflect.Zero(m.Type().In(1)))
+
+			c.True(errors.Is(err, ErrInvalidRequest))
+			c.Equal(hits.Load(), before) // nothing was sent
+		})
+	}
+}

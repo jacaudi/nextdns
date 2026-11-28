@@ -80,6 +80,9 @@ func NewParentalControlService(client *Client) ParentalControlService {
 
 // Get returns the parental control settings of a profile.
 func (s *parentalControlService) Get(ctx context.Context, request *GetParentalControlRequest) (*ParentalControl, error) {
+	if request == nil {
+		return nil, errNilRequest
+	}
 	path := fmt.Sprintf("%s/%s", profileAPIPath(request.ProfileID), parentalControlAPIPath)
 	req, err := s.client.newRequest(http.MethodGet, path, nil, nil)
 	if err != nil {
@@ -97,6 +100,9 @@ func (s *parentalControlService) Get(ctx context.Context, request *GetParentalCo
 
 // Update updates the parental control settings of a profile.
 func (s *parentalControlService) Update(ctx context.Context, request *UpdateParentalControlRequest) error {
+	if request == nil {
+		return errNilRequest
+	}
 	path := fmt.Sprintf("%s/%s", profileAPIPath(request.ProfileID), parentalControlAPIPath)
 	req, err := s.client.newRequest(http.MethodPatch, path, nil, request.ParentalControl)
 	if err != nil {

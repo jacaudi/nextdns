@@ -69,6 +69,9 @@ func NewParentalControlCategoriesService(client *Client) ParentalControlCategori
 
 // Create creates a parental control categories list.
 func (s *parentalControlCategoriesService) Create(ctx context.Context, request *CreateParentalControlCategoriesRequest) error {
+	if request == nil {
+		return errNilRequest
+	}
 	path := fmt.Sprintf("%s/%s", profileAPIPath(request.ProfileID), parentalControlCategoriesAPIPath)
 	req, err := s.client.newRequest(http.MethodPut, path, nil, request.ParentalControlCategories)
 	if err != nil {
@@ -86,6 +89,9 @@ func (s *parentalControlCategoriesService) Create(ctx context.Context, request *
 
 // List returns a parental control categories list.
 func (s *parentalControlCategoriesService) List(ctx context.Context, request *ListParentalControlCategoriesRequest) ([]*ParentalControlCategories, error) {
+	if request == nil {
+		return nil, errNilRequest
+	}
 	path := fmt.Sprintf("%s/%s", profileAPIPath(request.ProfileID), parentalControlCategoriesAPIPath)
 	req, err := s.client.newRequest(http.MethodGet, path, nil, nil)
 	if err != nil {
@@ -103,6 +109,9 @@ func (s *parentalControlCategoriesService) List(ctx context.Context, request *Li
 
 // Update updates a parental control categories list.
 func (s *parentalControlCategoriesService) Update(ctx context.Context, request *UpdateParentalControlCategoriesRequest) error {
+	if request == nil {
+		return errNilRequest
+	}
 	path := fmt.Sprintf("%s/%s", profileAPIPath(request.ProfileID), parentalControlCategoriesIDAPIPath(request.ID))
 	req, err := s.client.newRequest(http.MethodPatch, path, nil, request.ParentalControlCategories)
 	if err != nil {
@@ -119,6 +128,9 @@ func (s *parentalControlCategoriesService) Update(ctx context.Context, request *
 
 // Delete removes a single parental control category entry.
 func (s *parentalControlCategoriesService) Delete(ctx context.Context, request *DeleteParentalControlCategoriesRequest) error {
+	if request == nil {
+		return errNilRequest
+	}
 	path := fmt.Sprintf("%s/%s", profileAPIPath(request.ProfileID), parentalControlCategoriesIDAPIPath(request.ID))
 	req, err := s.client.newRequest(http.MethodDelete, path, nil, nil)
 	if err != nil {

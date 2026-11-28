@@ -55,6 +55,9 @@ func NewSetupLinkedIPService(client *Client) SetupLinkedIPService {
 
 // Get returns the setup linked ip of a profile.
 func (s *setupLinkedIPService) Get(ctx context.Context, request *GetSetupLinkedIPRequest) (*SetupLinkedIP, error) {
+	if request == nil {
+		return nil, errNilRequest
+	}
 	path := fmt.Sprintf("%s/%s", profileAPIPath(request.ProfileID), setupLinkedIPAPIPath)
 	req, err := s.client.newRequest(http.MethodGet, path, nil, nil)
 	if err != nil {
@@ -72,6 +75,9 @@ func (s *setupLinkedIPService) Get(ctx context.Context, request *GetSetupLinkedI
 
 // Update updates the setup linked ip of a profile.
 func (s *setupLinkedIPService) Update(ctx context.Context, request *UpdateSetupLinkedIPRequest) error {
+	if request == nil {
+		return errNilRequest
+	}
 	path := fmt.Sprintf("%s/%s", profileAPIPath(request.ProfileID), setupLinkedIPAPIPath)
 	req, err := s.client.newRequest(http.MethodPatch, path, nil, request.SetupLinkedIP)
 	if err != nil {

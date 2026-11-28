@@ -61,6 +61,9 @@ func NewSettingsLogsService(client *Client) SettingsLogsService {
 
 // Get returns the settings logs of a profile.
 func (s *settingsLogsService) Get(ctx context.Context, request *GetSettingsLogsRequest) (*SettingsLogs, error) {
+	if request == nil {
+		return nil, errNilRequest
+	}
 	path := fmt.Sprintf("%s/%s", profileAPIPath(request.ProfileID), settingsLogsAPIPath)
 	req, err := s.client.newRequest(http.MethodGet, path, nil, nil)
 	if err != nil {
@@ -78,6 +81,9 @@ func (s *settingsLogsService) Get(ctx context.Context, request *GetSettingsLogsR
 
 // Update updates the settings logs of a profile.
 func (s *settingsLogsService) Update(ctx context.Context, request *UpdateSettingsLogsRequest) error {
+	if request == nil {
+		return errNilRequest
+	}
 	path := fmt.Sprintf("%s/%s", profileAPIPath(request.ProfileID), settingsLogsAPIPath)
 	req, err := s.client.newRequest(http.MethodPatch, path, nil, request.SettingsLogs)
 	if err != nil {

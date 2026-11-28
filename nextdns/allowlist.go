@@ -76,6 +76,9 @@ func NewAllowlistService(client *Client) AllowlistService {
 
 // Create creates an allowlist for a profile.
 func (s *allowlistService) Create(ctx context.Context, request *CreateAllowlistRequest) error {
+	if request == nil {
+		return errNilRequest
+	}
 	path := fmt.Sprintf("%s/%s", profileAPIPath(request.ProfileID), allowlistAPIPath)
 	req, err := s.client.newRequest(http.MethodPut, path, nil, request.Allowlist)
 	if err != nil {
@@ -92,6 +95,9 @@ func (s *allowlistService) Create(ctx context.Context, request *CreateAllowlistR
 
 // List returns the allowlist of a profile.
 func (s *allowlistService) List(ctx context.Context, request *ListAllowlistRequest) ([]*Allowlist, error) {
+	if request == nil {
+		return nil, errNilRequest
+	}
 	path := fmt.Sprintf("%s/%s", profileAPIPath(request.ProfileID), allowlistAPIPath)
 	req, err := s.client.newRequest(http.MethodGet, path, nil, nil)
 	if err != nil {
@@ -109,6 +115,9 @@ func (s *allowlistService) List(ctx context.Context, request *ListAllowlistReque
 
 // Update updates an allowlist of a profile.
 func (s *allowlistService) Update(ctx context.Context, request *UpdateAllowlistRequest) error {
+	if request == nil {
+		return errNilRequest
+	}
 	path := fmt.Sprintf("%s/%s", profileAPIPath(request.ProfileID), allowlistIDAPIPath(request.ID))
 	req, err := s.client.newRequest(http.MethodPatch, path, nil, request.Allowlist)
 	if err != nil {
@@ -125,6 +134,9 @@ func (s *allowlistService) Update(ctx context.Context, request *UpdateAllowlistR
 
 // Delete removes an entry from the allowlist.
 func (s *allowlistService) Delete(ctx context.Context, request *DeleteAllowlistRequest) error {
+	if request == nil {
+		return errNilRequest
+	}
 	path := fmt.Sprintf("%s/%s", profileAPIPath(request.ProfileID), allowlistIDAPIPath(request.ID))
 	req, err := s.client.newRequest(http.MethodDelete, path, nil, nil)
 	if err != nil {
@@ -141,6 +153,9 @@ func (s *allowlistService) Delete(ctx context.Context, request *DeleteAllowlistR
 
 // Add adds a single entry to the allowlist.
 func (s *allowlistService) Add(ctx context.Context, request *AddAllowlistRequest) error {
+	if request == nil {
+		return errNilRequest
+	}
 	path := fmt.Sprintf("%s/%s", profileAPIPath(request.ProfileID), allowlistAPIPath)
 	req, err := s.client.newRequest(http.MethodPost, path, nil, request)
 	if err != nil {

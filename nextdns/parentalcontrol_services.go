@@ -69,6 +69,9 @@ func NewParentalControlServicesService(client *Client) ParentalControlServicesSe
 
 // Create creates a parental control services list.
 func (s *parentalControlServicesService) Create(ctx context.Context, request *CreateParentalControlServicesRequest) error {
+	if request == nil {
+		return errNilRequest
+	}
 	path := fmt.Sprintf("%s/%s", profileAPIPath(request.ProfileID), parentalControlServicesAPIPath)
 	req, err := s.client.newRequest(http.MethodPut, path, nil, request.ParentalControlServices)
 	if err != nil {
@@ -86,6 +89,9 @@ func (s *parentalControlServicesService) Create(ctx context.Context, request *Cr
 
 // List returns a parental control services list.
 func (s *parentalControlServicesService) List(ctx context.Context, request *ListParentalControlServicesRequest) ([]*ParentalControlServices, error) {
+	if request == nil {
+		return nil, errNilRequest
+	}
 	path := fmt.Sprintf("%s/%s", profileAPIPath(request.ProfileID), parentalControlServicesAPIPath)
 	req, err := s.client.newRequest(http.MethodGet, path, nil, nil)
 	if err != nil {
@@ -103,6 +109,9 @@ func (s *parentalControlServicesService) List(ctx context.Context, request *List
 
 // Update updates a parental control services list.
 func (s *parentalControlServicesService) Update(ctx context.Context, request *UpdateParentalControlServicesRequest) error {
+	if request == nil {
+		return errNilRequest
+	}
 	path := fmt.Sprintf("%s/%s", profileAPIPath(request.ProfileID), parentalControlServicesIDAPIPath(request.ID))
 	req, err := s.client.newRequest(http.MethodPatch, path, nil, request.ParentalControlServices)
 	if err != nil {
@@ -119,6 +128,9 @@ func (s *parentalControlServicesService) Update(ctx context.Context, request *Up
 
 // Delete removes a single parental control service entry.
 func (s *parentalControlServicesService) Delete(ctx context.Context, request *DeleteParentalControlServicesRequest) error {
+	if request == nil {
+		return errNilRequest
+	}
 	path := fmt.Sprintf("%s/%s", profileAPIPath(request.ProfileID), parentalControlServicesIDAPIPath(request.ID))
 	req, err := s.client.newRequest(http.MethodDelete, path, nil, nil)
 	if err != nil {

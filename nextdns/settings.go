@@ -62,6 +62,9 @@ func NewSettingsService(client *Client) SettingsService {
 
 // Get returns the settings of a profile.
 func (s *settingsService) Get(ctx context.Context, request *GetSettingsRequest) (*Settings, error) {
+	if request == nil {
+		return nil, errNilRequest
+	}
 	path := fmt.Sprintf("%s/%s", profileAPIPath(request.ProfileID), settingsAPIPath)
 	req, err := s.client.newRequest(http.MethodGet, path, nil, nil)
 	if err != nil {
@@ -79,6 +82,9 @@ func (s *settingsService) Get(ctx context.Context, request *GetSettingsRequest) 
 
 // Update updates the settings of a profile.
 func (s *settingsService) Update(ctx context.Context, request *UpdateSettingsRequest) error {
+	if request == nil {
+		return errNilRequest
+	}
 	path := fmt.Sprintf("%s/%s", profileAPIPath(request.ProfileID), settingsAPIPath)
 	req, err := s.client.newRequest(http.MethodPatch, path, nil, request.Settings)
 	if err != nil {

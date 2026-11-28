@@ -17,6 +17,8 @@ var ErrEmptyAPIToken = errors.New("api key must not be empty")
 // empty, "." or "..".
 var ErrInvalidRequest = errors.New("invalid request")
 
+var errNilRequest = fmt.Errorf("%w: request must not be nil", ErrInvalidRequest)
+
 const (
 	errInternalServiceError = "internal service error received"
 	errResponseError        = "response error received"

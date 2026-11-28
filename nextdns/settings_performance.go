@@ -54,6 +54,9 @@ func NewSettingsPerformanceService(client *Client) SettingsPerformanceService {
 
 // Get returns the performance settings of a profile.
 func (s *settingsPerformanceService) Get(ctx context.Context, request *GetSettingsPerformanceRequest) (*SettingsPerformance, error) {
+	if request == nil {
+		return nil, errNilRequest
+	}
 	path := fmt.Sprintf("%s/%s", profileAPIPath(request.ProfileID), settingsPerformanceAPIPath)
 	req, err := s.client.newRequest(http.MethodGet, path, nil, nil)
 	if err != nil {
@@ -71,6 +74,9 @@ func (s *settingsPerformanceService) Get(ctx context.Context, request *GetSettin
 
 // Update updates the performance settings of a profile.
 func (s *settingsPerformanceService) Update(ctx context.Context, request *UpdateSettingsPerformanceRequest) error {
+	if request == nil {
+		return errNilRequest
+	}
 	path := fmt.Sprintf("%s/%s", profileAPIPath(request.ProfileID), settingsPerformanceAPIPath)
 	req, err := s.client.newRequest(http.MethodPatch, path, nil, request.SettingsPerformance)
 	if err != nil {

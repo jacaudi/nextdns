@@ -76,6 +76,9 @@ func NewDenylistService(client *Client) DenylistService {
 
 // Create creates a denylist for a profile.
 func (s *denylistService) Create(ctx context.Context, request *CreateDenylistRequest) error {
+	if request == nil {
+		return errNilRequest
+	}
 	path := fmt.Sprintf("%s/%s", profileAPIPath(request.ProfileID), denylistAPIPath)
 	req, err := s.client.newRequest(http.MethodPut, path, nil, request.Denylist)
 	if err != nil {
@@ -92,6 +95,9 @@ func (s *denylistService) Create(ctx context.Context, request *CreateDenylistReq
 
 // List returns the denylist of a profile.
 func (s *denylistService) List(ctx context.Context, request *ListDenylistRequest) ([]*Denylist, error) {
+	if request == nil {
+		return nil, errNilRequest
+	}
 	path := fmt.Sprintf("%s/%s", profileAPIPath(request.ProfileID), denylistAPIPath)
 	req, err := s.client.newRequest(http.MethodGet, path, nil, nil)
 	if err != nil {
@@ -109,6 +115,9 @@ func (s *denylistService) List(ctx context.Context, request *ListDenylistRequest
 
 // Update updates a denylist of a profile.
 func (s *denylistService) Update(ctx context.Context, request *UpdateDenylistRequest) error {
+	if request == nil {
+		return errNilRequest
+	}
 	path := fmt.Sprintf("%s/%s", profileAPIPath(request.ProfileID), denylistIDAPIPath(request.ID))
 	req, err := s.client.newRequest(http.MethodPatch, path, nil, request.Denylist)
 	if err != nil {
@@ -125,6 +134,9 @@ func (s *denylistService) Update(ctx context.Context, request *UpdateDenylistReq
 
 // Delete removes an entry from the denylist.
 func (s *denylistService) Delete(ctx context.Context, request *DeleteDenylistRequest) error {
+	if request == nil {
+		return errNilRequest
+	}
 	path := fmt.Sprintf("%s/%s", profileAPIPath(request.ProfileID), denylistIDAPIPath(request.ID))
 	req, err := s.client.newRequest(http.MethodDelete, path, nil, nil)
 	if err != nil {
@@ -141,6 +153,9 @@ func (s *denylistService) Delete(ctx context.Context, request *DeleteDenylistReq
 
 // Add adds a single entry to the denylist.
 func (s *denylistService) Add(ctx context.Context, request *AddDenylistRequest) error {
+	if request == nil {
+		return errNilRequest
+	}
 	path := fmt.Sprintf("%s/%s", profileAPIPath(request.ProfileID), denylistAPIPath)
 	req, err := s.client.newRequest(http.MethodPost, path, nil, request)
 	if err != nil {
