@@ -204,6 +204,22 @@ func TestProfileUpdateSparse(t *testing.T) {
 	c.True(reflect.DeepEqual(p, profile()))
 }
 
+func TestProfileUpdateSendsRewriteWriteForms(t *testing.T) {
+	c := is.New(t)
+	client, got := recordServer(t, "")
+	profile := func() *Profile {
+		// unobserved shape: the live probe's rewrites list was empty
+		return &Profile{Rewrites: []*Rewrite{{ID: "r0", Type: "A", Name: new("a.example.com"), Content: new("192.0.2.1")}}}
+	}
+	p := profile()
+
+	err := client.Profiles.Update(t.Context(), &UpdateProfileRequest{ProfileID: "abc123", Profile: p})
+	c.NoErr(err)
+
+	c.Equal(decodeJSON(t, got.body), decodeJSON(t, `{"rewrites":[{"name":"a.example.com","content":"192.0.2.1"}]}`))
+	c.True(reflect.DeepEqual(p, profile()))
+}
+
 func TestProfileCreateSendsOnlySetFields(t *testing.T) {
 	type testCase struct {
 		name    string
@@ -214,6 +230,13 @@ func TestProfileCreateSendsOnlySetFields(t *testing.T) {
 		return []testCase{
 			{"name", &CreateProfileRequest{Name: new("x")}, `{"name":"x"}`},
 			{"denylist", &CreateProfileRequest{Name: new("x"), Denylist: []*DenylistEntry{{ID: "zip"}}}, `{"name":"x","denylist":[{"id":"zip"}]}`},
+			// unobserved shape: the live probe's rewrites list was empty
+			{"write_forms", &CreateProfileRequest{
+				Name:            new("x"),
+				Privacy:         &Privacy{Blocklists: []*PrivacyBlocklist{{ID: "oisd", Name: new("OISD")}}},
+				ParentalControl: &ParentalControl{Services: []*ParentalControlServiceEntry{{ID: "tiktok", Active: new(true), Website: new("https://www.tiktok.com")}}},
+				Rewrites:        []*Rewrite{{ID: "r0", Type: "A", Name: new("a.example.com"), Content: new("192.0.2.1")}},
+			}, `{"name":"x","privacy":{"blocklists":[{"id":"oisd"}]},"parentalControl":{"services":[{"id":"tiktok","active":true}]},"rewrites":[{"name":"a.example.com","content":"192.0.2.1"}]}`},
 		}
 	}
 	for i, tt := range tests() {

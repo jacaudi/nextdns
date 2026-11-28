@@ -198,12 +198,9 @@ func TestRedirectStripsAPIKeyAcrossHosts(t *testing.T) {
 
 	// API server: 302 → target. Different host because httptest assigns
 	// different ports (host == "127.0.0.1:N" differs across servers).
+	apiKey := make(chan string, 1)
 	apiServer := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		// Don't use is.Equal here — it calls t.FailNow, which from a non-test
-		// goroutine just goexits the handler goroutine without failing the test.
-		if got := r.Header.Get("X-Api-Key"); got != "k" {
-			t.Errorf("API host: X-Api-Key = %q, want %q", got, "k")
-		}
+		apiKey <- r.Header.Get("X-Api-Key")
 		http.Redirect(w, r, target.URL+"/file", http.StatusFound)
 	}))
 	defer apiServer.Close()
@@ -220,6 +217,7 @@ func TestRedirectStripsAPIKeyAcrossHosts(t *testing.T) {
 	c.NoErr(err)
 	_ = res.Body.Close()
 
+	c.Equal(<-apiKey, "k")       // the API host saw the key
 	c.True(!targetSawKey.Load()) // target host must not have seen the key
 }
 

@@ -34,13 +34,15 @@ func TestParentalControlCategoriesUpdateSendsOnlySetFields(t *testing.T) {
 	type testCase struct {
 		name  string
 		entry *ParentalControlCategoryEntry
+		want  string
 	}
 	// tests builds fresh values each call, so a second call is the
 	// caller-unchanged reference.
 	tests := func() []testCase {
 		return []testCase{
-			{"no_id", &ParentalControlCategoryEntry{Active: new(false)}},
-			{"id_not_sent", &ParentalControlCategoryEntry{ID: "gambling", Active: new(false)}},
+			{"no_id", &ParentalControlCategoryEntry{Active: new(false)}, `{"active":false}`},
+			{"id_not_sent", &ParentalControlCategoryEntry{ID: "gambling", Active: new(false)}, `{"active":false}`},
+			{"nil_entry", nil, `null`},
 		}
 	}
 	for i, tt := range tests() {
@@ -54,7 +56,7 @@ func TestParentalControlCategoriesUpdateSendsOnlySetFields(t *testing.T) {
 
 			c.Equal(got.method, "PATCH")
 			c.Equal(got.path, "/profiles/abc123/parentalControl/categories/gambling")
-			c.Equal(decodeJSON(t, got.body), decodeJSON(t, `{"active":false}`))
+			c.Equal(decodeJSON(t, got.body), decodeJSON(t, tt.want))
 			c.True(reflect.DeepEqual(tt.entry, tests()[i].entry))
 		})
 	}

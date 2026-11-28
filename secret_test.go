@@ -57,7 +57,7 @@ func TestSecretFormatRedactsAllVerbs(t *testing.T) {
 	c.Equal(fmt.Sprintf("%d", s), "****") // was "%!d(nextdns.Secret=supersecret)"
 	c.Equal(fmt.Sprintf("%x", s), "****")
 
-	// Struct-embedded path — common via fmt.Errorf("...: %#v", cfg).
+	// Struct-embedded path — common when a config struct is formatted with %#v.
 	type Container struct{ Key Secret }
 	out := fmt.Sprintf("%#v", Container{Key: s})
 	c.True(strings.Contains(out, "****"))
@@ -75,10 +75,10 @@ func TestSecretFormatRedactsAllVerbs(t *testing.T) {
 	// Format method and the doc comment in secret.go.
 	c.True(strings.Contains(fmt.Sprintf("%p", s), "supersecret"))
 
-	// Idiomatic error wrapping must not leak.
-	err := fmt.Errorf("api key invalid: %v", s)
-	c.True(strings.Contains(err.Error(), "****"))
-	c.True(!strings.Contains(err.Error(), "supersecret"))
+	// An error message built with %v must not leak.
+	msg := fmt.Sprintf("api key invalid: %v", s)
+	c.True(strings.Contains(msg, "****"))
+	c.True(!strings.Contains(msg, "supersecret"))
 }
 
 func TestSecretLogValue(t *testing.T) {
@@ -87,6 +87,7 @@ func TestSecretLogValue(t *testing.T) {
 	var buf bytes.Buffer
 	logger := slog.New(slog.NewJSONHandler(&buf, nil))
 	logger.Info("x", "key", Secret("hunter2"))
+	c.Equal(Secret("x").LogValue().String(), "****")
 	c.True(strings.Contains(buf.String(), `"****"`))
 	c.True(!strings.Contains(buf.String(), "hunter2"))
 }
@@ -102,6 +103,7 @@ func TestAuthTransportRedacts(t *testing.T) {
 	slog.New(slog.NewJSONHandler(&buf, nil)).Info("x", slog.Any("t", tr))
 	c.True(!strings.Contains(buf.String(), "hunter2"))
 	c.True(strings.Contains(out+buf.String(), "authTransport{apiKey:****}"))
+	c.Equal(tr.LogValue().String(), "authTransport{apiKey:****}")
 }
 
 func TestNewNilTransportUsesSDKTransport(t *testing.T) {

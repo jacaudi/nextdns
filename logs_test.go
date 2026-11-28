@@ -1,6 +1,7 @@
 package nextdns
 
 import (
+	"bufio"
 	"bytes"
 	"context"
 	"encoding/json"
@@ -652,13 +653,15 @@ func TestReadSSE(t *testing.T) {
 		give  string
 		limit int // emit returns false once it has seen limit events; 0 means never
 		want  []sseEvent
+		err   error
 	}{
-		{"one_event", "id: a\ndata: {\"x\":1}\n\n", 0, []sseEvent{{"a", `{"x":1}`}}},
-		{"multi_line_data", "data: 1\ndata: 2\n\n", 0, []sseEvent{{"", "1\n2"}}},
-		{"comment_ignored", ": comment\n", 0, nil},
-		{"id_retained", "id: a\ndata: 1\n\ndata: 2\n\n", 0, []sseEvent{{"a", "1"}, {"a", "2"}}},
-		{"unterminated_event_dropped", "data: 1\n", 0, nil},
-		{"emit_stops", "data: 1\n\ndata: 2\n\n", 1, []sseEvent{{"", "1"}}},
+		{"one_event", "id: a\ndata: {\"x\":1}\n\n", 0, []sseEvent{{"a", `{"x":1}`}}, nil},
+		{"multi_line_data", "data: 1\ndata: 2\n\n", 0, []sseEvent{{"", "1\n2"}}, nil},
+		{"comment_ignored", ": comment\n", 0, nil, nil},
+		{"id_retained", "id: a\ndata: 1\n\ndata: 2\n\n", 0, []sseEvent{{"a", "1"}, {"a", "2"}}, nil},
+		{"unterminated_event_dropped", "data: 1\n", 0, nil, nil},
+		{"emit_stops", "data: 1\n\ndata: 2\n\n", 1, []sseEvent{{"", "1"}}, nil},
+		{"line_too_long", "data: " + strings.Repeat("x", 1<<20) + "\n\n", 0, nil, bufio.ErrTooLong},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -668,7 +671,7 @@ func TestReadSSE(t *testing.T) {
 				got = append(got, sseEvent{id, data})
 				return tt.limit == 0 || len(got) < tt.limit
 			})
-			c.NoErr(err)
+			c.True(errors.Is(err, tt.err))
 			c.Equal(got, tt.want)
 		})
 	}
