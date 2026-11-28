@@ -37,9 +37,9 @@
 //
 // # Errors
 //
-// API errors are wrapped in *Error. Use the helpers IsNotFound, IsAuthError,
-// IsDuplicateError, or HasErrorCode to branch on common cases. Underlying
-// errors are accessible via errors.As (*APIError).
+// API errors are wrapped in *Error. Branch on common cases with errors.Is
+// and ErrNotFound, ErrUnauthorized or ErrDuplicate, or with HasErrorCode.
+// Underlying errors are accessible via errors.As (*APIError).
 //
 // A request rejected before it is sent (a nil request, or a profile or item
 // ID that is empty, "." or "..") returns an error wrapping ErrInvalidRequest;
