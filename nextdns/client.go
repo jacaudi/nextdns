@@ -122,7 +122,7 @@ type Client struct {
 	// at slog.LevelDebug.
 	debugLogger *slog.Logger
 
-	// Optional rate-limit observer; lands in Task A9.
+	// Optional rate-limit observer (see the deprecated WithRateLimitObserver).
 	rateLimitObserver func(RateLimit)
 }
 
@@ -209,9 +209,8 @@ func WithLogger(logger *slog.Logger) ClientOption {
 // that need heavy work should write to a channel or atomic and process
 // asynchronously.
 //
-// Deprecated: NextDNS sends no X-RateLimit-* headers (none in 107 live
-// responses, November 2026), so the callback always receives a zero
-// RateLimit.
+// Deprecated: NextDNS sends no X-RateLimit-* headers, so the callback
+// always receives a zero RateLimit.
 func WithRateLimitObserver(fn func(RateLimit)) ClientOption {
 	return func(c *Client) error {
 		c.rateLimitObserver = fn
@@ -406,9 +405,9 @@ func (c *Client) parseErrorResponse(res *http.Response) error {
 //   - Status → ErrorType mapping: 403 → Authentication, 404 → NotFound,
 //     everything else → Request. The status decides, so a non-JSON body
 //     (the API sends text/plain "Forbidden") keeps its meaning.
-//   - Otherwise: decode body as *ErrorResponse. A JSON syntax error keeps the
-//     status type for 403/404 and returns ErrorTypeMalformed otherwise;
-//     other Unmarshal errors surface unwrapped.
+//   - Otherwise: decode body as *ErrorResponse. A body that does not decode
+//     (not JSON, or JSON of another shape) keeps the status type for 403/404
+//     and returns ErrorTypeMalformed otherwise.
 //
 // The meta map carries the raw body and status text (and, on syntax error,
 // the json.SyntaxError text) to aid debugging.
@@ -444,20 +443,16 @@ func (c *Client) errorFromBytes(statusCode int, body []byte) error {
 	errorRes := &ErrorResponse{}
 	err := json.Unmarshal(body, errorRes)
 	if err != nil {
-		var jsonErr *json.SyntaxError
-		if errors.As(err, &jsonErr) {
-			meta["err"] = jsonErr.Error()
-			if errType == ErrorTypeRequest {
-				errType = ErrorTypeMalformed
-			}
-			return &Error{
-				Type:    errType,
-				Message: errMalformedErrorBody,
-				Errors:  nil,
-				Meta:    meta,
-			}
+		meta["err"] = err.Error()
+		if errType == ErrorTypeRequest {
+			errType = ErrorTypeMalformed
 		}
-		return err
+		return &Error{
+			Type:    errType,
+			Message: errMalformedErrorBody,
+			Errors:  nil,
+			Meta:    meta,
+		}
 	}
 
 	// Returns the error response from the NextDNS API encapsulated in a client error.
