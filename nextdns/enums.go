@@ -14,6 +14,21 @@ const (
 // String implements fmt.Stringer.
 func (s LogStatus) String() string { return string(s) }
 
+// ProfileRole is the caller's access level on a profile, as listed by
+// Profiles.List.
+type ProfileRole string
+
+// ProfileRole values. The API returns owner for the account's own profiles;
+// editor and viewer are the dashboard's roles for profiles shared with it.
+const (
+	ProfileRoleOwner  ProfileRole = "owner"
+	ProfileRoleEditor ProfileRole = "editor"
+	ProfileRoleViewer ProfileRole = "viewer"
+)
+
+// String implements fmt.Stringer.
+func (r ProfileRole) String() string { return string(r) }
+
 // SortOrder selects the ordering of log query results.
 type SortOrder string
 
