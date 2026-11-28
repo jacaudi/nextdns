@@ -4,9 +4,19 @@
     "github>jacaudi/renovate-config:base",
     "github>jacaudi/renovate-config:go"
   ],
+  "labels": [
+    "type/renovate"
+  ],
   "semanticCommitType": "deps",
-  "semanticCommitScope": null,
-  "commitMessagePrefix": "deps:",
+  "semanticCommitScope": "renovate",
+  "commitMessagePrefix": "deps(renovate):",
+  "commitMessageAction": "upgrading",
+  "commitMessageTopic": "{{depName}}",
+  "commitMessageExtra": "from {{{currentVersion}}} to {{{newVersion}}}",
+  "group": {
+    "commitMessageTopic": "{{{groupName}}}",
+    "commitMessageExtra": ""
+  },
   "customManagers": [
     {
       "customType": "regex",
@@ -20,6 +30,13 @@
     }
   ],
   "packageRules": [
+    {
+      "description": "Every update reads `deps(renovate): upgrading <depName> from <old> to <new>`. Datasource and manager defaults (go: \"module {{depName}}\", github-actions: \"{{depName}} action\") override the top-level commitMessageTopic; package rules apply after them, so this one restores the plain package name. Groups keep their own topic (group.commitMessageTopic, the group name) and drop the version range: their versions differ per package and sit in the PR body table.",
+      "matchPackageNames": [
+        "*"
+      ],
+      "commitMessageTopic": "{{depName}}"
+    },
     {
       "description": "golangci-lint and govulncheck must lead every Go toolchain bump (newer toolchains emit export data older lint builds cannot read); one PR moves all three. Mirrors jacaudi/stormglass.",
       "matchDepNames": [

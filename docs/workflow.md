@@ -56,7 +56,7 @@ Use [Conventional Commits](https://www.conventionalcommits.org/) format:
 | `feat: ...` | Minor (v0.14.1 → v0.15.0) | Features |
 | `feat!: ...` or `BREAKING CHANGE:` | Major (v0.14.1 → v1.0.0) | ⚠ BREAKING CHANGES |
 | `perf:`, `revert:`, `refactor:` | Patch | Performance Improvements / Reverts / Refactors |
-| `deps: ...` (Renovate) | Patch | Dependencies |
+| `deps(renovate): ...` (Renovate) | Patch | Dependencies |
 | `docs: ...` | Patch | Documentation |
 | `chore: ...` | Patch | Miscellaneous Chores |
 | `test:`, `ci:`, `build:`, `style:` | None on their own | Hidden |
@@ -64,9 +64,16 @@ Use [Conventional Commits](https://www.conventionalcommits.org/) format:
 `bump-minor-pre-major` is off, so a breaking change while the module is still
 v0.x releases v1.0.0. `docs:` and `chore:` are visible sections, so a
 `docs:` or `chore:` commit on its own opens a patch release; use `ci:`,
-`test:`, `build:` or `style:` for changes that should not release. Renovate commits use the `deps:` prefix
-(`.github/renovate.json`) so dependency updates appear in the changelog and
-cut a patch release.
+`test:`, `build:` or `style:` for changes that should not release.
+
+Renovate (`.github/renovate.json`) commits and titles its PRs
+`deps(renovate): upgrading <package> from <old_version> to <new_version>`, on
+a `renovate/` branch with the `type/renovate` label, so each dependency
+update lands in the changelog's Dependencies section and cuts a patch
+release. A grouped update (`GitHub Actions`, `go-toolchain`) moves several
+packages from different versions, so its title names the group,
+`deps(renovate): upgrading GitHub Actions`, and the PR body lists each
+package's old and new version.
 
 **Examples:**
 ```bash
