@@ -30,7 +30,7 @@ func TestSetupLinkedIpGet(t *testing.T) {
 		c.NoErr(err)
 	}))
 
-	client, err := New(WithBaseURL(ts.URL))
+	client, err := New("k", WithBaseURL(ts.URL))
 	c.NoErr(err)
 
 	ctx := context.Background()
@@ -61,7 +61,7 @@ func TestSetupLinkedIpUpdate(t *testing.T) {
 		c.NoErr(err)
 	}))
 
-	client, err := New(WithBaseURL(ts.URL))
+	client, err := New("k", WithBaseURL(ts.URL))
 	c.NoErr(err)
 
 	ctx := context.Background()

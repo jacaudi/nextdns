@@ -20,7 +20,7 @@ func TestDenylistCreate(t *testing.T) {
 		c.NoErr(err)
 	}))
 
-	client, err := New(WithBaseURL(ts.URL))
+	client, err := New("k", WithBaseURL(ts.URL))
 	c.NoErr(err)
 
 	ctx := context.Background()
@@ -52,7 +52,7 @@ func TestDenylistGet(t *testing.T) {
 		c.NoErr(err)
 	}))
 
-	client, err := New(WithBaseURL(ts.URL))
+	client, err := New("k", WithBaseURL(ts.URL))
 	c.NoErr(err)
 
 	ctx := context.Background()
@@ -84,7 +84,7 @@ func TestDenylistUpdate(t *testing.T) {
 		c.NoErr(err)
 	}))
 
-	client, err := New(WithBaseURL(ts.URL))
+	client, err := New("k", WithBaseURL(ts.URL))
 	c.NoErr(err)
 
 	ctx := context.Background()
@@ -114,7 +114,7 @@ func TestDenylistDelete(t *testing.T) {
 	}))
 	defer ts.Close()
 
-	client, err := New(WithBaseURL(ts.URL))
+	client, err := New("k", WithBaseURL(ts.URL))
 	c.NoErr(err)
 
 	ctx := context.Background()
@@ -150,7 +150,7 @@ func TestDenylistAdd(t *testing.T) {
 	}))
 	defer ts.Close()
 
-	client, err := New(WithBaseURL(ts.URL))
+	client, err := New("k", WithBaseURL(ts.URL))
 	c.NoErr(err)
 
 	ctx := context.Background()

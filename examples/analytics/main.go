@@ -25,7 +25,7 @@ func run(_ *slog.Logger) error {
 		return errors.New("NEXTDNS_API_KEY and NEXTDNS_PROFILE_ID must be set")
 	}
 
-	client, err := nextdns.New(nextdns.WithAPIKey(nextdns.Secret(apiKey)))
+	client, err := nextdns.New(nextdns.Secret(apiKey))
 	if err != nil {
 		return fmt.Errorf("client init: %w", err)
 	}

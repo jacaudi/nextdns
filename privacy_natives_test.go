@@ -23,7 +23,7 @@ func TestPrivacyNativesAdd(t *testing.T) {
 	}))
 	defer ts.Close()
 
-	client, err := New(WithBaseURL(ts.URL))
+	client, err := New("k", WithBaseURL(ts.URL))
 	c.NoErr(err)
 
 	ctx := context.Background()
@@ -49,7 +49,7 @@ func TestPrivacyNativesUpdate(t *testing.T) {
 	}))
 	defer ts.Close()
 
-	client, err := New(WithBaseURL(ts.URL))
+	client, err := New("k", WithBaseURL(ts.URL))
 	c.NoErr(err)
 
 	ctx := context.Background()
@@ -77,7 +77,7 @@ func TestPrivacyNativesDelete(t *testing.T) {
 	}))
 	defer ts.Close()
 
-	client, err := New(WithBaseURL(ts.URL))
+	client, err := New("k", WithBaseURL(ts.URL))
 	c.NoErr(err)
 
 	ctx := context.Background()

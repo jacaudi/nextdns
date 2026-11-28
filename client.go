@@ -95,7 +95,6 @@ func stripAuthOnCrossHost(req *http.Request, via []*http.Request) error {
 type Client struct {
 	client    *http.Client
 	baseURL   *url.URL
-	apiKey    Secret
 	userAgent string
 
 	// Service for the Profile.
@@ -173,28 +172,6 @@ func WithBaseURL(baseURL string) ClientOption {
 	}
 }
 
-// WithAPIKey sets the API key to be used for requests.
-//
-// The injected X-Api-Key header is scoped to the base URL's host:
-// authTransport only attaches the key when the outgoing request's host
-// matches it, so the key cannot leak if a redirect ever leaves the
-// API host (the logs/download redirect stays on api.nextdns.io today).
-// stripAuthOnCrossHost (the default CheckRedirect) provides defense in depth.
-//
-// Options may be given in any order: New wraps the transport after every
-// option has run, on a copy of the *http.Client, so a client passed to
-// WithHTTPClient (http.DefaultClient included) is never modified.
-func WithAPIKey(apiKey Secret) ClientOption {
-	return func(c *Client) error {
-		if apiKey.Expose() == "" {
-			return ErrEmptyAPIToken
-		}
-
-		c.apiKey = apiKey
-		return nil
-	}
-}
-
 // WithLogger sets a slog.Logger used by the SDK to emit request/response
 // debug records at slog.LevelDebug. When unset, the SDK emits nothing.
 //
@@ -238,8 +215,18 @@ func WithHTTPClient(client *http.Client) ClientOption {
 	}
 }
 
-// New instantiates a new NextDNS client.
-func New(opts ...ClientOption) (*Client, error) {
+// New returns a NextDNS client that authenticates with apiKey. It returns
+// ErrEmptyAPIToken when apiKey is empty.
+//
+// The X-Api-Key header is sent only to the base URL's host, so the key
+// cannot leak if a redirect leaves the API host. New wraps the transport
+// on a copy of the *http.Client, so a client passed to WithHTTPClient
+// (http.DefaultClient included) is never modified.
+func New(apiKey Secret, opts ...ClientOption) (*Client, error) {
+	if apiKey.Expose() == "" {
+		return nil, ErrEmptyAPIToken
+	}
+
 	baseURL, err := url.Parse(baseURL)
 	if err != nil {
 		return nil, err
@@ -259,13 +246,11 @@ func New(opts ...ClientOption) (*Client, error) {
 	}
 
 	hc := *c.client // shallow copy: never write to a client the caller owns
-	if c.apiKey != "" {
-		hc.Transport = &authTransport{
-			// Mirror http.Client's nil-Transport fallback so rt is never nil.
-			rt:          cmp.Or(hc.Transport, http.DefaultTransport),
-			apiKey:      c.apiKey,
-			trustedHost: c.baseURL.Host,
-		}
+	hc.Transport = &authTransport{
+		// Mirror http.Client's nil-Transport fallback so rt is never nil.
+		rt:          cmp.Or(hc.Transport, http.DefaultTransport),
+		apiKey:      apiKey,
+		trustedHost: c.baseURL.Host,
 	}
 	c.client = &hc
 

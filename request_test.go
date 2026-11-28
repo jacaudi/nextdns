@@ -26,7 +26,7 @@ func pathServer(t *testing.T) (*Client, *atomic.Value, *atomic.Int64) {
 		_, _ = w.Write([]byte(`{"data":{}}`))
 	}))
 	t.Cleanup(ts.Close)
-	client, err := New(WithBaseURL(ts.URL), WithAPIKey(Secret("k")))
+	client, err := New("k", WithBaseURL(ts.URL))
 	if err != nil {
 		t.Fatal(err)
 	}

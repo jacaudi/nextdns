@@ -83,7 +83,7 @@ func TestAnalyticsGetStatus(t *testing.T) {
 	}))
 	defer ts.Close()
 
-	client, err := New(WithBaseURL(ts.URL))
+	client, err := New("k", WithBaseURL(ts.URL))
 	c.NoErr(err)
 
 	ctx := context.Background()
@@ -114,7 +114,7 @@ func TestAnalyticsGetStatusWithOptions(t *testing.T) {
 	}))
 	defer ts.Close()
 
-	client, err := New(WithBaseURL(ts.URL))
+	client, err := New("k", WithBaseURL(ts.URL))
 	c.NoErr(err)
 
 	ctx := context.Background()
@@ -156,7 +156,7 @@ func TestAnalyticsGetStatusSeries(t *testing.T) {
 	}))
 	defer ts.Close()
 
-	client, err := New(WithBaseURL(ts.URL))
+	client, err := New("k", WithBaseURL(ts.URL))
 	c.NoErr(err)
 
 	ctx := context.Background()
@@ -196,7 +196,7 @@ func TestAnalyticsGetDomains(t *testing.T) {
 	}))
 	defer ts.Close()
 
-	client, err := New(WithBaseURL(ts.URL))
+	client, err := New("k", WithBaseURL(ts.URL))
 	c.NoErr(err)
 
 	ctx := context.Background()
@@ -229,7 +229,7 @@ func TestAnalyticsGetDomainsSeries(t *testing.T) {
 	}))
 	defer ts.Close()
 
-	client, err := New(WithBaseURL(ts.URL))
+	client, err := New("k", WithBaseURL(ts.URL))
 	c.NoErr(err)
 
 	_, err = client.Analytics.GetDomainsSeries(context.Background(), &GetAnalyticsDomainsTimeSeriesRequest{
@@ -257,7 +257,7 @@ func TestAnalyticsGetDevices(t *testing.T) {
 	}))
 	defer ts.Close()
 
-	client, err := New(WithBaseURL(ts.URL))
+	client, err := New("k", WithBaseURL(ts.URL))
 	c.NoErr(err)
 
 	ctx := context.Background()
@@ -289,7 +289,7 @@ func TestAnalyticsGetDevicesSeries(t *testing.T) {
 	}))
 	defer ts.Close()
 
-	client, err := New(WithBaseURL(ts.URL))
+	client, err := New("k", WithBaseURL(ts.URL))
 	c.NoErr(err)
 
 	ctx := context.Background()
@@ -321,7 +321,7 @@ func TestAnalyticsGetDestinations(t *testing.T) {
 	}))
 	defer ts.Close()
 
-	client, err := New(WithBaseURL(ts.URL))
+	client, err := New("k", WithBaseURL(ts.URL))
 	c.NoErr(err)
 
 	ctx := context.Background()
@@ -355,7 +355,7 @@ func TestAnalyticsGetDestinationsGAFAM(t *testing.T) {
 	}))
 	defer ts.Close()
 
-	client, err := New(WithBaseURL(ts.URL))
+	client, err := New("k", WithBaseURL(ts.URL))
 	c.NoErr(err)
 
 	resp, err := client.Analytics.GetDestinations(context.Background(), &GetAnalyticsDestinationsRequest{
@@ -389,7 +389,7 @@ func TestAnalyticsGetDestinationsSeries(t *testing.T) {
 	}))
 	defer ts.Close()
 
-	client, err := New(WithBaseURL(ts.URL))
+	client, err := New("k", WithBaseURL(ts.URL))
 	c.NoErr(err)
 
 	ctx := context.Background()
@@ -421,7 +421,7 @@ func TestAnalyticsGetDestinationsSeriesCountries(t *testing.T) {
 	}))
 	defer ts.Close()
 
-	client, err := New(WithBaseURL(ts.URL))
+	client, err := New("k", WithBaseURL(ts.URL))
 	c.NoErr(err)
 
 	resp, err := client.Analytics.GetDestinationsSeries(context.Background(), &GetAnalyticsDestinationsTimeSeriesRequest{
@@ -453,7 +453,7 @@ func TestAnalyticsGetQueryTypes(t *testing.T) {
 	}))
 	defer ts.Close()
 
-	client, err := New(WithBaseURL(ts.URL))
+	client, err := New("k", WithBaseURL(ts.URL))
 	c.NoErr(err)
 
 	resp, err := client.Analytics.GetQueryTypes(context.Background(), &GetAnalyticsRequest{ProfileID: "abc123"})
@@ -480,7 +480,7 @@ func TestAnalyticsGetQueryTypesSeries(t *testing.T) {
 	}))
 	defer ts.Close()
 
-	client, err := New(WithBaseURL(ts.URL))
+	client, err := New("k", WithBaseURL(ts.URL))
 	c.NoErr(err)
 
 	resp, err := client.Analytics.GetQueryTypesSeries(context.Background(), &GetAnalyticsTimeSeriesRequest{ProfileID: "abc123"})
@@ -509,7 +509,7 @@ func TestAnalyticsGetReasons(t *testing.T) {
 	}))
 	defer ts.Close()
 
-	client, err := New(WithBaseURL(ts.URL))
+	client, err := New("k", WithBaseURL(ts.URL))
 	c.NoErr(err)
 
 	resp, err := client.Analytics.GetReasons(context.Background(), &GetAnalyticsRequest{ProfileID: "abc123"})
@@ -534,7 +534,7 @@ func TestAnalyticsGetReasonsSeries(t *testing.T) {
 	}))
 	defer ts.Close()
 
-	client, err := New(WithBaseURL(ts.URL))
+	client, err := New("k", WithBaseURL(ts.URL))
 	c.NoErr(err)
 
 	resp, err := client.Analytics.GetReasonsSeries(context.Background(), &GetAnalyticsTimeSeriesRequest{ProfileID: "abc123"})
@@ -564,7 +564,7 @@ func TestAnalyticsGetIPs(t *testing.T) {
 	}))
 	defer ts.Close()
 
-	client, err := New(WithBaseURL(ts.URL))
+	client, err := New("k", WithBaseURL(ts.URL))
 	c.NoErr(err)
 
 	resp, err := client.Analytics.GetIPs(context.Background(), &GetAnalyticsRequest{ProfileID: "abc123"})
@@ -589,7 +589,7 @@ func TestAnalyticsGetIPsSeries(t *testing.T) {
 	}))
 	defer ts.Close()
 
-	client, err := New(WithBaseURL(ts.URL))
+	client, err := New("k", WithBaseURL(ts.URL))
 	c.NoErr(err)
 
 	resp, err := client.Analytics.GetIPsSeries(context.Background(), &GetAnalyticsTimeSeriesRequest{ProfileID: "abc123"})
@@ -611,7 +611,7 @@ func TestAnalyticsGetIPsWithLimit(t *testing.T) {
 	}))
 	defer ts.Close()
 
-	client, _ := New(WithBaseURL(ts.URL))
+	client, _ := New("k", WithBaseURL(ts.URL))
 	_, err := client.Analytics.GetIPs(context.Background(), &GetAnalyticsRequest{
 		ProfileID: "abc123",
 		Options:   &AnalyticsOptions{Limit: 50},
@@ -637,7 +637,7 @@ func TestAnalyticsGetDNSSEC(t *testing.T) {
 	}))
 	defer ts.Close()
 
-	client, _ := New(WithBaseURL(ts.URL))
+	client, _ := New("k", WithBaseURL(ts.URL))
 	resp, err := client.Analytics.GetDNSSEC(context.Background(), &GetAnalyticsRequest{ProfileID: "abc123"})
 	c.NoErr(err)
 	c.Equal(len(resp.Data), 2)
@@ -660,7 +660,7 @@ func TestAnalyticsGetDNSSECSeries(t *testing.T) {
 	}))
 	defer ts.Close()
 
-	client, _ := New(WithBaseURL(ts.URL))
+	client, _ := New("k", WithBaseURL(ts.URL))
 	resp, err := client.Analytics.GetDNSSECSeries(context.Background(), &GetAnalyticsTimeSeriesRequest{ProfileID: "abc123"})
 	c.NoErr(err)
 	c.Equal(len(resp.Data), 1)
@@ -685,7 +685,7 @@ func TestAnalyticsGetEncryption(t *testing.T) {
 	}))
 	defer ts.Close()
 
-	client, _ := New(WithBaseURL(ts.URL))
+	client, _ := New("k", WithBaseURL(ts.URL))
 	resp, err := client.Analytics.GetEncryption(context.Background(), &GetAnalyticsRequest{ProfileID: "abc123"})
 	c.NoErr(err)
 	c.Equal(len(resp.Data), 2)
@@ -708,7 +708,7 @@ func TestAnalyticsGetEncryptionSeries(t *testing.T) {
 	}))
 	defer ts.Close()
 
-	client, _ := New(WithBaseURL(ts.URL))
+	client, _ := New("k", WithBaseURL(ts.URL))
 	resp, err := client.Analytics.GetEncryptionSeries(context.Background(), &GetAnalyticsTimeSeriesRequest{ProfileID: "abc123"})
 	c.NoErr(err)
 	c.Equal(len(resp.Data), 1)
@@ -733,7 +733,7 @@ func TestAnalyticsGetIPVersions(t *testing.T) {
 	}))
 	defer ts.Close()
 
-	client, _ := New(WithBaseURL(ts.URL))
+	client, _ := New("k", WithBaseURL(ts.URL))
 	resp, err := client.Analytics.GetIPVersions(context.Background(), &GetAnalyticsRequest{ProfileID: "abc123"})
 	c.NoErr(err)
 	c.Equal(len(resp.Data), 2)
@@ -756,7 +756,7 @@ func TestAnalyticsGetIPVersionsSeries(t *testing.T) {
 	}))
 	defer ts.Close()
 
-	client, _ := New(WithBaseURL(ts.URL))
+	client, _ := New("k", WithBaseURL(ts.URL))
 	resp, err := client.Analytics.GetIPVersionsSeries(context.Background(), &GetAnalyticsTimeSeriesRequest{ProfileID: "abc123"})
 	c.NoErr(err)
 	c.Equal(len(resp.Data), 1)
@@ -778,7 +778,7 @@ func TestAnalyticsGetProtocols(t *testing.T) {
 	}))
 	defer ts.Close()
 
-	client, _ := New(WithBaseURL(ts.URL))
+	client, _ := New("k", WithBaseURL(ts.URL))
 	resp, err := client.Analytics.GetProtocols(context.Background(), &GetAnalyticsRequest{ProfileID: "abc123"})
 	c.NoErr(err)
 	c.Equal(len(resp.Data), 1)
@@ -800,7 +800,7 @@ func TestAnalyticsGetProtocolsSeries(t *testing.T) {
 	}))
 	defer ts.Close()
 
-	client, _ := New(WithBaseURL(ts.URL))
+	client, _ := New("k", WithBaseURL(ts.URL))
 	resp, err := client.Analytics.GetProtocolsSeries(context.Background(), &GetAnalyticsTimeSeriesRequest{ProfileID: "abc123"})
 	c.NoErr(err)
 	c.Equal(len(resp.Data), 1)
@@ -821,7 +821,7 @@ func TestAnalyticsGetDomainsReasonFilter(t *testing.T) {
 	}))
 	defer ts.Close()
 
-	client, err := New(WithBaseURL(ts.URL))
+	client, err := New("k", WithBaseURL(ts.URL))
 	c.NoErr(err)
 
 	resp, err := client.Analytics.GetDomains(context.Background(), &GetAnalyticsDomainsRequest{

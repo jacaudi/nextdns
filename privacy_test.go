@@ -31,7 +31,7 @@ func TestPrivacyGetDecodesLiveFields(t *testing.T) {
 	}))
 	defer ts.Close()
 
-	client, err := New(WithBaseURL(ts.URL))
+	client, err := New("k", WithBaseURL(ts.URL))
 	c.NoErr(err)
 
 	got, err := client.Privacy.Get(context.Background(), &GetPrivacyRequest{ProfileID: "abc123"})
@@ -54,7 +54,7 @@ func TestPrivacyUpdateOmitsUnsetRotatingAdDomains(t *testing.T) {
 	}))
 	defer ts.Close()
 
-	client, err := New(WithBaseURL(ts.URL))
+	client, err := New("k", WithBaseURL(ts.URL))
 	c.NoErr(err)
 
 	err = client.Privacy.Update(context.Background(), &UpdatePrivacyRequest{

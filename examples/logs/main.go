@@ -31,9 +31,7 @@ func run(logger *slog.Logger) error {
 		return errors.New("NEXTDNS_API_KEY and NEXTDNS_PROFILE_ID must be set")
 	}
 
-	opts := []nextdns.ClientOption{
-		nextdns.WithAPIKey(nextdns.Secret(apiKey)),
-	}
+	var opts []nextdns.ClientOption
 	// WithLogger gates SDK request/response tracing on a slog handler;
 	// the SDK only logs at slog.LevelDebug, so callers control verbosity
 	// by choosing the handler's minimum level.
@@ -43,7 +41,7 @@ func run(logger *slog.Logger) error {
 		))
 	}
 
-	client, err := nextdns.New(opts...)
+	client, err := nextdns.New(nextdns.Secret(apiKey), opts...)
 	if err != nil {
 		return fmt.Errorf("client init: %w", err)
 	}
