@@ -11,19 +11,23 @@ const securityAPIPath = "security"
 
 // Security represents the security settings of a profile.
 type Security struct {
-	ThreatIntelligenceFeeds bool            `json:"threatIntelligenceFeeds"`
-	AiThreatDetection       bool            `json:"aiThreatDetection"`
-	GoogleSafeBrowsing      bool            `json:"googleSafeBrowsing"`
-	Cryptojacking           bool            `json:"cryptojacking"`
-	DNSRebinding            bool            `json:"dnsRebinding"`
-	IdnHomographs           bool            `json:"idnHomographs"`
-	Typosquatting           bool            `json:"typosquatting"`
-	Dga                     bool            `json:"dga"`
-	Nrd                     bool            `json:"nrd"`
-	DDNS                    bool            `json:"ddns"`
-	Parking                 bool            `json:"parking"`
-	Csam                    bool            `json:"csam"`
-	Tlds                    []*SecurityTlds `json:"tlds,omitempty"`
+	ThreatIntelligenceFeeds bool `json:"threatIntelligenceFeeds"`
+	AiThreatDetection       bool `json:"aiThreatDetection"`
+	GoogleSafeBrowsing      bool `json:"googleSafeBrowsing"`
+	Cryptojacking           bool `json:"cryptojacking"`
+	DNSRebinding            bool `json:"dnsRebinding"`
+	IdnHomographs           bool `json:"idnHomographs"`
+	Typosquatting           bool `json:"typosquatting"`
+	Dga                     bool `json:"dga"`
+	Nrd                     bool `json:"nrd"`
+	DDNS                    bool `json:"ddns"`
+	Parking                 bool `json:"parking"`
+	// Deprecated: use Settings.Csam; this legacy alias reads and writes the
+	// same value. A request that sends both with different values gets 400
+	// conflictingCsamValues, so when you set Settings.Csam in a profile
+	// Create or Update, set this field to the same value.
+	Csam bool            `json:"csam"`
+	Tlds []*SecurityTlds `json:"tlds,omitempty"`
 }
 
 // UpdateSecurityRequest encapsulates the request for updating security settings.

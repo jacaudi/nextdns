@@ -16,6 +16,10 @@ type Settings struct {
 	Performance *SettingsPerformance `json:"performance,omitempty"`
 	Web3        bool                 `json:"web3"`
 	BAV         bool                 `json:"bav"`
+	// Csam enables CSAM blocking. It replaces Security.Csam; nil leaves the
+	// setting unchanged on Update. If a request also sends Security.Csam, the
+	// two must be equal or the API returns 400 conflictingCsamValues.
+	Csam *bool `json:"csam,omitempty"`
 }
 
 // UpdateSettingsRequest encapsulates the request for updating the settings of a profile.
