@@ -429,17 +429,19 @@ func TestDeleteSendsContentType(t *testing.T) {
 	c.Equal(seenCT, "application/json")
 }
 
-// handleResponse classifies errors by HTTP status first, so a non-JSON error
-// body (the API sends text/plain "Forbidden" for endpoints an API key cannot
-// use) keeps its auth / not-found meaning.
-func TestHandleResponseClassifiesNonJSONErrorsByStatus(t *testing.T) {
+// handleResponse classifies errors by HTTP status first, so an error body it
+// cannot decode (the API sends text/plain "Forbidden" for endpoints an API key
+// cannot use) keeps its auth / not-found meaning.
+func TestHandleResponseClassifiesUndecodableErrorsByStatus(t *testing.T) {
 	tests := []struct {
 		name   string
 		status int
+		body   string
 		check  func(error) bool
 	}{
-		{"403 text/plain is an auth error", http.StatusForbidden, IsAuthError},
-		{"404 text/plain is not found", http.StatusNotFound, IsNotFound},
+		{"403 text/plain is an auth error", http.StatusForbidden, "Forbidden", IsAuthError},
+		{"404 text/plain is not found", http.StatusNotFound, "Not Found", IsNotFound},
+		{"403 JSON of another shape is an auth error", http.StatusForbidden, `{"errors":"denied"}`, IsAuthError},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -448,7 +450,7 @@ func TestHandleResponseClassifiesNonJSONErrorsByStatus(t *testing.T) {
 			ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 				w.Header().Set("Content-Type", "text/plain")
 				w.WriteHeader(tt.status)
-				_, _ = w.Write([]byte(http.StatusText(tt.status)))
+				_, _ = w.Write([]byte(tt.body))
 			}))
 			defer ts.Close()
 
