@@ -300,9 +300,10 @@ func streamTransport(rt http.RoundTripper) http.RoundTripper {
 
 // Stream consumes the /logs/stream SSE endpoint as an iterator.
 // Iteration ends when ctx is cancelled, the connection drops, or the
-// server closes the stream cleanly. A clean server-side close yields
-// (nil, io.EOF) as the final pair; other end states yield a wrapped
-// non-nil error.
+// server closes the stream. A clean close ends iteration without an error;
+// a cancelled ctx yields one error matching ctx.Err(); a dropped connection
+// yields the read error. An event that does not decode yields its error and
+// the stream continues if the caller does.
 //
 // The stream is not subject to the transport's ResponseHeaderTimeout
 // (the server sends headers only with the first event); use ctx to
@@ -317,7 +318,7 @@ func streamTransport(rt http.RoundTripper) http.RoundTripper {
 // bufio.ErrTooLong, which is yielded as the terminal error and ends
 // the stream. The limit is not configurable; callers needing a larger
 // ceiling must use their own SSE reader.
-func (s *LogsService) Stream(ctx context.Context, request *StreamLogsRequest) iter.Seq2[*LogEntry, error] { //nolint:gocyclo // the SSE loop; extracted into readSSE later in this branch
+func (s *LogsService) Stream(ctx context.Context, request *StreamLogsRequest) iter.Seq2[*LogEntry, error] {
 	return func(yield func(*LogEntry, error) bool) {
 		fail := func(err error) bool { return yield(nil, fmt.Errorf("stream logs: %w", err)) }
 		if request == nil {
@@ -369,61 +370,57 @@ func (s *LogsService) Stream(ctx context.Context, request *StreamLogsRequest) it
 			return
 		}
 
-		scanner := bufio.NewScanner(res.Body)
-		// SSE event bodies can be large; raise the buffer ceiling.
-		buf := make([]byte, 0, 64*1024)
-		scanner.Buffer(buf, 1024*1024)
-
-		var dataPayload strings.Builder
-		// lastID is retained across events per SSE spec: an id: line sets
-		// the "last event ID" until the next id: line resets it.
-		var lastID string
-
-		const dataPrefix = "data:"
-		const idPrefix = "id:"
-
-		for scanner.Scan() {
+		stopped := false // the consumer has seen its last pair
+		err = readSSE(res.Body, func(id, data string) bool {
 			if ctx.Err() != nil {
 				fail(ctx.Err())
-				return
+				stopped = true
+				return false
 			}
-			line := scanner.Text()
-			switch {
-			case strings.HasPrefix(line, dataPrefix):
-				payload := strings.TrimPrefix(line, dataPrefix)
-				payload = strings.TrimPrefix(payload, " ") // optional space per SSE spec
-				if dataPayload.Len() > 0 {
-					dataPayload.WriteString("\n")
-				}
-				dataPayload.WriteString(payload)
-			case strings.HasPrefix(line, idPrefix):
-				lastID = strings.TrimPrefix(line, idPrefix)
-				lastID = strings.TrimPrefix(lastID, " ") // optional space per SSE spec
-			case line == "":
-				// Event boundary — emit if we have a payload.
-				if dataPayload.Len() == 0 {
-					continue
-				}
-				entry := &LogEntry{ID: lastID}
-				if err := json.Unmarshal([]byte(dataPayload.String()), entry); err != nil {
-					if !fail(fmt.Errorf("decode event: %w", err)) {
-						return
-					}
-				} else if !yield(entry, nil) {
-					return
-				}
-				dataPayload.Reset()
-				// lastID is intentionally retained across events.
-			default:
-				// SSE comments (lines starting with ":") and unknown
-				// fields are ignored per spec.
+			entry := &LogEntry{ID: id}
+			if err := json.Unmarshal([]byte(data), entry); err != nil {
+				stopped = !fail(fmt.Errorf("decode event: %w", err))
+			} else {
+				stopped = !yield(entry, nil)
 			}
-		}
-
-		if err := scanner.Err(); err != nil {
+			return !stopped
+		})
+		switch {
+		case stopped:
+		case ctx.Err() != nil:
+			fail(ctx.Err())
+		case err != nil:
 			fail(fmt.Errorf("read: %w", err))
-			return
 		}
-		yield(nil, io.EOF)
 	}
+}
+
+// readSSE parses the server-sent events in r and calls emit with each
+// event's id and data, until r ends or emit returns false. Multi-line data is
+// joined with "\n"; an id is kept for later events until the next id line;
+// comments and other fields are ignored; an event without data, or one not
+// ended by a blank line, is not emitted. A line over 1 MiB fails with
+// bufio.ErrTooLong.
+func readSSE(r io.Reader, emit func(id, data string) bool) error {
+	scanner := bufio.NewScanner(r)
+	scanner.Buffer(make([]byte, 0, 64*1024), 1024*1024)
+	var id string
+	var data strings.Builder
+	for scanner.Scan() {
+		line := scanner.Text()
+		if v, ok := strings.CutPrefix(line, "data:"); ok {
+			if data.Len() > 0 {
+				data.WriteByte('\n')
+			}
+			data.WriteString(strings.TrimPrefix(v, " ")) // one optional space per the SSE spec
+		} else if v, ok := strings.CutPrefix(line, "id:"); ok {
+			id = strings.TrimPrefix(v, " ")
+		} else if line == "" && data.Len() > 0 {
+			if !emit(id, data.String()) {
+				return nil
+			}
+			data.Reset()
+		}
+	}
+	return scanner.Err()
 }

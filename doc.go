@@ -51,7 +51,6 @@
 //
 //	var lastID string
 //	for entry, err := range client.Logs.Stream(ctx, req) {
-//	    if errors.Is(err, io.EOF) { break }
 //	    if err != nil { /* resume with lastID */ break }
 //	    lastID = entry.ID
 //	    process(entry)
@@ -59,7 +58,7 @@
 //
 // Each LogEntry carries the SSE event id in entry.ID. Pass that id as
 // StreamLogsRequest.LastID on a subsequent call to resume after a drop.
-// On clean server-initiated EOF, the iterator yields (nil, io.EOF).
+// When the server closes the stream cleanly, iteration ends without an error.
 //
 // The streaming HTTP client clones the configured client and zeroes its
 // Timeout. When the transport is an *http.Transport (the SDK default, or

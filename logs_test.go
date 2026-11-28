@@ -379,34 +379,6 @@ func TestLogsStreamExposesEventID(t *testing.T) {
 	c.Equal(got[1].ID, "evt-002")
 }
 
-func TestLogsStreamYieldsEOFOnCleanEnd(t *testing.T) {
-	c := is.New(t)
-
-	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
-		w.Header().Set("Content-Type", "text/event-stream")
-		w.WriteHeader(http.StatusOK)
-		flusher, _ := w.(http.Flusher)
-
-		_, _ = w.Write([]byte("data: {\"domain\":\"x.com\"}\n\n"))
-		flusher.Flush()
-		// Handler returns — server closes the connection cleanly.
-	}))
-	defer ts.Close()
-
-	client, err := New("k", WithBaseURL(ts.URL))
-	c.NoErr(err)
-
-	var lastErr error
-	for _, err := range client.Logs.Stream(context.Background(), &StreamLogsRequest{ProfileID: "abc"}) {
-		if err != nil {
-			lastErr = err
-			break
-		}
-	}
-
-	c.True(errors.Is(lastErr, io.EOF))
-}
-
 func TestLogsStreamRequestErrors(t *testing.T) {
 	const prefix = "GET /profiles/abc/logs/stream: "
 
@@ -476,12 +448,7 @@ func TestLogsStreamIgnoresResponseHeaderTimeout(t *testing.T) {
 
 	var got []*LogEntry
 	for entry, err := range client.Logs.Stream(context.Background(), &StreamLogsRequest{ProfileID: "abc"}) {
-		if err != nil {
-			if !errors.Is(err, io.EOF) {
-				t.Fatalf("stream ended with %v, want io.EOF", err)
-			}
-			break
-		}
+		c.NoErr(err) // a clean close ends the stream without an error
 		got = append(got, entry)
 	}
 
@@ -675,4 +642,103 @@ func TestDownloadDebugLogOmitsLocation(t *testing.T) {
 	c.NoErr(err)
 	c.Equal(string(got), "a,b\n")
 	c.True(!strings.Contains(buf.String(), "SECRETTOKEN"))
+}
+
+type sseEvent struct{ id, data string }
+
+func TestReadSSE(t *testing.T) {
+	tests := []struct {
+		name  string
+		give  string
+		limit int // emit returns false once it has seen limit events; 0 means never
+		want  []sseEvent
+	}{
+		{"one_event", "id: a\ndata: {\"x\":1}\n\n", 0, []sseEvent{{"a", `{"x":1}`}}},
+		{"multi_line_data", "data: 1\ndata: 2\n\n", 0, []sseEvent{{"", "1\n2"}}},
+		{"comment_ignored", ": comment\n", 0, nil},
+		{"id_retained", "id: a\ndata: 1\n\ndata: 2\n\n", 0, []sseEvent{{"a", "1"}, {"a", "2"}}},
+		{"unterminated_event_dropped", "data: 1\n", 0, nil},
+		{"emit_stops", "data: 1\n\ndata: 2\n\n", 1, []sseEvent{{"", "1"}}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			c := is.New(t)
+			var got []sseEvent
+			err := readSSE(strings.NewReader(tt.give), func(id, data string) bool {
+				got = append(got, sseEvent{id, data})
+				return tt.limit == 0 || len(got) < tt.limit
+			})
+			c.NoErr(err)
+			c.Equal(got, tt.want)
+		})
+	}
+}
+
+const streamEvent = `data: {"timestamp":"2026-11-28T01:00:00.000Z","domain":"example.com","root":"example.com","encrypted":true,"protocol":"DNS-over-HTTPS","status":"default"}` + "\n\n"
+
+// streamItems collects every pair Stream yields; cancel, when set, runs after
+// the first entry.
+func streamItems(ctx context.Context, t *testing.T, url string, cancel context.CancelFunc) ([]*LogEntry, []error) {
+	t.Helper()
+	client, err := New("k", WithBaseURL(url))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var entries []*LogEntry
+	var errs []error
+	for entry, err := range client.Logs.Stream(ctx, &StreamLogsRequest{ProfileID: "abc123"}) {
+		if err != nil {
+			errs = append(errs, err)
+			continue
+		}
+		entries = append(entries, entry)
+		if cancel != nil {
+			cancel()
+		}
+	}
+	return entries, errs
+}
+
+func TestStreamEndStates(t *testing.T) {
+	t.Run("clean_close", func(t *testing.T) {
+		c := is.New(t)
+		ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+			_, _ = w.Write([]byte("id: a\n" + streamEvent + "id: b\n" + streamEvent))
+		}))
+		defer ts.Close()
+
+		entries, errs := streamItems(t.Context(), t, ts.URL, nil)
+		c.Equal(len(entries), 2)
+		c.Equal(len(errs), 0)
+	})
+
+	t.Run("unterminated_final_event", func(t *testing.T) {
+		c := is.New(t)
+		ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+			_, _ = w.Write([]byte(streamEvent + `data: {"domain":"dropped.example.com"}` + "\n"))
+		}))
+		defer ts.Close()
+
+		entries, errs := streamItems(t.Context(), t, ts.URL, nil)
+		c.Equal(len(entries), 1)
+		c.Equal(len(errs), 0)
+	})
+
+	t.Run("cancelled", func(t *testing.T) {
+		c := is.New(t)
+		ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			_, _ = w.Write([]byte(streamEvent))
+			_ = http.NewResponseController(w).Flush()
+			<-r.Context().Done() // hold the connection open
+		}))
+		defer ts.Close()
+
+		ctx, cancel := context.WithCancel(t.Context())
+		defer cancel()
+		entries, errs := streamItems(ctx, t, ts.URL, cancel)
+		c.Equal(len(entries), 1)
+		c.Equal(len(errs), 1)
+		c.True(errors.Is(errs[0], context.Canceled))
+		c.True(strings.HasPrefix(errs[0].Error(), "stream logs: ")) //nolint:tricorder // errstrcmp: the operation prefix is the contract
+	})
 }

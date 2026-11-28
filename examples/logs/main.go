@@ -21,7 +21,7 @@ func main() {
 	}
 }
 
-func run(logger *slog.Logger) error {
+func run(_ *slog.Logger) error {
 	if len(os.Args) < 2 {
 		return errors.New("usage: logs <query|download|stream>")
 	}
@@ -52,7 +52,7 @@ func run(logger *slog.Logger) error {
 	case "download":
 		return downloadLogs(client, profileID)
 	case "stream":
-		return streamLogs(logger, client, profileID)
+		return streamLogs(client, profileID)
 	default:
 		return fmt.Errorf("unknown command %q", os.Args[1])
 	}
@@ -93,7 +93,7 @@ func downloadLogs(client *nextdns.Client, profileID string) (err error) {
 	return nil
 }
 
-func streamLogs(logger *slog.Logger, client *nextdns.Client, profileID string) error {
+func streamLogs(client *nextdns.Client, profileID string) error {
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
 
@@ -103,10 +103,6 @@ func streamLogs(logger *slog.Logger, client *nextdns.Client, profileID string) e
 		ProfileID: profileID,
 		LastID:    lastID,
 	}) {
-		if errors.Is(err, io.EOF) {
-			logger.InfoContext(ctx, "stream ended cleanly", "last_id", lastID)
-			return nil
-		}
 		if err != nil {
 			if ctx.Err() != nil {
 				return nil // Ctrl-C is the documented way to stop
@@ -116,5 +112,6 @@ func streamLogs(logger *slog.Logger, client *nextdns.Client, profileID string) e
 		lastID = entry.ID
 		fmt.Printf("%s %s %s %s\n", entry.Timestamp.Format("15:04:05"), entry.Status, entry.Protocol, entry.Domain)
 	}
+	fmt.Printf("Stream ended (last id %s).\n", lastID)
 	return nil
 }
