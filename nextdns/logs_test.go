@@ -502,3 +502,63 @@ func TestLogsStreamIgnoresResponseHeaderTimeout(t *testing.T) {
 	c.Equal(got[0].Domain, "example.com")
 	c.Equal(transport.ResponseHeaderTimeout, 50*time.Millisecond) // caller's transport untouched
 }
+
+// With raw=1 the API adds the query type and DNSSEC status to every row.
+func TestLogsGetRawDecodesTypeAndDNSSEC(t *testing.T) {
+	c := is.New(t)
+
+	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		c.Equal(r.URL.Query().Get("raw"), "1")
+		w.WriteHeader(http.StatusOK)
+		_, err := w.Write([]byte(`{"data":[
+			{"timestamp":"2026-11-28T01:00:00.000Z","domain":"www.example.com","root":"example.com","type":"HTTPS","dnssec":false,"encrypted":true,"protocol":"DNS-over-HTTPS","device":{"id":"8TD1G","name":"Laptop"},"status":"default","reasons":[]},
+			{"timestamp":"2026-11-28T00:59:59.000Z","domain":"www.example.com","root":"example.com","type":"AAAA","dnssec":true,"encrypted":true,"protocol":"DNS-over-HTTPS","device":{"id":"8TD1G","name":"Laptop"},"status":"default","reasons":[]}
+		],"meta":{"pagination":{"cursor":null},"stream":{"id":"64v32d9r6rwkcctg6cu38e9g6"}}}`))
+		c.NoErr(err)
+	}))
+	defer ts.Close()
+
+	client, err := New(WithBaseURL(ts.URL))
+	c.NoErr(err)
+
+	resp, err := client.Logs.Get(context.Background(), &GetLogsRequest{ProfileID: "abc", Options: &LogsQueryOptions{Raw: true}})
+	c.NoErr(err)
+	c.Equal(resp.Data[0].Type, "HTTPS")
+	c.Equal(resp.Data[0].DNSSEC, false)
+	c.Equal(resp.Data[1].Type, "AAAA")
+	c.Equal(resp.Data[1].DNSSEC, true)
+}
+
+func TestLogsStreamSendsFilters(t *testing.T) {
+	c := is.New(t)
+
+	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		q := r.URL.Query()
+		c.Equal(q.Get("status"), "blocked")
+		c.Equal(q.Get("search"), "example")
+		c.Equal(q.Get("raw"), "1")
+		w.Header().Set("Content-Type", "text/event-stream")
+		w.WriteHeader(http.StatusOK)
+		_, _ = w.Write([]byte("id: 64v32d9r6rwkcctg6cu38e9g7\ndata: {\"timestamp\":\"2026-11-28T01:00:00.000Z\",\"domain\":\"ads.example.com\",\"root\":\"example.com\",\"type\":\"A\",\"dnssec\":false,\"encrypted\":true,\"protocol\":\"DNS-over-HTTPS\",\"status\":\"blocked\",\"reasons\":[{\"id\":\"blocklist:nextdns-recommended\",\"name\":\"NextDNS Ads & Trackers Blocklist\"}]}\n\n"))
+	}))
+	defer ts.Close()
+
+	client, err := New(WithBaseURL(ts.URL))
+	c.NoErr(err)
+
+	var got []*LogEntry
+	for entry, err := range client.Logs.Stream(context.Background(), &StreamLogsRequest{
+		ProfileID: "abc",
+		Status:    StatusBlocked,
+		Search:    "example",
+		Raw:       true,
+	}) {
+		if err != nil {
+			break
+		}
+		got = append(got, entry)
+	}
+	c.Equal(len(got), 1)
+	c.Equal(got[0].Status, StatusBlocked)
+	c.Equal(got[0].Type, "A")
+}

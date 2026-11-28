@@ -44,6 +44,12 @@ type LogEntry struct {
 	Device    *LogDevice  `json:"device,omitempty"`
 	Status    LogStatus   `json:"status"`
 	Reasons   []LogReason `json:"reasons,omitempty"`
+
+	// Type (e.g. "A", "AAAA", "HTTPS") and DNSSEC are sent only for raw
+	// queries (LogsQueryOptions.Raw, StreamLogsRequest.Raw); otherwise they
+	// are empty and false.
+	Type   string `json:"type,omitempty"`
+	DNSSEC bool   `json:"dnssec,omitempty"`
 }
 
 // LogsQueryOptions contains parameters for querying logs.
@@ -111,8 +117,11 @@ type DownloadLogsURLResponse struct {
 // StreamLogsRequest encapsulates a request to /logs/stream.
 type StreamLogsRequest struct {
 	ProfileID string
-	Device    string // optional device filter
-	LastID    string // optional; resume from this SSE event id
+	Device    string    // optional device filter
+	LastID    string    // optional; resume from this SSE event id
+	Status    LogStatus // optional status filter
+	Search    string    // optional domain search (partial matching supported)
+	Raw       bool      // when true, stream all DNS queries (raw=1), as LogsQueryOptions.Raw
 }
 
 // LogsService provides access to NextDNS query logs.
@@ -338,6 +347,15 @@ func (s *logsService) Stream(ctx context.Context, request *StreamLogsRequest) it
 		}
 		if request.LastID != "" {
 			query.Set("id", request.LastID)
+		}
+		if request.Status != "" {
+			query.Set("status", string(request.Status))
+		}
+		if request.Search != "" {
+			query.Set("search", request.Search)
+		}
+		if request.Raw {
+			query.Set("raw", "1")
 		}
 
 		req, err := s.client.newRequest(http.MethodGet, path, query, nil)
