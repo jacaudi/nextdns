@@ -15,8 +15,8 @@ func TestAnalyticsResponseUnmarshal(t *testing.T) {
 
 	jsonData := `{
 		"data": [
-			{"id": "default", "queries": 1000},
-			{"id": "blocked", "name": "Blocked", "queries": 50}
+			{"status": "default", "queries": 1000},
+			{"status": "blocked", "queries": 50}
 		],
 		"meta": {
 			"pagination": {"cursor": "abc123"}
@@ -30,7 +30,7 @@ func TestAnalyticsResponseUnmarshal(t *testing.T) {
 	c.Equal(len(resp.Data), 2)
 	c.Equal(resp.Data[0].ID, "default")
 	c.Equal(resp.Data[0].Queries, 1000)
-	c.Equal(resp.Data[1].Name, "Blocked")
+	c.Equal(resp.Data[1].ID, "blocked")
 	c.Equal(resp.Meta.Pagination.Cursor, "abc123")
 }
 
@@ -39,10 +39,10 @@ func TestAnalyticsTimeSeriesResponseUnmarshal(t *testing.T) {
 
 	jsonData := `{
 		"data": [
-			{"id": "default", "queries": [100, 150, 200]}
+			{"status": "default", "queries": [100, 150, 200]}
 		],
 		"meta": {
-			"pagination": {"cursor": ""},
+			"pagination": {"cursor": null},
 			"series": {
 				"times": ["2024-01-01T00:00:00Z", "2024-01-01T01:00:00Z", "2024-01-01T02:00:00Z"],
 				"interval": 3600
@@ -72,11 +72,11 @@ func TestAnalyticsGetStatus(t *testing.T) {
 		w.WriteHeader(http.StatusOK)
 		resp := `{
 			"data": [
-				{"id": "default", "queries": 1000},
-				{"id": "blocked", "queries": 50},
-				{"id": "allowed", "queries": 25}
+				{"status": "default", "queries": 1000},
+				{"status": "blocked", "queries": 50},
+				{"status": "allowed", "queries": 25}
 			],
-			"meta": {"pagination": {"cursor": ""}}
+			"meta": {"pagination": {"cursor": null}}
 		}`
 		_, err := w.Write([]byte(resp))
 		c.NoErr(err)
@@ -95,6 +95,7 @@ func TestAnalyticsGetStatus(t *testing.T) {
 	c.Equal(len(resp.Data), 3)
 	c.Equal(resp.Data[0].ID, "default")
 	c.Equal(resp.Data[0].Queries, 1000)
+	c.Equal(resp.Data[2].ID, "allowed")
 }
 
 func TestAnalyticsGetStatusWithOptions(t *testing.T) {
@@ -139,8 +140,8 @@ func TestAnalyticsGetStatusSeries(t *testing.T) {
 		w.WriteHeader(http.StatusOK)
 		resp := `{
 			"data": [
-				{"id": "default", "queries": [100, 150, 200]},
-				{"id": "blocked", "queries": [10, 15, 20]}
+				{"status": "default", "queries": [100, 150, 200]},
+				{"status": "blocked", "queries": [10, 15, 20]}
 			],
 			"meta": {
 				"pagination": {"cursor": ""},
@@ -184,8 +185,9 @@ func TestAnalyticsGetDomains(t *testing.T) {
 		w.WriteHeader(http.StatusOK)
 		resp := `{
 			"data": [
-				{"id": "example.com", "queries": 500},
-				{"id": "test.com", "queries": 300}
+				{"domain": "example.com", "queries": 500},
+				{"domain": "www.example.org", "root": "example.org", "queries": 300},
+				{"domain": "graph.facebook.com", "root": "facebook.com", "tracker": "facebook", "queries": 30}
 			],
 			"meta": {"pagination": {"cursor": ""}}
 		}`
@@ -205,8 +207,12 @@ func TestAnalyticsGetDomains(t *testing.T) {
 	})
 
 	c.NoErr(err)
-	c.Equal(len(resp.Data), 2)
+	c.Equal(len(resp.Data), 3)
 	c.Equal(resp.Data[0].ID, "example.com")
+	c.Equal(resp.Data[0].Root, "") // the API omits root when the domain is itself a root
+	c.Equal(resp.Data[1].ID, "www.example.org")
+	c.Equal(resp.Data[1].Root, "example.org")
+	c.Equal(resp.Data[2].Tracker, "facebook")
 }
 
 func TestAnalyticsGetDomainsSeries(t *testing.T) {
@@ -313,8 +319,8 @@ func TestAnalyticsGetDestinations(t *testing.T) {
 		w.WriteHeader(http.StatusOK)
 		resp := `{
 			"data": [
-				{"id": "US", "name": "United States", "queries": 5000},
-				{"id": "DE", "name": "Germany", "queries": 1000}
+				{"code": "US", "name": "United States", "domains": ["www.apple.com", "itunes.apple.com"], "queries": 5000},
+				{"code": "DE", "name": "Germany", "domains": ["www.example.de"], "queries": 1000}
 			],
 			"meta": {"pagination": {"cursor": ""}}
 		}`
@@ -338,6 +344,39 @@ func TestAnalyticsGetDestinations(t *testing.T) {
 	c.Equal(resp.Data[0].Name, "United States")
 }
 
+func TestAnalyticsGetDestinationsGAFAM(t *testing.T) {
+	c := is.New(t)
+
+	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		c.Equal(r.URL.Query().Get("type"), "gafam")
+
+		w.WriteHeader(http.StatusOK)
+		resp := `{
+			"data": [
+				{"company": "others", "queries": 478732},
+				{"company": "apple", "queries": 284832}
+			],
+			"meta": {"pagination": {"cursor": null}}
+		}`
+		_, err := w.Write([]byte(resp))
+		c.NoErr(err)
+	}))
+	defer ts.Close()
+
+	client, err := New(WithBaseURL(ts.URL))
+	c.NoErr(err)
+
+	resp, err := client.Analytics.GetDestinations(context.Background(), &GetAnalyticsDestinationsRequest{
+		ProfileID: "abc123",
+		Type:      DestinationGAFAM,
+	})
+	c.NoErr(err)
+	c.Equal(len(resp.Data), 2)
+	c.Equal(resp.Data[0].ID, "others")
+	c.Equal(resp.Data[1].ID, "apple")
+	c.Equal(resp.Data[1].Name, "") // gafam rows carry no name
+}
+
 func TestAnalyticsGetDestinationsSeries(t *testing.T) {
 	c := is.New(t)
 
@@ -347,7 +386,7 @@ func TestAnalyticsGetDestinationsSeries(t *testing.T) {
 
 		w.WriteHeader(http.StatusOK)
 		resp := `{
-			"data": [{"id": "google", "name": "Google", "queries": [100, 200]}],
+			"data": [{"company": "google", "queries": [100, 200]}],
 			"meta": {
 				"pagination": {"cursor": ""},
 				"series": {"times": ["2024-01-01T00:00:00Z"], "interval": 3600}
@@ -369,7 +408,38 @@ func TestAnalyticsGetDestinationsSeries(t *testing.T) {
 
 	c.NoErr(err)
 	c.Equal(len(resp.Data), 1)
-	c.Equal(resp.Data[0].Name, "Google")
+	c.Equal(resp.Data[0].ID, "google")
+}
+
+func TestAnalyticsGetDestinationsSeriesCountries(t *testing.T) {
+	c := is.New(t)
+
+	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusOK)
+		// Country series rows carry no "domains".
+		resp := `{
+			"data": [{"code": "US", "name": "United States", "queries": [100, 200]}],
+			"meta": {
+				"pagination": {"cursor": null},
+				"series": {"times": ["2024-01-01T00:00:00Z", "2024-01-01T01:00:00Z"], "interval": 3600}
+			}
+		}`
+		_, err := w.Write([]byte(resp))
+		c.NoErr(err)
+	}))
+	defer ts.Close()
+
+	client, err := New(WithBaseURL(ts.URL))
+	c.NoErr(err)
+
+	resp, err := client.Analytics.GetDestinationsSeries(context.Background(), &GetAnalyticsDestinationsTimeSeriesRequest{
+		ProfileID: "abc123",
+		Type:      DestinationCountries,
+	})
+	c.NoErr(err)
+	c.Equal(resp.Data[0].ID, "US")
+	c.Equal(resp.Data[0].Name, "United States")
+	c.Equal(resp.Data[0].Queries, []int{100, 200})
 }
 
 func TestAnalyticsGetQueryTypes(t *testing.T) {
@@ -381,8 +451,8 @@ func TestAnalyticsGetQueryTypes(t *testing.T) {
 		w.WriteHeader(http.StatusOK)
 		resp := `{
 			"data": [
-				{"id": "A", "queries": 5000},
-				{"id": "AAAA", "queries": 3000}
+				{"type": 1, "name": "A", "queries": 5000},
+				{"type": 28, "name": "AAAA", "queries": 3000}
 			],
 			"meta": {"pagination": {"cursor": ""}}
 		}`
@@ -397,7 +467,9 @@ func TestAnalyticsGetQueryTypes(t *testing.T) {
 	resp, err := client.Analytics.GetQueryTypes(context.Background(), &GetAnalyticsRequest{ProfileID: "abc123"})
 	c.NoErr(err)
 	c.Equal(len(resp.Data), 2)
-	c.Equal(resp.Data[0].ID, "A")
+	c.Equal(resp.Data[0].ID, "1") // the numeric DNS type, as a string
+	c.Equal(resp.Data[1].ID, "28")
+	c.Equal(resp.Data[1].Name, "AAAA")
 }
 
 func TestAnalyticsGetQueryTypesSeries(t *testing.T) {
@@ -408,7 +480,7 @@ func TestAnalyticsGetQueryTypesSeries(t *testing.T) {
 
 		w.WriteHeader(http.StatusOK)
 		resp := `{
-			"data": [{"id": "A", "queries": [100, 200]}],
+			"data": [{"type": 1, "name": "A", "queries": [100, 200]}],
 			"meta": {"pagination": {"cursor": ""}, "series": {"times": [], "interval": 3600}}
 		}`
 		_, err := w.Write([]byte(resp))
@@ -422,6 +494,8 @@ func TestAnalyticsGetQueryTypesSeries(t *testing.T) {
 	resp, err := client.Analytics.GetQueryTypesSeries(context.Background(), &GetAnalyticsTimeSeriesRequest{ProfileID: "abc123"})
 	c.NoErr(err)
 	c.Equal(len(resp.Data), 1)
+	c.Equal(resp.Data[0].ID, "1")
+	c.Equal(resp.Data[0].Name, "A")
 	c.Equal(resp.Series.Interval, 3600)
 }
 
@@ -434,7 +508,7 @@ func TestAnalyticsGetReasons(t *testing.T) {
 		w.WriteHeader(http.StatusOK)
 		resp := `{
 			"data": [
-				{"id": "blocklist:nextdns-recommended", "queries": 5000}
+				{"id": "blocklist:nextdns-recommended", "name": "NextDNS Ads & Trackers Blocklist", "queries": 5000}
 			],
 			"meta": {"pagination": {"cursor": ""}}
 		}`
@@ -460,7 +534,7 @@ func TestAnalyticsGetReasonsSeries(t *testing.T) {
 
 		w.WriteHeader(http.StatusOK)
 		resp := `{
-			"data": [{"id": "blocklist:nextdns-recommended", "queries": [100, 200]}],
+			"data": [{"id": "blocklist:nextdns-recommended", "name": "NextDNS Ads & Trackers Blocklist", "queries": [100, 200]}],
 			"meta": {"pagination": {"cursor": ""}, "series": {"times": [], "interval": 3600}}
 		}`
 		_, err := w.Write([]byte(resp))
@@ -485,7 +559,12 @@ func TestAnalyticsGetIPs(t *testing.T) {
 
 		w.WriteHeader(http.StatusOK)
 		resp := `{
-			"data": [{"id": "192.0.2.1", "queries": 1000}],
+			"data": [{
+				"ip": "192.0.2.1",
+				"network": {"cellular": false, "vpn": false, "isp": "Example ISP", "asn": 64496},
+				"geo": {"latitude": 48.8998, "longitude": 2.703, "countryCode": "FR", "country": "France", "city": "Gagny"},
+				"queries": 1000
+			}],
 			"meta": {"pagination": {"cursor": ""}}
 		}`
 		_, err := w.Write([]byte(resp))
@@ -510,7 +589,7 @@ func TestAnalyticsGetIPsSeries(t *testing.T) {
 
 		w.WriteHeader(http.StatusOK)
 		resp := `{
-			"data": [{"id": "192.0.2.1", "queries": [50, 100]}],
+			"data": [{"ip": "192.0.2.1", "queries": [50, 100]}],
 			"meta": {"pagination": {"cursor": ""}, "series": {"times": [], "interval": 3600}}
 		}`
 		_, err := w.Write([]byte(resp))
@@ -524,6 +603,7 @@ func TestAnalyticsGetIPsSeries(t *testing.T) {
 	resp, err := client.Analytics.GetIPsSeries(context.Background(), &GetAnalyticsTimeSeriesRequest{ProfileID: "abc123"})
 	c.NoErr(err)
 	c.Equal(len(resp.Data), 1)
+	c.Equal(resp.Data[0].ID, "192.0.2.1")
 	c.Equal(resp.Series.Interval, 3600)
 }
 
