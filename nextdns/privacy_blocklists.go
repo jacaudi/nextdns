@@ -22,6 +22,8 @@ type PrivacyBlocklists struct {
 	Website   string     `json:"website,omitempty"`
 	Entries   int        `json:"entries,omitempty"`
 	UpdatedOn *time.Time `json:"updatedOn,omitempty"`
+	// Description is read-only; the API returns it on Get.
+	Description string `json:"description,omitempty"`
 }
 
 // CreatePrivacyBlocklistsRequest encapsulates the request for creating a privacy blocklist.
