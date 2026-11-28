@@ -61,12 +61,12 @@ func (s *SecurityService) Get(ctx context.Context, request *GetSecurityRequest) 
 		return nil, fmt.Errorf("get security: %w", errNilRequest)
 	}
 	path := fmt.Sprintf("%s/%s", profileAPIPath(request.ProfileID), securityAPIPath)
-	req, err := s.client.newRequest(http.MethodGet, path, nil, nil)
+	req, err := s.client.newRequest(ctx, http.MethodGet, path, nil, nil)
 	if err != nil {
 		return nil, fmt.Errorf("get security: %w", err)
 	}
 
-	response := securityResponse{}
+	var response securityResponse
 	err = s.client.do(ctx, req, &response)
 	if err != nil {
 		return nil, fmt.Errorf("get security: %w", err)
@@ -81,7 +81,7 @@ func (s *SecurityService) Update(ctx context.Context, request *UpdateSecurityReq
 		return fmt.Errorf("update security: %w", errNilRequest)
 	}
 	path := fmt.Sprintf("%s/%s", profileAPIPath(request.ProfileID), securityAPIPath)
-	req, err := s.client.newRequest(http.MethodPatch, path, nil, request.Security)
+	req, err := s.client.newRequest(ctx, http.MethodPatch, path, nil, request.Security)
 	if err != nil {
 		return fmt.Errorf("update security: %w", err)
 	}

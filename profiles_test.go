@@ -1,7 +1,6 @@
 package nextdns
 
 import (
-	"context"
 	"encoding/json"
 	"io"
 	"maps"
@@ -52,7 +51,7 @@ func TestProfilesGet(t *testing.T) {
 	client, err := New("k", WithBaseURL(ts.URL))
 	c.NoErr(err)
 
-	ctx := context.Background()
+	ctx := t.Context()
 	profile, err := client.Profiles.Get(ctx, &GetProfileRequest{ProfileID: "abc123"})
 
 	c.NoErr(err)
@@ -77,7 +76,7 @@ func TestProfilesListNilRequest(t *testing.T) {
 	client, err := New("k", WithBaseURL(ts.URL))
 	c.NoErr(err)
 
-	ctx := context.Background()
+	ctx := t.Context()
 	response, err := client.Profiles.List(ctx, nil)
 
 	c.NoErr(err)
@@ -101,7 +100,7 @@ func TestProfilesGetReturnsID(t *testing.T) {
 	client, err := New("k", WithBaseURL(ts.URL))
 	c.NoErr(err)
 
-	ctx := context.Background()
+	ctx := t.Context()
 	profile, err := client.Profiles.Get(ctx, &GetProfileRequest{ProfileID: "abc123"})
 
 	c.NoErr(err)
@@ -124,7 +123,7 @@ func TestProfilesUpdateOmitsIDFromBody(t *testing.T) {
 	c.NoErr(err)
 
 	// Get-mutate-Update pattern: ID is populated from a previous Get.
-	err = client.Profiles.Update(context.Background(), &UpdateProfileRequest{
+	err = client.Profiles.Update(t.Context(), &UpdateProfileRequest{
 		ProfileID: "abc",
 		Profile: &Profile{
 			ID:   "abc", // populated by Get

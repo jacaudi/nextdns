@@ -49,7 +49,7 @@ type LogEntry struct {
 	// queries (LogsQueryOptions.Raw, StreamLogsRequest.Raw); otherwise they
 	// are empty and false.
 	Type   string `json:"type,omitempty"`
-	DNSSEC bool   `json:"dnssec,omitempty"`
+	DNSSEC bool   `json:"dnssec,omitzero"`
 }
 
 // LogsQueryOptions contains parameters for querying logs.
@@ -177,12 +177,12 @@ func (s *LogsService) Get(ctx context.Context, request *GetLogsRequest) (*LogsRe
 	path := logsPath(request.ProfileID)
 	query := buildLogsQuery(request.Options)
 
-	req, err := s.client.newRequest(http.MethodGet, path, query, nil)
+	req, err := s.client.newRequest(ctx, http.MethodGet, path, query, nil)
 	if err != nil {
 		return nil, fmt.Errorf("get logs: %w", err)
 	}
 
-	response := logsResponse{}
+	var response logsResponse
 	err = s.client.do(ctx, req, &response)
 	if err != nil {
 		return nil, fmt.Errorf("get logs: %w", err)
@@ -202,7 +202,7 @@ func (s *LogsService) Clear(ctx context.Context, request *ClearLogsRequest) erro
 	}
 	path := logsPath(request.ProfileID)
 
-	req, err := s.client.newRequest(http.MethodDelete, path, nil, nil)
+	req, err := s.client.newRequest(ctx, http.MethodDelete, path, nil, nil)
 	if err != nil {
 		return fmt.Errorf("clear logs: %w", err)
 	}
@@ -226,13 +226,12 @@ func (s *LogsService) Download(ctx context.Context, request *DownloadLogsRequest
 	if request == nil {
 		return nil, fmt.Errorf("download logs: %w", errNilRequest)
 	}
-	path := fmt.Sprintf("%s/download", logsPath(request.ProfileID))
+	path := logsPath(request.ProfileID) + "/download"
 
-	req, err := s.client.newRequest(http.MethodGet, path, nil, nil)
+	req, err := s.client.newRequest(ctx, http.MethodGet, path, nil, nil)
 	if err != nil {
 		return nil, fmt.Errorf("download logs: %w", err)
 	}
-	req = req.WithContext(ctx)
 
 	downloadClient := *s.client.client
 	downloadClient.Timeout = 0
@@ -245,7 +244,7 @@ func (s *LogsService) Download(ctx context.Context, request *DownloadLogsRequest
 	}
 
 	if res.StatusCode >= 400 {
-		defer func() { _ = res.Body.Close() }()
+		defer res.Body.Close() //nolint:errcheck // a response body's Close error carries nothing the caller can act on
 		return nil, fmt.Errorf("download logs: %w", requestError(req, s.client.parseErrorResponse(res)))
 	}
 
@@ -258,11 +257,11 @@ func (s *LogsService) DownloadURL(ctx context.Context, request *DownloadLogsRequ
 	if request == nil {
 		return nil, fmt.Errorf("get logs download url: %w", errNilRequest)
 	}
-	path := fmt.Sprintf("%s/download", logsPath(request.ProfileID))
+	path := logsPath(request.ProfileID) + "/download"
 	query := url.Values{}
 	query.Set("redirect", "0")
 
-	req, err := s.client.newRequest(http.MethodGet, path, query, nil)
+	req, err := s.client.newRequest(ctx, http.MethodGet, path, query, nil)
 	if err != nil {
 		return nil, fmt.Errorf("get logs download url: %w", err)
 	}
@@ -325,7 +324,7 @@ func (s *LogsService) Stream(ctx context.Context, request *StreamLogsRequest) it
 			fail(errNilRequest)
 			return
 		}
-		path := fmt.Sprintf("%s/stream", logsPath(request.ProfileID))
+		path := logsPath(request.ProfileID) + "/stream"
 		query := url.Values{}
 		if request.Device != "" {
 			query.Set("device", request.Device)
@@ -343,12 +342,11 @@ func (s *LogsService) Stream(ctx context.Context, request *StreamLogsRequest) it
 			query.Set("raw", "1")
 		}
 
-		req, err := s.client.newRequest(http.MethodGet, path, query, nil)
+		req, err := s.client.newRequest(ctx, http.MethodGet, path, query, nil)
 		if err != nil {
 			fail(err)
 			return
 		}
-		req = req.WithContext(ctx)
 		req.Header.Set("Accept", "text/event-stream")
 
 		// SSE connections are long-lived; do NOT use the default Client.Timeout
@@ -363,7 +361,7 @@ func (s *LogsService) Stream(ctx context.Context, request *StreamLogsRequest) it
 			fail(requestError(req, err))
 			return
 		}
-		defer func() { _ = res.Body.Close() }()
+		defer res.Body.Close() //nolint:errcheck // a response body's Close error carries nothing the caller can act on
 
 		if res.StatusCode != http.StatusOK {
 			fail(requestError(req, s.client.parseErrorResponse(res)))

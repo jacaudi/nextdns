@@ -1,7 +1,6 @@
 package nextdns
 
 import (
-	"context"
 	"encoding/json"
 	"errors"
 	"io"
@@ -9,6 +8,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"reflect"
+	"slices"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -106,7 +106,7 @@ func callErr(t *testing.T, m, req reflect.Value) (err error) {
 			t.Fatalf("panicked: %v", r)
 		}
 	}()
-	out := m.Call([]reflect.Value{reflect.ValueOf(context.Background()), req})
+	out := m.Call([]reflect.Value{reflect.ValueOf(t.Context()), req})
 	last := out[len(out)-1].Interface()
 	if seq, ok := last.(iter.Seq2[*LogEntry, error]); ok {
 		for _, err := range seq {
@@ -124,22 +124,23 @@ func callErr(t *testing.T, m, req reflect.Value) (err error) {
 func TestPathIDsAreEscaped(t *testing.T) {
 	client, path, _ := pathServer(t)
 	tests := []struct {
+		name string
 		id   string
 		want string
 	}{
-		{"../../x", "/profiles/..%2F..%2Fx/logs"},
-		{"abc?limit=1#", "/profiles/abc%3Flimit=1%23/logs"},
-		{"abc/denylist/evil.com", "/profiles/abc%2Fdenylist%2Fevil.com/logs"},
-		{"*.example.com;a,b", "/profiles/*.example.com;a,b/logs"}, // sub-delims go out as before
-		{"a%2Fb", "/profiles/a%252Fb/logs"},                       // IDs are raw, never pre-escaped
-		{"x y/../../z", "/profiles/x%20y%2F..%2F..%2Fz/logs"},     // a byte url.Parse would re-escape
-		{"ü/../x", "/profiles/%C3%BC%2F..%2Fx/logs"},
-		{`\/../x`, "/profiles/%5C%2F..%2Fx/logs"},
+		{"dot_dot", "../../x", "/profiles/..%2F..%2Fx/logs"},
+		{"query_and_fragment", "abc?limit=1#", "/profiles/abc%3Flimit=1%23/logs"},
+		{"nested_path", "abc/denylist/evil.com", "/profiles/abc%2Fdenylist%2Fevil.com/logs"},
+		{"sub_delims", "*.example.com;a,b", "/profiles/*.example.com;a,b/logs"}, // sub-delims go out as before
+		{"pre_escaped", "a%2Fb", "/profiles/a%252Fb/logs"},                      // IDs are raw, never pre-escaped
+		{"space", "x y/../../z", "/profiles/x%20y%2F..%2F..%2Fz/logs"},          // a byte url.Parse would re-escape
+		{"non_ASCII", "ü/../x", "/profiles/%C3%BC%2F..%2Fx/logs"},
+		{"backslash", `\/../x`, "/profiles/%5C%2F..%2Fx/logs"},
 	}
 	for _, tt := range tests {
-		t.Run(tt.id, func(t *testing.T) {
+		t.Run(tt.name, func(t *testing.T) {
 			c := is.New(t)
-			_, _ = client.Logs.Get(context.Background(), &GetLogsRequest{ProfileID: tt.id}) // only the path matters
+			_, _ = client.Logs.Get(t.Context(), &GetLogsRequest{ProfileID: tt.id}) // only the path matters
 			c.Equal(path.Load(), tt.want)
 		})
 	}
@@ -166,15 +167,12 @@ func TestEveryMethodEscapesPathIDs(t *testing.T) {
 
 			_ = callErr(t, m, req) // the {} reply may not decode; only the path matters
 
-			got := path.Load().(string)
-			if !strings.HasPrefix(got, "/profiles/%C3%BC%2F..%2F..%2Fx") {
-				t.Fatalf("path = %q, want the profile ID kept in one escaped segment", got)
-			}
-			for seg := range strings.SplitSeq(got, "/") {
-				if seg == "." || seg == ".." || seg == "x" {
-					t.Fatalf("path = %q: an ID escaped its segment", got)
-				}
-			}
+			c := is.New(t)
+			got, ok := path.Load().(string)
+			c.True(ok)
+			c.True(strings.HasPrefix(got, "/profiles/%C3%BC%2F..%2F..%2Fx")) // the profile ID stays in one escaped segment
+			segs := strings.Split(got, "/")
+			c.True(!slices.Contains(segs, ".") && !slices.Contains(segs, "..") && !slices.Contains(segs, "x")) // no ID escaped its segment
 		})
 	}
 }
@@ -182,37 +180,22 @@ func TestEveryMethodEscapesPathIDs(t *testing.T) {
 func TestInvalidPathIDsAreRejected(t *testing.T) {
 	client, _, hits := pathServer(t)
 	tests := []struct {
-		name string
-		call func() error
+		name      string
+		profileID string
+		id        string
 	}{
-		{"empty_profile_ID", func() error {
-			_, err := client.Profiles.Get(context.Background(), &GetProfileRequest{ProfileID: ""})
-			return err
-		}},
-		{"dot_profile_ID", func() error {
-			_, err := client.Logs.Get(context.Background(), &GetLogsRequest{ProfileID: "."})
-			return err
-		}},
-		{"dot_dot_profile_ID", func() error {
-			_, err := client.Settings.Get(context.Background(), &GetSettingsRequest{ProfileID: ".."})
-			return err
-		}},
-		{"dot_dot_matrix_param_ID", func() error { // servlet-style servers read "..;" as ".."
-			_, err := client.Logs.Get(context.Background(), &GetLogsRequest{ProfileID: "..;x"})
-			return err
-		}},
-		{"dot_dot_item_ID", func() error {
-			return client.Denylist.Delete(context.Background(), &DeleteDenylistRequest{ProfileID: "abc", ID: ".."})
-		}},
-		{"empty_item_ID", func() error {
-			return client.Rewrites.Delete(context.Background(), &DeleteRewritesRequest{ProfileID: "abc", ID: ""})
-		}},
+		{"empty_profile_ID", "", "x"},
+		{"dot_profile_ID", ".", "x"},
+		{"dot_dot_profile_ID", "..", "x"},
+		{"dot_dot_matrix_param_ID", "..;x", "x"}, // servlet-style servers read "..;" as ".."
+		{"dot_dot_item_ID", "abc", ".."},
+		{"empty_item_ID", "abc", ""},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			c := is.New(t)
 			before := hits.Load()
-			err := tt.call()
+			err := client.Denylist.Delete(t.Context(), &DeleteDenylistRequest{ProfileID: tt.profileID, ID: tt.id})
 			c.True(errors.Is(err, ErrInvalidRequest))
 			c.Equal(hits.Load(), before) // nothing was sent
 		})

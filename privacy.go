@@ -60,12 +60,12 @@ func (s *PrivacyService) Get(ctx context.Context, request *GetPrivacyRequest) (*
 		return nil, fmt.Errorf("get privacy: %w", errNilRequest)
 	}
 	path := fmt.Sprintf("%s/%s", profileAPIPath(request.ProfileID), privacyAPIPath)
-	req, err := s.client.newRequest(http.MethodGet, path, nil, nil)
+	req, err := s.client.newRequest(ctx, http.MethodGet, path, nil, nil)
 	if err != nil {
 		return nil, fmt.Errorf("get privacy: %w", err)
 	}
 
-	response := privacyResponse{}
+	var response privacyResponse
 	err = s.client.do(ctx, req, &response)
 	if err != nil {
 		return nil, fmt.Errorf("get privacy: %w", err)
@@ -80,7 +80,7 @@ func (s *PrivacyService) Update(ctx context.Context, request *UpdatePrivacyReque
 		return fmt.Errorf("update privacy: %w", errNilRequest)
 	}
 	path := fmt.Sprintf("%s/%s", profileAPIPath(request.ProfileID), privacyAPIPath)
-	req, err := s.client.newRequest(http.MethodPatch, path, nil, request.Privacy.forWrite())
+	req, err := s.client.newRequest(ctx, http.MethodPatch, path, nil, request.Privacy.forWrite())
 	if err != nil {
 		return fmt.Errorf("update privacy: %w", err)
 	}

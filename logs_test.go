@@ -125,7 +125,7 @@ func TestLogsGet(t *testing.T) {
 	client, err := New("k", WithBaseURL(ts.URL))
 	c.NoErr(err)
 
-	ctx := context.Background()
+	ctx := t.Context()
 	resp, err := client.Logs.Get(ctx, &GetLogsRequest{
 		ProfileID: "abc123",
 	})
@@ -160,7 +160,7 @@ func TestLogsGetWithOptions(t *testing.T) {
 	client, err := New("k", WithBaseURL(ts.URL))
 	c.NoErr(err)
 
-	ctx := context.Background()
+	ctx := t.Context()
 	_, err = client.Logs.Get(ctx, &GetLogsRequest{
 		ProfileID: "abc123",
 		Options: &LogsQueryOptions{
@@ -192,7 +192,7 @@ func TestLogsClear(t *testing.T) {
 	client, err := New("k", WithBaseURL(ts.URL))
 	c.NoErr(err)
 
-	ctx := context.Background()
+	ctx := t.Context()
 	err = client.Logs.Clear(ctx, &ClearLogsRequest{
 		ProfileID: "abc123",
 	})
@@ -221,7 +221,7 @@ func TestLogsDownload(t *testing.T) {
 	client, err := New("k", WithBaseURL(apiTS.URL))
 	c.NoErr(err)
 
-	body, err := client.Logs.Download(context.Background(), &DownloadLogsRequest{ProfileID: "abc123"})
+	body, err := client.Logs.Download(t.Context(), &DownloadLogsRequest{ProfileID: "abc123"})
 	c.NoErr(err)
 	defer func() { _ = body.Close() }()
 
@@ -246,7 +246,7 @@ func TestLogsDownloadURL(t *testing.T) {
 	client, err := New("k", WithBaseURL(ts.URL))
 	c.NoErr(err)
 
-	resp, err := client.Logs.DownloadURL(context.Background(), &DownloadLogsRequest{ProfileID: "abc123"})
+	resp, err := client.Logs.DownloadURL(t.Context(), &DownloadLogsRequest{ProfileID: "abc123"})
 	c.NoErr(err)
 	c.Equal(resp.URL, "https://api.nextdns.io/logs/abc123/token")
 }
@@ -276,7 +276,7 @@ func TestLogsStream(t *testing.T) {
 	client, err := New("k", WithBaseURL(ts.URL))
 	c.NoErr(err)
 
-	ctx, cancel := context.WithCancel(context.Background())
+	ctx, cancel := context.WithCancel(t.Context())
 	defer cancel()
 
 	var got []*LogEntry
@@ -307,11 +307,11 @@ func TestLogsDownloadReturnsTypedErrorOn429(t *testing.T) {
 	client, err := New("k", WithBaseURL(ts.URL))
 	c.NoErr(err)
 
-	_, err = client.Logs.Download(context.Background(), &DownloadLogsRequest{ProfileID: "abc"})
+	_, err = client.Logs.Download(t.Context(), &DownloadLogsRequest{ProfileID: "abc"})
 	c.True(err != nil)
 
-	var apiErr *Error
-	c.True(errors.As(err, &apiErr)) // typed; not a bare fmt.Errorf
+	_, ok := errors.AsType[*Error](err)
+	c.True(ok) // typed; not a bare fmt.Errorf
 }
 
 func TestLogsStreamAcceptsNoSpaceDataVariant(t *testing.T) {
@@ -333,7 +333,7 @@ func TestLogsStreamAcceptsNoSpaceDataVariant(t *testing.T) {
 	c.NoErr(err)
 
 	var got []*LogEntry
-	for entry, err := range client.Logs.Stream(context.Background(), &StreamLogsRequest{ProfileID: "abc"}) {
+	for entry, err := range client.Logs.Stream(t.Context(), &StreamLogsRequest{ProfileID: "abc"}) {
 		if err != nil {
 			break
 		}
@@ -366,7 +366,7 @@ func TestLogsStreamExposesEventID(t *testing.T) {
 	c.NoErr(err)
 
 	var got []*LogEntry
-	for entry, err := range client.Logs.Stream(context.Background(), &StreamLogsRequest{ProfileID: "abc"}) {
+	for entry, err := range client.Logs.Stream(t.Context(), &StreamLogsRequest{ProfileID: "abc"}) {
 		if err != nil {
 			break
 		}
@@ -448,7 +448,7 @@ func TestLogsStreamIgnoresResponseHeaderTimeout(t *testing.T) {
 	c.NoErr(err)
 
 	var got []*LogEntry
-	for entry, err := range client.Logs.Stream(context.Background(), &StreamLogsRequest{ProfileID: "abc"}) {
+	for entry, err := range client.Logs.Stream(t.Context(), &StreamLogsRequest{ProfileID: "abc"}) {
 		c.NoErr(err) // a clean close ends the stream without an error
 		got = append(got, entry)
 	}
@@ -476,7 +476,7 @@ func TestLogsGetRawDecodesTypeAndDNSSEC(t *testing.T) {
 	client, err := New("k", WithBaseURL(ts.URL))
 	c.NoErr(err)
 
-	resp, err := client.Logs.Get(context.Background(), &GetLogsRequest{ProfileID: "abc", Options: &LogsQueryOptions{Raw: true}})
+	resp, err := client.Logs.Get(t.Context(), &GetLogsRequest{ProfileID: "abc", Options: &LogsQueryOptions{Raw: true}})
 	c.NoErr(err)
 	c.Equal(resp.Data[0].Type, "HTTPS")
 	c.Equal(resp.Data[0].DNSSEC, false)
@@ -502,7 +502,7 @@ func TestLogsStreamSendsFilters(t *testing.T) {
 	c.NoErr(err)
 
 	var got []*LogEntry
-	for entry, err := range client.Logs.Stream(context.Background(), &StreamLogsRequest{
+	for entry, err := range client.Logs.Stream(t.Context(), &StreamLogsRequest{
 		ProfileID: "abc",
 		Status:    StatusBlocked,
 		Search:    "example",
@@ -529,14 +529,14 @@ func TestStreamTransport(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	custom := passthroughRoundTripper{}
+	var custom passthroughRoundTripper
 	tests := []struct {
 		name string
 		rt   http.RoundTripper
 	}{
-		{"SDK default behind the API-key wrapper", defaultClient.client.Transport},
-		{"bare SDK default transport", defaultHTTPClient().Transport},
-		{"caller transport", &http.Transport{ResponseHeaderTimeout: time.Second}},
+		{"SDK_default_behind_the_API_key_wrapper", defaultClient.client.Transport},
+		{"bare_SDK_default_transport", defaultHTTPClient().Transport},
+		{"caller_transport", &http.Transport{ResponseHeaderTimeout: time.Second}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -546,18 +546,22 @@ func TestStreamTransport(t *testing.T) {
 			inner, orig := got, tt.rt
 			if a, ok := got.(*authTransport); ok {
 				c.Equal(a.apiKey.Expose(), "k") // the key wrapper is kept
-				inner, orig = a.rt, tt.rt.(*authTransport).rt
+				wrapped, ok := tt.rt.(*authTransport)
+				c.True(ok)
+				inner, orig = a.rt, wrapped.rt
 			}
 			tr, ok := inner.(*http.Transport)
 			c.True(ok)
 			c.True(tr != orig) // a clone, never the shared transport
 			c.Equal(tr.ResponseHeaderTimeout, time.Duration(0))
 			c.True(tr.DisableKeepAlives)
-			c.True(orig.(*http.Transport).ResponseHeaderTimeout != 0) // original untouched
+			origTr, ok := orig.(*http.Transport)
+			c.True(ok)
+			c.True(origTr.ResponseHeaderTimeout != 0) // original untouched
 		})
 	}
 
-	t.Run("other RoundTrippers pass through", func(t *testing.T) {
+	t.Run("other_RoundTrippers_pass_through", func(t *testing.T) {
 		c := is.New(t)
 		c.Equal(streamTransport(custom), http.RoundTripper(custom))
 	})

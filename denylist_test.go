@@ -1,7 +1,6 @@
 package nextdns
 
 import (
-	"context"
 	"encoding/json"
 	"io"
 	"net/http"
@@ -25,7 +24,7 @@ func TestDenylistGet(t *testing.T) {
 	client, err := New("k", WithBaseURL(ts.URL))
 	c.NoErr(err)
 
-	ctx := context.Background()
+	ctx := t.Context()
 
 	list, err := client.Denylist.List(ctx, &ListDenylistRequest{
 		ProfileID: "abc123",
@@ -62,7 +61,7 @@ func TestDenylistDelete(t *testing.T) {
 	client, err := New("k", WithBaseURL(ts.URL))
 	c.NoErr(err)
 
-	ctx := context.Background()
+	ctx := t.Context()
 	err = client.Denylist.Delete(ctx, &DeleteDenylistRequest{
 		ProfileID: "abc123",
 		ID:        "malware.com",
@@ -98,12 +97,11 @@ func TestDenylistAdd(t *testing.T) {
 	client, err := New("k", WithBaseURL(ts.URL))
 	c.NoErr(err)
 
-	ctx := context.Background()
-	active := true
+	ctx := t.Context()
 	err = client.Denylist.Add(ctx, &AddDenylistRequest{
 		ProfileID: "abc123",
 		ID:        "malware.com",
-		Active:    &active,
+		Active:    new(true),
 	})
 
 	c.NoErr(err)

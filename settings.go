@@ -47,12 +47,12 @@ func (s *SettingsService) Get(ctx context.Context, request *GetSettingsRequest) 
 		return nil, fmt.Errorf("get settings: %w", errNilRequest)
 	}
 	path := fmt.Sprintf("%s/%s", profileAPIPath(request.ProfileID), settingsAPIPath)
-	req, err := s.client.newRequest(http.MethodGet, path, nil, nil)
+	req, err := s.client.newRequest(ctx, http.MethodGet, path, nil, nil)
 	if err != nil {
 		return nil, fmt.Errorf("get settings: %w", err)
 	}
 
-	response := settingsResponse{}
+	var response settingsResponse
 	err = s.client.do(ctx, req, &response)
 	if err != nil {
 		return nil, fmt.Errorf("get settings: %w", err)
@@ -67,7 +67,7 @@ func (s *SettingsService) Update(ctx context.Context, request *UpdateSettingsReq
 		return fmt.Errorf("update settings: %w", errNilRequest)
 	}
 	path := fmt.Sprintf("%s/%s", profileAPIPath(request.ProfileID), settingsAPIPath)
-	req, err := s.client.newRequest(http.MethodPatch, path, nil, request.Settings)
+	req, err := s.client.newRequest(ctx, http.MethodPatch, path, nil, request.Settings)
 	if err != nil {
 		return fmt.Errorf("update settings: %w", err)
 	}

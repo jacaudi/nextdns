@@ -1,7 +1,6 @@
 package nextdns
 
 import (
-	"context"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -26,7 +25,7 @@ func TestPrivacyNativesAdd(t *testing.T) {
 	client, err := New("k", WithBaseURL(ts.URL))
 	c.NoErr(err)
 
-	ctx := context.Background()
+	ctx := t.Context()
 	err = client.PrivacyNatives.Add(ctx, &AddPrivacyNativesRequest{
 		ProfileID: "abc123",
 		ID:        "apple",
@@ -52,12 +51,11 @@ func TestPrivacyNativesUpdate(t *testing.T) {
 	client, err := New("k", WithBaseURL(ts.URL))
 	c.NoErr(err)
 
-	ctx := context.Background()
-	active := false
+	ctx := t.Context()
 	err = client.PrivacyNatives.Update(ctx, &UpdatePrivacyNativesRequest{
 		ProfileID: "abc123",
 		NativeID:  "apple",
-		Active:    &active,
+		Active:    new(false),
 	})
 
 	c.NoErr(err)
@@ -80,7 +78,7 @@ func TestPrivacyNativesDelete(t *testing.T) {
 	client, err := New("k", WithBaseURL(ts.URL))
 	c.NoErr(err)
 
-	ctx := context.Background()
+	ctx := t.Context()
 	err = client.PrivacyNatives.Delete(ctx, &DeletePrivacyNativesRequest{
 		ProfileID: "abc123",
 		NativeID:  "apple",

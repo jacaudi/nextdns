@@ -56,13 +56,12 @@ func (s *ParentalControlCategoriesService) Create(ctx context.Context, request *
 		return fmt.Errorf("create parental control categories: %w", errNilRequest)
 	}
 	path := fmt.Sprintf("%s/%s", profileAPIPath(request.ProfileID), parentalControlCategoriesAPIPath)
-	req, err := s.client.newRequest(http.MethodPut, path, nil, request.ParentalControlCategories)
+	req, err := s.client.newRequest(ctx, http.MethodPut, path, nil, request.ParentalControlCategories)
 	if err != nil {
 		return fmt.Errorf("create parental control categories: %w", err)
 	}
 
-	response := parentalControlCategoriesResponse{}
-	err = s.client.do(ctx, req, &response)
+	err = s.client.do(ctx, req, &parentalControlCategoriesResponse{})
 	if err != nil {
 		return fmt.Errorf("create parental control categories: %w", err)
 	}
@@ -76,12 +75,12 @@ func (s *ParentalControlCategoriesService) List(ctx context.Context, request *Li
 		return nil, fmt.Errorf("list parental control categories: %w", errNilRequest)
 	}
 	path := fmt.Sprintf("%s/%s", profileAPIPath(request.ProfileID), parentalControlCategoriesAPIPath)
-	req, err := s.client.newRequest(http.MethodGet, path, nil, nil)
+	req, err := s.client.newRequest(ctx, http.MethodGet, path, nil, nil)
 	if err != nil {
 		return nil, fmt.Errorf("list parental control categories: %w", err)
 	}
 
-	response := parentalControlCategoriesResponse{}
+	var response parentalControlCategoriesResponse
 	err = s.client.do(ctx, req, &response)
 	if err != nil {
 		return nil, fmt.Errorf("list parental control categories: %w", err)
@@ -102,7 +101,7 @@ func (s *ParentalControlCategoriesService) Update(ctx context.Context, request *
 		w.ID = "" // the path carries it
 		body = &w
 	}
-	req, err := s.client.newRequest(http.MethodPatch, path, nil, body)
+	req, err := s.client.newRequest(ctx, http.MethodPatch, path, nil, body)
 	if err != nil {
 		return fmt.Errorf("update parental control categories: %w", err)
 	}
@@ -121,7 +120,7 @@ func (s *ParentalControlCategoriesService) Delete(ctx context.Context, request *
 		return fmt.Errorf("delete parental control categories: %w", errNilRequest)
 	}
 	path := fmt.Sprintf("%s/%s", profileAPIPath(request.ProfileID), parentalControlCategoriesIDAPIPath(request.ID))
-	req, err := s.client.newRequest(http.MethodDelete, path, nil, nil)
+	req, err := s.client.newRequest(ctx, http.MethodDelete, path, nil, nil)
 	if err != nil {
 		return fmt.Errorf("delete parental control categories: %w", err)
 	}

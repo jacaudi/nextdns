@@ -2,7 +2,6 @@ package nextdns
 
 import (
 	"bytes"
-	"context"
 	"crypto/tls"
 	"errors"
 	"fmt"
@@ -38,7 +37,7 @@ func TestNewRequestWithQuery(t *testing.T) {
 	query.Set("from", "-7d")
 	query.Set("limit", "100")
 
-	req, err := client.newRequest("GET", "profiles/abc123/analytics/status", query, nil)
+	req, err := client.newRequest(t.Context(), "GET", "profiles/abc123/analytics/status", query, nil)
 	c.NoErr(err)
 
 	c.Equal(req.URL.String(), "https://api.nextdns.io/profiles/abc123/analytics/status?from=-7d&limit=100")
@@ -51,7 +50,7 @@ func TestNewRequestWithQueryEmpty(t *testing.T) {
 	client, err := New("k", WithBaseURL("https://api.nextdns.io/"))
 	c.NoErr(err)
 
-	req, err := client.newRequest("GET", "profiles/abc123/analytics/status", nil, nil)
+	req, err := client.newRequest(t.Context(), "GET", "profiles/abc123/analytics/status", nil, nil)
 	c.NoErr(err)
 
 	c.Equal(req.URL.String(), "https://api.nextdns.io/profiles/abc123/analytics/status")
@@ -83,7 +82,7 @@ func TestNewRequestUnifiedNoQuery(t *testing.T) {
 	client, err := New("k", WithBaseURL("https://api.nextdns.io/"))
 	c.NoErr(err)
 
-	req, err := client.newRequest(http.MethodGet, "profiles", nil, nil)
+	req, err := client.newRequest(t.Context(), http.MethodGet, "profiles", nil, nil)
 	c.NoErr(err)
 	c.Equal(req.URL.String(), "https://api.nextdns.io/profiles")
 }
@@ -97,7 +96,7 @@ func TestNewRequestUnifiedWithQuery(t *testing.T) {
 	q := url.Values{}
 	q.Set("from", "-7d")
 
-	req, err := client.newRequest(http.MethodGet, "profiles/abc/analytics/status", q, nil)
+	req, err := client.newRequest(t.Context(), http.MethodGet, "profiles/abc/analytics/status", q, nil)
 	c.NoErr(err)
 	c.Equal(req.URL.String(), "https://api.nextdns.io/profiles/abc/analytics/status?from=-7d")
 }
@@ -117,7 +116,7 @@ func TestWithLoggerInjectsHandler(t *testing.T) {
 	client, err := New("k", WithBaseURL(ts.URL), WithLogger(logger))
 	c.NoErr(err)
 
-	_, err = client.Profiles.Get(context.Background(), &GetProfileRequest{ProfileID: "abc"})
+	_, err = client.Profiles.Get(t.Context(), &GetProfileRequest{ProfileID: "abc"})
 	c.NoErr(err)
 
 	out := buf.String()
@@ -142,7 +141,7 @@ func TestWithHTTPClientNoTransport(t *testing.T) {
 	)
 	c.NoErr(err)
 
-	req, err := client.newRequest(http.MethodGet, "anything", nil, nil)
+	req, err := client.newRequest(t.Context(), http.MethodGet, "anything", nil, nil)
 	c.NoErr(err)
 
 	// This RoundTrip is the line that panics pre-fix. It must complete
@@ -167,7 +166,7 @@ func TestAuthTransportDoesNotMutateRequest(t *testing.T) {
 
 	// Build a request, round-trip it twice through the auth transport.
 	// Header should have exactly one X-Api-Key on each attempt (no duplication).
-	req, err := client.newRequest(http.MethodGet, "profiles/abc", nil, nil)
+	req, err := client.newRequest(t.Context(), http.MethodGet, "profiles/abc", nil, nil)
 	c.NoErr(err)
 	c.Equal(len(req.Header.Values("X-Api-Key")), 0) // not added pre-RoundTrip
 
@@ -211,7 +210,7 @@ func TestRedirectStripsAPIKeyAcrossHosts(t *testing.T) {
 	// Issue any request that goes through the default client; redirect
 	// follows automatically. (Don't need Logs.Download for the test —
 	// any GET works because the test isolates the redirect behavior.)
-	req, err := client.newRequest(http.MethodGet, "anything", nil, nil)
+	req, err := client.newRequest(t.Context(), http.MethodGet, "anything", nil, nil)
 	c.NoErr(err)
 	res, err := client.client.Do(req)
 	c.NoErr(err)
@@ -225,7 +224,7 @@ func TestStripAuthOnCrossHost(t *testing.T) {
 	c := is.New(t)
 
 	mkReq := func(host string) *http.Request {
-		req, err := http.NewRequest(http.MethodGet, "https://"+host+"/x", nil)
+		req, err := http.NewRequestWithContext(t.Context(), http.MethodGet, "https://"+host+"/x", http.NoBody)
 		c.NoErr(err)
 		req.Header.Set("X-Api-Key", "secret")
 		req.Header.Set("Authorization", "Bearer x")
@@ -285,7 +284,7 @@ func TestParseErrorResponse_ContractParity(t *testing.T) {
 
 	client := &Client{}
 
-	t.Run("5xx short-circuits without decoding the body", func(t *testing.T) {
+	t.Run("5xx_short_circuits_without_decoding_the_body", func(t *testing.T) {
 		c := is.New(t)
 
 		res := mkRes(http.StatusInternalServerError, "not even JSON")
@@ -300,7 +299,7 @@ func TestParseErrorResponse_ContractParity(t *testing.T) {
 		c.Equal(apiErr.Meta["http_status"], http.StatusText(http.StatusInternalServerError))
 	})
 
-	t.Run("403 maps to ErrorTypeAuthentication", func(t *testing.T) {
+	t.Run("403_maps_to_ErrorTypeAuthentication", func(t *testing.T) {
 		c := is.New(t)
 
 		res := mkRes(http.StatusForbidden, `{"errors":[{"code":"forbidden"}]}`)
@@ -313,7 +312,7 @@ func TestParseErrorResponse_ContractParity(t *testing.T) {
 		c.True(apiErr.Errors != nil)
 	})
 
-	t.Run("404 maps to ErrorTypeNotFound", func(t *testing.T) {
+	t.Run("404_maps_to_ErrorTypeNotFound", func(t *testing.T) {
 		c := is.New(t)
 
 		res := mkRes(http.StatusNotFound, `{"errors":[{"code":"notFound"}]}`)
@@ -325,7 +324,7 @@ func TestParseErrorResponse_ContractParity(t *testing.T) {
 		c.Equal(apiErr.Type, ErrorTypeNotFound)
 	})
 
-	t.Run("other 4xx maps to ErrorTypeRequest", func(t *testing.T) {
+	t.Run("other_4xx_maps_to_ErrorTypeRequest", func(t *testing.T) {
 		c := is.New(t)
 
 		res := mkRes(http.StatusBadRequest, `{"errors":[{"code":"invalidDomain"}]}`)
@@ -337,7 +336,7 @@ func TestParseErrorResponse_ContractParity(t *testing.T) {
 		c.Equal(apiErr.Type, ErrorTypeRequest)
 	})
 
-	t.Run("malformed JSON body yields ErrorTypeMalformed", func(t *testing.T) {
+	t.Run("malformed_JSON_body_yields_ErrorTypeMalformed", func(t *testing.T) {
 		c := is.New(t)
 
 		res := mkRes(http.StatusBadRequest, `{"errors": [`)
@@ -392,7 +391,7 @@ func TestDeleteSendsContentType(t *testing.T) {
 	client, err := New("k", WithBaseURL(ts.URL))
 	c.NoErr(err)
 
-	err = client.Profiles.Delete(context.Background(), &DeleteProfileRequest{ProfileID: "abc"})
+	err = client.Profiles.Delete(t.Context(), &DeleteProfileRequest{ProfileID: "abc"})
 	c.NoErr(err)
 	c.Equal(seenCT, "application/json")
 }
@@ -405,11 +404,11 @@ func TestHandleResponseClassifiesUndecodableErrorsByStatus(t *testing.T) {
 		name   string
 		status int
 		body   string
-		check  func(error) bool
+		want   error
 	}{
-		{"403 text/plain is an auth error", http.StatusForbidden, "Forbidden", IsAuthError},
-		{"404 text/plain is not found", http.StatusNotFound, "Not Found", IsNotFound},
-		{"403 JSON of another shape is an auth error", http.StatusForbidden, `{"errors":"denied"}`, IsAuthError},
+		{"403_text_plain_is_an_auth_error", http.StatusForbidden, "Forbidden", ErrUnauthorized},
+		{"404_text_plain_is_not_found", http.StatusNotFound, "Not Found", ErrNotFound},
+		{"403_JSON_of_another_shape_is_an_auth_error", http.StatusForbidden, `{"errors":"denied"}`, ErrUnauthorized},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -425,8 +424,8 @@ func TestHandleResponseClassifiesUndecodableErrorsByStatus(t *testing.T) {
 			client, err := New("k", WithBaseURL(ts.URL))
 			c.NoErr(err)
 
-			_, err = client.Profiles.Get(context.Background(), &GetProfileRequest{ProfileID: "abc"})
-			c.True(tt.check(err))
+			_, err = client.Profiles.Get(t.Context(), &GetProfileRequest{ProfileID: "abc"})
+			c.True(errors.Is(err, tt.want))
 
 			var apiErr *Error
 			c.True(errors.As(err, &apiErr))
@@ -443,8 +442,8 @@ func TestHandleResponseTreats2xxAsErrorOnlyWithTopLevelErrors(t *testing.T) {
 		body    string
 		wantErr bool
 	}{
-		{"top-level errors", `{"errors":[{"code":"duplicate"}]}`, true},
-		{"errors only as a value", `{"data":{"id":"abc","name":"errors","fingerprint":"fp1"}}`, false},
+		{"top_level_errors", `{"errors":[{"code":"duplicate"}]}`, true},
+		{"errors_only_as_a_value", `{"data":{"id":"abc","name":"errors","fingerprint":"fp1"}}`, false},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -459,7 +458,7 @@ func TestHandleResponseTreats2xxAsErrorOnlyWithTopLevelErrors(t *testing.T) {
 			client, err := New("k", WithBaseURL(ts.URL))
 			c.NoErr(err)
 
-			profile, err := client.Profiles.Get(context.Background(), &GetProfileRequest{ProfileID: "abc"})
+			profile, err := client.Profiles.Get(t.Context(), &GetProfileRequest{ProfileID: "abc"})
 			if tt.wantErr {
 				c.True(IsDuplicateError(err))
 				return
