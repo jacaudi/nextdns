@@ -201,6 +201,11 @@ type AnalyticsService interface {
 
 	// Domains returns top queried domains.
 	GetDomains(ctx context.Context, request *GetAnalyticsDomainsRequest) (*AnalyticsResponse, error)
+	// GetDomainsSeries requests domains as a time series.
+	//
+	// Deprecated: the API has no domains;series endpoint (it answers 404
+	// notFound), so this always returns an error for which IsNotFound is
+	// true. Use GetDomains.
 	GetDomainsSeries(ctx context.Context, request *GetAnalyticsDomainsTimeSeriesRequest) (*AnalyticsTimeSeriesResponse, error)
 
 	// Devices returns connected devices and query distribution.
@@ -539,7 +544,9 @@ func (s *analyticsService) GetDomains(ctx context.Context, request *GetAnalytics
 	}, nil
 }
 
-// GetDomainsSeries returns top queried domains as time series.
+// GetDomainsSeries requests top queried domains as a time series.
+//
+// Deprecated: the API answers 404 notFound; use GetDomains.
 func (s *analyticsService) GetDomainsSeries(ctx context.Context, request *GetAnalyticsDomainsTimeSeriesRequest) (*AnalyticsTimeSeriesResponse, error) {
 	path := analyticsPath(request.ProfileID, "domains;series")
 	query := buildTimeSeriesQuery(request.Options)
