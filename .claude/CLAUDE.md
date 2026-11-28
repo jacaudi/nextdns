@@ -14,12 +14,16 @@ This is the public Go SDK for the NextDNS API.
 ## Build / test
 
 ```bash
+task ci                 # everything CI runs; run before pushing
 go test ./...           # unit tests
 golangci-lint run ./... # lint
-go vet ./...
 ```
 
-The repo uses [Task](https://taskfile.dev) (`brew install go-task`). `taskfile.yml` wires the standard targets: `task test`, `task lint`, `task vet`, `task clean`, `task coverage`, `task tparse`. Run `task --list` to see every target.
+The repo uses [Task](https://taskfile.dev) (`brew install go-task`). `taskfile.yml` plus `.taskfiles/` (`repo.yml`, `go.yml`) is the CI contract: `.github/workflows/ci.yaml` runs `task ci` and nothing else, and `ci` is the one aggregate check. Other targets: `task test`, `task lint`, `task build`, `task examples`, `task coverage`, `task tparse`. Run `task --list` to see every target. `task ci` needs golangci-lint, govulncheck, actionlint and yamllint on PATH; `.github/actions/setup/action.yml` pins the versions CI uses.
+
+## Releases
+
+release-please (`release-please-config.json`, `.release-please-manifest.json`) keeps a release PR titled `chore: release X.Y.Z` open on `main`; merging it tags `vX.Y.Z` and publishes the GitHub Release. Versions come from Conventional Commits; Renovate commits use `deps:` so they land in the changelog's Dependencies section. Never set `release-as` in the config. See `docs/workflow.md`.
 
 ## Gotchas
 

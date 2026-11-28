@@ -4,44 +4,75 @@ This document explains the automated release workflow and how to use this packag
 
 ## How the Workflow Works
 
-### Automatic Versioning with Semantic Release
+### CI: `task ci` on every push
 
-The workflow uses **Conventional Commits** to automatically create version tags:
+`.github/workflows/ci.yaml` runs on every branch push (and on pull requests
+from forks). Its `test` stage (`ci-test.yml`) installs the pinned toolchain
+and lint tools (`.github/actions/setup`) and runs `task ci` — the same command
+you run locally:
+
+| Step | What it checks |
+|------|----------------|
+| `repo:ci` | actionlint on changed workflows, local `uses:` references, yamllint |
+| `go:ci` | `golangci-lint fmt --diff`, `go mod tidy -diff`, `golangci-lint run`, `govulncheck ./...`, `go test -race ./...` |
+| `coverage` | tests with a coverage profile; prints per-function and total coverage |
+| `examples` | builds each `examples/<name>/` module |
+
+The `ci` job is the single aggregate check: it fails unless `test` succeeded,
+including when the run is cancelled. Point branch rules at `ci` and nothing
+else.
+
+### Releases with release-please
+
+Releases are cut by [release-please](https://github.com/googleapis/release-please)
+from **Conventional Commits**:
 
 ```
-Push to main with conventional commits
+Push to main
     ↓
-Lint & Test jobs run
+ci: task ci passes
     ↓
-Semantic Release analyzes commits since last version
+release-please opens or updates the release PR "chore: release X.Y.Z"
+(version bump in .release-please-manifest.json + CHANGELOG.md entry)
     ↓
-Creates version tag based on commit types
+Merge the release PR
     ↓
-GoReleaser creates GitHub release (via hooks)
+release-please tags vX.Y.Z and publishes the GitHub Release
     ↓
-pkg.go.dev indexes new version automatically
+pkg.go.dev indexes the new version
 ```
+
+Nothing is released until you merge the release PR, so several changes can
+ride in one release. The configuration is `release-please-config.json`; the
+last released version is `.release-please-manifest.json`.
 
 ### Commit Message Format
 
 Use [Conventional Commits](https://www.conventionalcommits.org/) format:
 
-| Commit Type | Version Bump | Example |
-|-------------|--------------|---------|
-| `fix: ...` | Patch (v1.0.1) | `fix: handle nil pointer in profile update` |
-| `feat: ...` | Minor (v1.1.0) | `feat: add analytics endpoint support` |
-| `feat!: ...` or `BREAKING CHANGE:` | Major (v2.0.0) | `feat!: change client initialization API` |
-| `chore:`, `docs:`, `test:` | No version | Ignored by semantic-release |
+| Commit Type | Version Bump | Changelog section |
+|-------------|--------------|-------------------|
+| `fix: ...` | Patch (v0.14.1 → v0.14.2) | Bug Fixes |
+| `feat: ...` | Minor (v0.14.1 → v0.15.0) | Features |
+| `feat!: ...` or `BREAKING CHANGE:` | Major (v0.14.1 → v1.0.0) | ⚠ BREAKING CHANGES |
+| `perf:`, `revert:`, `refactor:` | Patch | Performance Improvements / Reverts / Refactors |
+| `deps: ...` (Renovate) | Patch | Dependencies |
+| `chore:`, `docs:`, `test:`, `ci:`, `build:`, `style:` | None on their own | Hidden |
+
+`bump-minor-pre-major` is off, so a breaking change while the module is still
+v0.x releases v1.0.0. Renovate commits use the `deps:` prefix
+(`.github/renovate.json`) so dependency updates appear in the changelog and
+cut a patch release.
 
 **Examples:**
 ```bash
-# Patch release (v1.0.0 → v1.0.1)
+# Patch release
 git commit -m "fix: correct request timeout handling"
 
-# Minor release (v1.0.1 → v1.1.0)
+# Minor release
 git commit -m "feat: add logs endpoint support"
 
-# Major release (v1.1.0 → v2.0.0)
+# Major release
 git commit -m "feat!: redesign client authentication
 
 BREAKING CHANGE: NewClient now requires context parameter"
@@ -49,14 +80,14 @@ BREAKING CHANGE: NewClient now requires context parameter"
 
 ### Required GitHub Secrets
 
-For semantic-release to trigger downstream workflows, you need a GitHub App:
+The release stage authenticates as a GitHub App, because a pull request opened
+with `GITHUB_TOKEN` triggers no workflow — the release PR would never get a
+`ci` check:
 
 1. Create a GitHub App with `contents: write`, `issues: write`, and `pull-requests: write` permissions
 2. Add these secrets to your repository:
    - `APP_ID` - GitHub App ID
    - `APP_PRIVATE_KEY` - GitHub App private key (PEM format)
-
-**Why GitHub App?** Using `GITHUB_TOKEN` won't trigger tag-based workflows (GitHub security feature). A GitHub App token bypasses this limitation.
 
 ## Using This Package in Downstream Projects
 
@@ -138,24 +169,22 @@ go get github.com/jacaudi/nextdns-go/nextdns@v2.0.0
 ### On Feature Branch Push
 
 ```
-Push to feature-branch → Lint + Test ✓
+Push to feature-branch → ci (task ci) ✓
 ```
 
 ### On Pull Request
 
 ```
-Open PR → Lint + Test ✓
+Same-repo PR → the branch push run reports ci
+Fork PR      → ci runs task ci with a read-only token, no secrets
 ```
 
-### On Main Branch Push (Automatic Release)
+### On Main Branch Push
 
 ```
-Merge to main → Lint + Test → Version (tag created) → Release ✓
+Merge to main → ci (task ci) → release-please updates the release PR
+Merge the release PR → ci → release-please tags vX.Y.Z + GitHub Release ✓
 ```
-
-### On Tag Push (Manual - disabled by default)
-
-Manual tagging is disabled in favor of automatic versioning. If needed, uncomment the `release-manual` job in `.github/workflows/release.yml`.
 
 ## Viewing Releases
 
@@ -165,15 +194,18 @@ Manual tagging is disabled in favor of automatic versioning. If needed, uncommen
 
 ## Troubleshooting
 
-### "No new version created"
+### "No release PR opened"
 
-Semantic Release didn't find any releasable commits (feat/fix). Check:
+release-please found no commits since the last release that bump the version
+(only hidden types such as `chore:`, `docs:`, `ci:`). Check:
 - Are you using conventional commit format?
-- Have you already released these commits?
+- Were these commits already released?
 
-### "Workflow didn't trigger on tag"
+### "The release PR has no ci check"
 
-If using `GITHUB_TOKEN` instead of GitHub App, tag creation won't trigger workflows. Use GitHub App credentials.
+The release stage ran with `GITHUB_TOKEN` instead of the App token, which
+happens when `APP_ID`/`APP_PRIVATE_KEY` are missing. Add the App secrets and
+push again.
 
 ### Downstream package not updating
 
@@ -190,8 +222,9 @@ go get -u github.com/jacaudi/nextdns-go/nextdns@latest
    git checkout -b feat/new-endpoint
    ```
 
-2. **Make changes and commit** (using conventional commits)
+2. **Make changes, run `task ci`, and commit** (using conventional commits)
    ```bash
+   task ci
    git add .
    git commit -m "feat: add new endpoint for analytics"
    ```
@@ -203,9 +236,9 @@ go get -u github.com/jacaudi/nextdns-go/nextdns@latest
    ```
 
 4. **Merge to main** (after review)
-   - Lint and test run automatically
-   - Semantic Release analyzes commits and creates version tag
-   - GoReleaser publishes release
+   - `task ci` runs automatically
+   - release-please adds the change to the open release PR
+   - Merging the release PR tags the version and publishes the GitHub Release
    - pkg.go.dev indexes new version (~10 minutes)
 
 5. **Use in downstream project**
