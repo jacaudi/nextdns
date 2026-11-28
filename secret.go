@@ -3,6 +3,7 @@ package nextdns
 import (
 	"fmt"
 	"io"
+	"log/slog"
 )
 
 // Secret is a string wrapper that hides its content in default formatting,
@@ -55,5 +56,10 @@ func (s Secret) Expose() string { return string(s) }
 // Width and precision flags (e.g. %10s, %.3s) are ignored — the output is
 // always exactly "****".
 func (s Secret) Format(f fmt.State, _ rune) {
-	_, _ = io.WriteString(f, redacted)
+	if _, err := io.WriteString(f, redacted); err != nil {
+		return
+	}
 }
+
+// LogValue implements slog.LogValuer. Always returns the redaction marker.
+func (s Secret) LogValue() slog.Value { return slog.StringValue(redacted) }

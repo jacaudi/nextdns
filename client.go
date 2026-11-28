@@ -53,7 +53,7 @@ func defaultHTTPClient() *http.Client {
 				MinVersion: tls.VersionTLS13,
 			},
 			DialContext: (&net.Dialer{
-				Timeout:   30 * time.Second, // RESTORED from cleanhttp default
+				Timeout:   5 * time.Second,
 				KeepAlive: 30 * time.Second,
 			}).DialContext,
 			TLSHandshakeTimeout:   5 * time.Second,
@@ -217,8 +217,8 @@ func New(apiKey Secret, opts ...ClientOption) (*Client, error) {
 
 	hc := *c.client // shallow copy: never write to a client the caller owns
 	hc.Transport = &authTransport{
-		// Mirror http.Client's nil-Transport fallback so rt is never nil.
-		rt:          cmp.Or(hc.Transport, http.DefaultTransport),
+		// A nil Transport gets the SDK's, never http.DefaultTransport.
+		rt:          cmp.Or(hc.Transport, defaultHTTPClient().Transport),
 		apiKey:      apiKey,
 		trustedHost: c.baseURL.Host,
 	}
@@ -550,6 +550,20 @@ type authTransport struct {
 	// trustedHost is the only host that receives X-Api-Key.
 	trustedHost string
 }
+
+// authTransportRedacted is how fmt and slog render an authTransport.
+const authTransportRedacted = "authTransport{apiKey:" + redacted + "}"
+
+// Format implements fmt.Formatter so no verb prints the key: fmt reaches
+// unexported fields by reflection and never calls Secret.Format on them.
+func (t *authTransport) Format(f fmt.State, _ rune) {
+	if _, err := io.WriteString(f, authTransportRedacted); err != nil {
+		return
+	}
+}
+
+// LogValue implements slog.LogValuer.
+func (t *authTransport) LogValue() slog.Value { return slog.StringValue(authTransportRedacted) }
 
 // RoundTrip adds the authorization header to a CLONE of the inbound request,
 // per the http.RoundTripper contract ("RoundTrip should not modify the
