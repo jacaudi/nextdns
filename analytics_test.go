@@ -216,29 +216,6 @@ func TestAnalyticsGetDomains(t *testing.T) {
 	c.Equal(resp.Data[2].Tracker, "facebook")
 }
 
-// The live API has no domains;series endpoint; GetDomainsSeries is deprecated
-// and surfaces the 404 as a not-found error.
-func TestAnalyticsGetDomainsSeries(t *testing.T) {
-	c := is.New(t)
-
-	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		c.Equal(r.URL.Path, "/profiles/abc123/analytics/domains;series")
-
-		w.WriteHeader(http.StatusNotFound)
-		_, err := w.Write([]byte(`{"errors":[{"code":"notFound"}]}`))
-		c.NoErr(err)
-	}))
-	defer ts.Close()
-
-	client, err := New("k", WithBaseURL(ts.URL))
-	c.NoErr(err)
-
-	_, err = client.Analytics.GetDomainsSeries(context.Background(), &GetAnalyticsDomainsTimeSeriesRequest{
-		ProfileID: "abc123",
-	})
-	c.True(IsNotFound(err))
-}
-
 func TestAnalyticsGetDevices(t *testing.T) {
 	c := is.New(t)
 

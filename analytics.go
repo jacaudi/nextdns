@@ -197,17 +197,6 @@ type GetAnalyticsDomainsRequest struct {
 	Reason string
 }
 
-// GetAnalyticsDomainsTimeSeriesRequest includes domain-specific filters for time series.
-//
-// Deprecated: the API has no domains;series endpoint (it answers 404
-// notFound), so GetDomainsSeries always fails. Use GetDomains.
-type GetAnalyticsDomainsTimeSeriesRequest struct {
-	ProfileID string
-	Options   *AnalyticsTimeSeriesOptions
-	Status    LogStatus
-	Root      bool
-}
-
 // GetAnalyticsDestinationsRequest requires a type parameter.
 type GetAnalyticsDestinationsRequest struct {
 	ProfileID string
@@ -522,40 +511,6 @@ func (s *AnalyticsService) GetDomains(ctx context.Context, request *GetAnalytics
 	return &AnalyticsResponse{
 		Data:       response.Data,
 		Pagination: response.Meta.Pagination,
-	}, nil
-}
-
-// GetDomainsSeries requests top queried domains as a time series.
-//
-// Deprecated: the API answers 404 notFound; use GetDomains.
-func (s *AnalyticsService) GetDomainsSeries(ctx context.Context, request *GetAnalyticsDomainsTimeSeriesRequest) (*AnalyticsTimeSeriesResponse, error) { //nolint:tricorder // getter: the Analytics methods are renamed together in their own breaking change
-	if request == nil {
-		return nil, fmt.Errorf("analytics domains series: %w", errNilRequest)
-	}
-	path := analyticsPath(request.ProfileID, "domains;series")
-	query := buildTimeSeriesQuery(request.Options)
-	if request.Status != "" {
-		query.Set("status", string(request.Status))
-	}
-	if request.Root {
-		query.Set("root", "true")
-	}
-
-	req, err := s.client.newRequest(http.MethodGet, path, query, nil)
-	if err != nil {
-		return nil, fmt.Errorf("analytics domains series: %w", err)
-	}
-
-	response := analyticsTimeSeriesResponse{}
-	err = s.client.do(ctx, req, &response)
-	if err != nil {
-		return nil, fmt.Errorf("analytics domains series: %w", err)
-	}
-
-	return &AnalyticsTimeSeriesResponse{
-		Data:       response.Data,
-		Pagination: response.Meta.Pagination,
-		Series:     response.Meta.Series,
 	}, nil
 }
 
