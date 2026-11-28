@@ -21,12 +21,6 @@ func TestSortOrderConstants(t *testing.T) {
 	c.Equal(string(SortDesc), "desc")
 }
 
-func TestDestinationTypeConstants(t *testing.T) {
-	c := is.New(t)
-	c.Equal(string(DestinationCountries), "countries")
-	c.Equal(string(DestinationGAFAM), "gafam")
-}
-
 func TestDNSProtocolConstants(t *testing.T) {
 	c := is.New(t)
 	c.Equal(string(ProtocolDoH), "DNS-over-HTTPS")

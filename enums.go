@@ -41,18 +41,6 @@ const (
 // String implements fmt.Stringer.
 func (s SortOrder) String() string { return string(s) }
 
-// DestinationType selects the grouping for the destinations analytics endpoint.
-type DestinationType string
-
-// DestinationType values accepted by the NextDNS analytics destinations endpoint.
-const (
-	DestinationCountries DestinationType = "countries"
-	DestinationGAFAM     DestinationType = "gafam"
-)
-
-// String implements fmt.Stringer.
-func (d DestinationType) String() string { return string(d) }
-
 // TimeSeriesInterval is the width of one time-series window: "1h", "1d", or
 // a number of seconds such as "3600". Empty lets the API choose.
 type TimeSeriesInterval string
