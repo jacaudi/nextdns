@@ -57,10 +57,14 @@ Use [Conventional Commits](https://www.conventionalcommits.org/) format:
 | `feat!: ...` or `BREAKING CHANGE:` | Major (v0.14.1 → v1.0.0) | ⚠ BREAKING CHANGES |
 | `perf:`, `revert:`, `refactor:` | Patch | Performance Improvements / Reverts / Refactors |
 | `deps: ...` (Renovate) | Patch | Dependencies |
-| `chore:`, `docs:`, `test:`, `ci:`, `build:`, `style:` | None on their own | Hidden |
+| `docs: ...` | Patch | Documentation |
+| `chore: ...` | Patch | Miscellaneous Chores |
+| `test:`, `ci:`, `build:`, `style:` | None on their own | Hidden |
 
 `bump-minor-pre-major` is off, so a breaking change while the module is still
-v0.x releases v1.0.0. Renovate commits use the `deps:` prefix
+v0.x releases v1.0.0. `docs:` and `chore:` are visible sections, so a
+`docs:` or `chore:` commit on its own opens a patch release; use `ci:`,
+`test:`, `build:` or `style:` for changes that should not release. Renovate commits use the `deps:` prefix
 (`.github/renovate.json`) so dependency updates appear in the changelog and
 cut a patch release.
 
@@ -197,7 +201,7 @@ Merge the release PR → ci → release-please tags vX.Y.Z + GitHub Release ✓
 ### "No release PR opened"
 
 release-please found no commits since the last release that bump the version
-(only hidden types such as `chore:`, `docs:`, `ci:`). Check:
+(only hidden types: `ci:`, `test:`, `build:`, `style:`). Check:
 - Are you using conventional commit format?
 - Were these commits already released?
 
