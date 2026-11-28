@@ -103,3 +103,17 @@ const (
 	Retention180d LogRetention = 15552000
 	Retention365d LogRetention = 31536000
 )
+
+// LogLocation is the region where a profile's logs are stored. The API may
+// return a value not listed here; it decodes unchanged.
+type LogLocation string
+
+// LogLocation values accepted by the NextDNS settings/logs endpoint.
+const (
+	LogLocationUS LogLocation = "us"
+	LogLocationEU LogLocation = "eu"
+	LogLocationCH LogLocation = "ch"
+)
+
+// String implements fmt.Stringer.
+func (l LogLocation) String() string { return string(l) }

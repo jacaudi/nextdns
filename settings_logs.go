@@ -20,7 +20,7 @@ type SettingsLogs struct {
 	Enabled   bool              `json:"enabled"`
 	Drop      *SettingsLogsDrop `json:"drop,omitempty"`
 	Retention LogRetention      `json:"retention,omitempty"`
-	Location  string            `json:"location,omitempty"`
+	Location  LogLocation       `json:"location,omitempty"`
 }
 
 // GetSettingsLogsRequest encapsulates the request for getting the settings logs of a profile.
