@@ -53,8 +53,8 @@ func defaultHTTPClient() *http.Client {
 // stdlib's default 10-redirect cap and removes X-Api-Key + Authorization from
 // requests whose target host differs from the previous request's host.
 //
-// This prevents the customer's API key from leaking to CDN / object-storage
-// hosts that NextDNS uses for binary download endpoints (logs/download).
+// Defense in depth: today the logs/download redirect stays on api.nextdns.io,
+// but if a redirect ever leaves the API host the key must not follow it.
 // Go's stdlib only strips Authorization/Cookie/WWW-Authenticate on cross-host
 // redirects, NOT custom X-* headers — without this, X-Api-Key would propagate.
 func stripAuthOnCrossHost(req *http.Request, via []*http.Request) error {
@@ -101,7 +101,8 @@ type Client struct {
 	SettingsPerformance SettingsPerformanceService
 
 	// Services for the Security.
-	Security     SecurityService
+	Security SecurityService
+	// Deprecated: see SecurityTldsService.
 	SecurityTlds SecurityTldsService
 
 	// Services for the Rewrites.
@@ -128,9 +129,10 @@ type Client struct {
 // ClientOption is a function that can be used to customize the client.
 type ClientOption func(c *Client) error
 
-// RateLimit holds the rate-limit headers returned by the NextDNS API on each
-// response. Reset is the absolute time at which the current limit window
-// resets (parsed from the X-RateLimit-Reset Unix timestamp).
+// RateLimit holds the X-RateLimit-* headers of a response. Reset is the
+// absolute time at which the current limit window resets (parsed from the
+// X-RateLimit-Reset Unix timestamp). NextDNS sends none of these headers
+// today, so every field is zero.
 type RateLimit struct {
 	Limit     int
 	Remaining int
@@ -154,8 +156,8 @@ func WithBaseURL(baseURL string) ClientOption {
 //
 // The injected X-Api-Key header is scoped to the host of c.baseURL at request
 // time: authTransport only attaches the key when the outgoing request's host
-// matches c.baseURL.Host. This prevents the key from leaking to CDN /
-// object-storage hosts on cross-host redirects (e.g. Logs.Download → S3).
+// matches c.baseURL.Host, so the key cannot leak if a redirect ever leaves the
+// API host (the logs/download redirect stays on api.nextdns.io today).
 // stripAuthOnCrossHost (the default CheckRedirect) provides defense in depth.
 //
 // Option ordering: WithBaseURL may be applied before or after WithAPIKey; the
@@ -206,6 +208,10 @@ func WithLogger(logger *slog.Logger) ClientOption {
 // The callback runs on the HTTP response goroutine. Keep it cheap — consumers
 // that need heavy work should write to a channel or atomic and process
 // asynchronously.
+//
+// Deprecated: NextDNS sends no X-RateLimit-* headers (none in 107 live
+// responses, November 2026), so the callback always receives a zero
+// RateLimit.
 func WithRateLimitObserver(fn func(RateLimit)) ClientOption {
 	return func(c *Client) error {
 		c.rateLimitObserver = fn
@@ -535,9 +541,9 @@ type authTransport struct {
 // do not accumulate duplicate X-Api-Key headers.
 //
 // The header is only attached when the request's host matches the trusted
-// host (case-insensitive per RFC 4343). On a cross-host redirect — e.g. the
-// NextDNS logs/download endpoint redirecting to a CDN / S3 host — the key is
-// withheld so it cannot leak to third-party access logs or proxies. An empty
+// host (case-insensitive per RFC 4343). On a cross-host redirect the key is
+// withheld so it cannot leak to third-party access logs or proxies (the
+// logs/download redirect stays on the API host today). An empty
 // trusted host is treated as no-trust (the key is withheld) so the check
 // fails secure even though net/http rejects empty-Host requests in practice.
 func (t *authTransport) RoundTrip(req *http.Request) (*http.Response, error) {

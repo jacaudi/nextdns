@@ -45,8 +45,8 @@
 //
 // # Rate limiting
 //
-// NextDNS returns X-RateLimit-* headers on every response. Subscribe via
-// WithRateLimitObserver to receive a callback with the parsed values.
+// NextDNS sends no X-RateLimit-* headers today, so the deprecated
+// WithRateLimitObserver always reports a zero RateLimit.
 //
 // # Streaming
 //

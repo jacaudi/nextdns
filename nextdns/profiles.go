@@ -52,6 +52,8 @@ type GetProfileRequest struct {
 
 // ListProfileRequest encapsulates the request for listing all the profiles.
 type ListProfileRequest struct {
+	// Deprecated: /profiles is not paginated; List returns every profile in
+	// one response, and the API rejects pagination parameters.
 	Cursor string
 }
 
@@ -119,7 +121,8 @@ type profilesResponse struct {
 // ListProfilesResponse represents the response from listing profiles with pagination info.
 type ListProfilesResponse struct {
 	Profiles []*ProfileSummary
-	Cursor   string // Next page cursor, empty if no more pages
+	// Deprecated: /profiles is not paginated, so Cursor is always empty.
+	Cursor string
 }
 
 // profilesService represents the NextDNS profiles service.

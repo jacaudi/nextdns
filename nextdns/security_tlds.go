@@ -51,6 +51,9 @@ type DeleteSecurityTldsRequest struct {
 }
 
 // SecurityTldsService is an interface for communicating with the NextDNS security TLDs API endpoint.
+//
+// Deprecated: /security/tlds is deprecated and its catalog frozen; block a
+// TLD with a Denylist entry instead.
 type SecurityTldsService interface {
 	Create(context.Context, *CreateSecurityTldsRequest) error
 	List(context.Context, *ListSecurityTldsRequest) ([]*SecurityTlds, error)
@@ -72,6 +75,8 @@ type securityTldsService struct {
 var _ SecurityTldsService = &securityTldsService{}
 
 // NewSecurityTldsService returns a new NextDNS security TLDs service.
+//
+// Deprecated: see SecurityTldsService.
 func NewSecurityTldsService(client *Client) SecurityTldsService {
 	return &securityTldsService{
 		client: client,

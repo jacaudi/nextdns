@@ -16,17 +16,28 @@ type Security struct {
 	GoogleSafeBrowsing      bool `json:"googleSafeBrowsing"`
 	Cryptojacking           bool `json:"cryptojacking"`
 	DNSRebinding            bool `json:"dnsRebinding"`
-	IdnHomographs           bool `json:"idnHomographs"`
-	Typosquatting           bool `json:"typosquatting"`
-	Dga                     bool `json:"dga"`
-	Nrd                     bool `json:"nrd"`
-	DDNS                    bool `json:"ddns"`
-	Parking                 bool `json:"parking"`
+	// Deprecated: now part of AiThreatDetection; the API always returns
+	// false and ignores the value on writes.
+	IdnHomographs bool `json:"idnHomographs"`
+	// Deprecated: now part of AiThreatDetection; the API always returns
+	// false and ignores the value on writes.
+	Typosquatting bool `json:"typosquatting"`
+	// Deprecated: the API always returns false and ignores the value on
+	// writes.
+	Dga     bool `json:"dga"`
+	Nrd     bool `json:"nrd"`
+	DDNS    bool `json:"ddns"`
+	Parking bool `json:"parking"`
 	// Deprecated: use Settings.Csam; this legacy alias reads and writes the
 	// same value. A request that sends both with different values gets 400
 	// conflictingCsamValues, so when you set Settings.Csam in a profile
 	// Create or Update, set this field to the same value.
-	Csam bool            `json:"csam"`
+	Csam bool `json:"csam"`
+	// Deprecated: manual TLD blocking is deprecated and its catalog frozen;
+	// block a TLD with a Denylist entry instead. The API lists here the
+	// active denylist entries that are in the TLD catalog, and returns 400
+	// conflictingTldValues if a profile PATCH sends tlds and a denylist
+	// that disagree.
 	Tlds []*SecurityTlds `json:"tlds,omitempty"`
 
 	// The protections below are pointers so an Update that leaves them nil
