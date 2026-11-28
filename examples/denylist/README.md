@@ -6,6 +6,8 @@ Demonstrates managing a profile's denylist: add, list, update (enable/disable), 
 
 ## Run
 
+From the repository root:
+
 ```bash
 NEXTDNS_API_KEY=... NEXTDNS_PROFILE_ID=abc123 go run ./examples/denylist
 ```

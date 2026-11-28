@@ -1,27 +1,10 @@
-# nextdns-go
+# nextdns
 
-Go client library for the [NextDNS](https://nextdns.io/) API.
-
-## Contents
-
-- [Install](#install) · [Requirements](#requirements) · [Quick Start](#quick-start)
-- [API Coverage](#api-coverage)
-- [Examples](#examples)
-- [Documentation](#documentation)
-- [License](#license)
-
-## Install
-
-```bash
-go get github.com/jacaudi/nextdns-go/nextdns
-```
-
-## Requirements
-
-- Go 1.23+
-- A NextDNS API key from https://my.nextdns.io/account
+Unofficial Go SDK for the NextDNS API — not affiliated with NextDNS. The official NextDNS CLI is `github.com/nextdns/nextdns`.
 
 ## Quick Start
+
+⚠️ This changes the profile's security settings; use a test profile via `NEXTDNS_PROFILE_ID`.
 
 ```go
 package main
@@ -32,59 +15,96 @@ import (
 	"log"
 	"os"
 
-	"github.com/jacaudi/nextdns-go/nextdns"
+	"github.com/jacaudi/nextdns"
 )
 
 func main() {
-	client, err := nextdns.New(
-		nextdns.WithAPIKey(nextdns.Secret(os.Getenv("NEXTDNS_API_KEY"))),
-	)
+	client, err := nextdns.New(nextdns.Secret(os.Getenv("NEXTDNS_API_KEY")))
 	if err != nil {
 		log.Fatal(err)
 	}
-
 	ctx := context.Background()
-	profiles, err := client.Profiles.List(ctx, &nextdns.ListProfileRequest{})
+
+	list, err := client.Profiles.List(ctx, &nextdns.ListProfileRequest{})
 	if err != nil {
 		log.Fatal(err)
 	}
+	for _, p := range list.Profiles {
+		fmt.Println(p.ID, p.Name)
+	}
 
-	for _, p := range profiles.Profiles {
-		fmt.Printf("%s — %s\n", p.ID, p.Name)
+	// Nil fields are not sent, so every other security setting keeps its value.
+	err = client.Security.Update(ctx, &nextdns.UpdateSecurityRequest{
+		ProfileID: os.Getenv("NEXTDNS_PROFILE_ID"),
+		Security:  &nextdns.Security{AIThreatDetection: new(true)},
+	})
+	if err != nil {
+		log.Fatal(err)
 	}
 }
 ```
 
-## API Coverage
+## Prerequisites
 
-| Area | Status |
-|---|---|
-| Profiles | ✅ list, get, create, update, delete |
-| Settings | ✅ (incl. logs, block page, performance) |
-| Security | ✅ (incl. TLDs) |
-| Privacy | ✅ (incl. blocklists, natives) |
-| Parental Control | ✅ (incl. services, categories) |
-| Allowlist / Denylist | ✅ |
-| Rewrites | ✅ |
-| Setup / Setup Linked IP | ✅ |
-| Analytics | ✅ all 11 endpoint families (status, domains, queryTypes, reasons, ips, dnssec, encryption, ipVersions, protocols, destinations, devices) plus their `;series` variants (`GetDomainsSeries` always fails: the API has no `domains;series`) |
-| Logs | ✅ get, clear, download, downloadURL, stream (SSE) |
+- The module requires Go 1.27 or newer.
+- A NextDNS API key from https://my.nextdns.io/account.
 
 ## Examples
 
-Each feature has a runnable example in [`examples/`](./examples/):
+Runnable examples in [`examples/`](./examples/), run from the repository root with `go run ./examples/<name>`:
 
 - [`examples/profiles/`](./examples/profiles/) — list, create, update, delete a profile
 - [`examples/denylist/`](./examples/denylist/) — manage a profile's denylist
-- [`examples/analytics/`](./examples/analytics/) — query analytics and time series
-- [`examples/logs/`](./examples/logs/) — query, download, and stream DNS logs
+- [`examples/analytics/`](./examples/analytics/) — query analytics and a time series
+- [`examples/logs/`](./examples/logs/) — query, download and stream DNS logs
+
+## Architecture
+
+```
+nextdns.Client                one package, github.com/jacaudi/nextdns
+├── Profiles, Settings, …     *XxxService fields, one per API area
+├── Analytics                 rows typed per family: AnalyticsResponse[T]
+└── Logs                      Get, Clear, Download, DownloadURL, Stream (iter.Seq2)
+```
+
+- **Concrete services.** Each area is a `*XxxService` field on `Client`. To fake one, declare the interface you need in your own package.
+- **Pointer fields.** Writable fields are pointers (`new(true)`); a nil field is not sent, so `Update` keeps the server's value and `Create` applies its default. Read-only fields are stripped from a copy before sending; your value is never modified.
+- **Errors.** Each error names its operation, method and path. Branch with `errors.Is` on `ErrNotFound`, `ErrUnauthorized` and `ErrDuplicate`; `ErrInvalidRequest` marks a request rejected before sending.
+
+| Area | Coverage |
+|---|---|
+| Profiles | list, get, create, update, delete |
+| Settings | settings, logs, block page, performance |
+| Security | settings, TLDs |
+| Privacy | settings, blocklists, natives |
+| Parental Control | settings, services, categories |
+| Allowlist / Denylist | list, create, add, update, delete |
+| Rewrites | list, create, delete |
+| Setup / Setup Linked IP | get, update DDNS |
+| Analytics | status, domains, queryTypes, reasons, ips, dnssec, encryption, ipVersions, protocols, destination countries, destination companies, devices; each with a series variant except domains (the API has none) |
+| Logs | get, clear, download, downloadURL, stream (SSE) |
+
+## Installation
+
+```bash
+go get github.com/jacaudi/nextdns
+```
+
+```go
+import "github.com/jacaudi/nextdns"
+```
+
+Upgrading from v0.x: see [`docs/migrating.md`](./docs/migrating.md).
+
+## Contributing
+
+See [`CONTRIBUTING.md`](./CONTRIBUTING.md) for development setup and guidelines.
 
 ## Documentation
 
-- API reference on [pkg.go.dev](https://pkg.go.dev/github.com/jacaudi/nextdns-go/nextdns) — package godoc covering authentication, HTTP defaults, errors, rate limiting, streaming, and per-service interfaces.
-- [`docs/migrating.md`](./docs/migrating.md) — v0.x → v1.0.0 migration guide.
-- [`docs/workflow.md`](./docs/workflow.md) — release workflow, Conventional Commits, downstream consumption, troubleshooting.
-- [`docs/`](./docs/) — full index of project documentation.
+- API reference: [pkg.go.dev](https://pkg.go.dev/github.com/jacaudi/nextdns)
+- [`docs/migrating.md`](./docs/migrating.md) — v0.x → v1 migration guide
+- [`docs/workflow.md`](./docs/workflow.md) — release workflow, Conventional Commits, troubleshooting
 
 ## License
 
