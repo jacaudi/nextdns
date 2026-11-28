@@ -1,31 +1,75 @@
+# THE CI CONTRACT — `task ci` is what CI runs and what you run locally. Rationale: github-actions-align/templates/README.md#taskfiles
+#
+# Install Task from https://taskfile.dev (`brew install go-task`). `task ci`
+# needs golangci-lint, govulncheck and actionlint on PATH (yamllint too, for
+# the .yamllint.yml check); .github/actions/setup/action.yml pins the versions
+# CI installs.
 version: '3'
 
-# Targets mirror the prior Makefile one-for-one. Install Task from
-# https://taskfile.dev or `brew install go-task`. Run `task --list` to see
-# every target and its description.
+includes:
+  repo:
+    taskfile: .taskfiles/repo.yml
+  go:
+    taskfile: .taskfiles/go.yml
 
 tasks:
-  test:
-    desc: Run the unit test suite.
+  default:
+    desc: List all tasks
     cmds:
-      - go test ./...
+      - task --list
+
+  ## The contract
+
+  ci:
+    desc: Everything CI runs. Run this before pushing.
+    cmds:
+      - task: repo:ci
+      - task: go:ci
+      - task: coverage
+      - task: examples
+
+  lint:
+    desc: Static checks only
+    cmds:
+      - task: repo:ci
+      - task: go:lint
+
+  test:
+    desc: Tests only (race detector on)
+    cmds:
+      - task: go:test
+
+  build:
+    desc: Compile the module and every example
+    cmds:
+      - go build ./...
+      - task: examples
+
+  ## Repo-specific
+
+  examples:
+    desc: Build each examples/<name>/ module
+    cmds:
+      # Each example is its own module with `replace ... => ../..`, so the root
+      # `go build ./...` and `go test ./...` never see them. `-o /dev/null`:
+      # each holds one main package, so a bare build drops a binary in the tree.
+      - |
+        set -eu
+        for dir in examples/*/; do
+          echo "building ${dir}"
+          (cd "${dir}" && go build -o /dev/null ./...)
+        done
+
+  coverage:
+    desc: Run the tests with a coverage profile and print per-function coverage
+    cmds:
+      - go test -cover -coverprofile=coverage.out ./...
+      - go tool cover -func=coverage.out
 
   tparse:
     desc: Run tests with the race detector and coverage, pretty-printed via tparse.
     cmds:
       - go test -race -count=1 ./... -json -cover -coverpkg=./... | tparse
-
-  coverage:
-    desc: Generate coverage profile and print per-function coverage.
-    cmds:
-      - go test -cover -coverprofile=coverage.out ./...
-      - go tool cover -func=coverage.out
-
-  lint:
-    desc: Run golangci-lint and govulncheck.
-    cmds:
-      - golangci-lint run ./...
-      - govulncheck ./...
 
   vet:
     desc: Run go vet.
@@ -43,13 +87,8 @@ tasks:
       - go install golang.org/x/vuln/cmd/govulncheck@latest
       - go install github.com/mfridman/tparse@latest
 
-  release:
-    desc: Build a release locally with goreleaser. CI runs this as a semantic-release hook; local invocation is for testing.
-    cmds:
-      - goreleaser --clean
-
   clean:
     desc: Remove generated artifacts.
     cmds:
       - rm -f coverage.out
-      - rm -rf dist/
+      - rm -rf bin/

@@ -2,19 +2,19 @@ version: "2"
 
 linters:
   enable:
-  - depguard
-  - errname
-  - errorlint
-  - errcheck
-  - unused
-  - godot
-  - gosec
-  - misspell
-  - revive
-  - thelper
-  - unconvert
-  - whitespace
-  - staticcheck
+    - depguard
+    - errname
+    - errorlint
+    - errcheck
+    - unused
+    - godot
+    - gosec
+    - misspell
+    - revive
+    - thelper
+    - unconvert
+    - whitespace
+    - staticcheck
   settings:
     depguard:
       rules:
