@@ -493,7 +493,7 @@ func buildTimeSeriesQuery(opts *AnalyticsTimeSeriesOptions) url.Values {
 }
 
 func analyticsPath(profileID, endpoint string) string {
-	return fmt.Sprintf("%s/%s/%s/%s", profilesAPIPath, profileID, analyticsAPIPath, endpoint)
+	return fmt.Sprintf("%s/%s/%s", profileAPIPath(profileID), analyticsAPIPath, endpoint)
 }
 
 // GetStatus returns query counts by resolution status.

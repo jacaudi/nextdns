@@ -216,7 +216,7 @@ func buildLogsQuery(opts *LogsQueryOptions) url.Values {
 }
 
 func logsPath(profileID string) string {
-	return fmt.Sprintf("%s/%s/%s", profilesAPIPath, profileID, logsAPIPath)
+	return fmt.Sprintf("%s/%s", profileAPIPath(profileID), logsAPIPath)
 }
 
 // Get queries DNS query logs with filtering and pagination.

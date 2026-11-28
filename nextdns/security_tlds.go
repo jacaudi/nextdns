@@ -11,7 +11,7 @@ const securityTldsAPIPath = "security/tlds"
 
 // securityTldsIDAPIPath returns the HTTP path for a specific security TLD.
 func securityTldsIDAPIPath(id string) string {
-	return fmt.Sprintf("%s/%s", securityTldsAPIPath, id)
+	return fmt.Sprintf("%s/%s", securityTldsAPIPath, escapeSegment(id))
 }
 
 // SecurityTlds represents the security TLDs of a profile.

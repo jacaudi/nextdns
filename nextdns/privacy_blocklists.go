@@ -12,7 +12,7 @@ const privacyBlocklistsAPIPath = "privacy/blocklists"
 
 // privacyBlocklistsIDAPIPath returns the HTTP path for a specific privacy blocklist.
 func privacyBlocklistsIDAPIPath(id string) string {
-	return fmt.Sprintf("%s/%s", privacyBlocklistsAPIPath, id)
+	return fmt.Sprintf("%s/%s", privacyBlocklistsAPIPath, escapeSegment(id))
 }
 
 // PrivacyBlocklists represents a privacy blocklist of a profile.

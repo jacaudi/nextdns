@@ -157,5 +157,5 @@ func (s *allowlistService) Add(ctx context.Context, request *AddAllowlistRequest
 
 // allowlistIDAPIPath returns the HTTP path for the allowlist API.
 func allowlistIDAPIPath(id string) string {
-	return fmt.Sprintf("%s/%s", allowlistAPIPath, id)
+	return fmt.Sprintf("%s/%s", allowlistAPIPath, escapeSegment(id))
 }

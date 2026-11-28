@@ -118,5 +118,5 @@ func (s *rewritesService) Delete(ctx context.Context, request *DeleteRewritesReq
 
 // rewritesIDAPIPath returns the HTTP path for the rewrites API.
 func rewritesIDAPIPath(id string) string {
-	return fmt.Sprintf("%s/%s", rewritesAPIPath, id)
+	return fmt.Sprintf("%s/%s", rewritesAPIPath, escapeSegment(id))
 }

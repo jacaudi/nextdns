@@ -12,6 +12,11 @@ type ErrorType string
 // ErrEmptyAPIToken is returned when an empty API token is provided during client initialization.
 var ErrEmptyAPIToken = errors.New("api key must not be empty")
 
+// ErrInvalidRequest is returned, wrapped with the reason, when a request is
+// rejected before it is sent: a nil request, or a profile or item ID that is
+// empty, "." or "..".
+var ErrInvalidRequest = errors.New("invalid request")
+
 const (
 	errInternalServiceError = "internal service error received"
 	errResponseError        = "response error received"

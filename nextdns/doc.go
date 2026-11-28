@@ -43,6 +43,10 @@
 // IsDuplicateError, or HasErrorCode to branch on common cases. Underlying
 // errors are accessible via errors.As (*APIError).
 //
+// A request rejected before it is sent (a nil request, or a profile or item
+// ID that is empty, "." or "..") returns an error wrapping ErrInvalidRequest;
+// check it with errors.Is. Pass IDs raw: the SDK escapes them.
+//
 // # Rate limiting
 //
 // NextDNS sends no X-RateLimit-* headers today, so the deprecated
