@@ -23,8 +23,7 @@ func ExampleNew() {
 	ts := serve(http.StatusOK, `{}`)
 	defer ts.Close()
 
-	_, err := nextdns.New(nextdns.Secret("key"), nextdns.WithBaseURL(ts.URL))
-	if err != nil {
+	if _, err := nextdns.New(nextdns.Secret("key"), nextdns.WithBaseURL(ts.URL)); err != nil {
 		fmt.Println(err)
 		return
 	}

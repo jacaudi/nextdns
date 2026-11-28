@@ -162,7 +162,7 @@ func IsAuthError(err error) bool { return errors.Is(err, ErrUnauthorized) }
 // IsDuplicateError reports whether errors.Is(err, ErrDuplicate).
 func IsDuplicateError(err error) bool { return errors.Is(err, ErrDuplicate) }
 
-// HasErrorCode returns true if the error contains the specified error code.
+// HasErrorCode reports whether err holds an API error with the given code.
 func HasErrorCode(err error, code string) bool {
 	var e *Error
 	if errors.As(err, &e) && e.Errors != nil {

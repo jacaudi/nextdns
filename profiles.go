@@ -134,12 +134,12 @@ type ProfilesService struct {
 
 // List returns every profile the API key can access.
 func (s *ProfilesService) List(ctx context.Context, _ *ListProfileRequest) (*ListProfilesResponse, error) {
-	req, err := s.client.newRequest(http.MethodGet, profilesAPIPath, nil, nil)
+	req, err := s.client.newRequest(ctx, http.MethodGet, profilesAPIPath, nil, nil)
 	if err != nil {
 		return nil, fmt.Errorf("list profiles: %w", err)
 	}
 
-	response := profilesResponse{}
+	var response profilesResponse
 	err = s.client.do(ctx, req, &response)
 	if err != nil {
 		return nil, fmt.Errorf("list profiles: %w", err)
@@ -153,7 +153,7 @@ func (s *ProfilesService) Create(ctx context.Context, request *CreateProfileRequ
 	if request == nil {
 		return "", fmt.Errorf("create profile: %w", errNilRequest)
 	}
-	req, err := s.client.newRequest(http.MethodPost, profilesAPIPath, nil, request.forWrite())
+	req, err := s.client.newRequest(ctx, http.MethodPost, profilesAPIPath, nil, request.forWrite())
 	if err != nil {
 		return "", fmt.Errorf("create profile: %w", err)
 	}
@@ -173,7 +173,7 @@ func (s *ProfilesService) Update(ctx context.Context, request *UpdateProfileRequ
 		return fmt.Errorf("update profile: %w", errNilRequest)
 	}
 	path := profileAPIPath(request.ProfileID)
-	req, err := s.client.newRequest(http.MethodPatch, path, nil, request.Profile.forWrite())
+	req, err := s.client.newRequest(ctx, http.MethodPatch, path, nil, request.Profile.forWrite())
 	if err != nil {
 		return fmt.Errorf("update profile: %w", err)
 	}
@@ -192,12 +192,12 @@ func (s *ProfilesService) Get(ctx context.Context, request *GetProfileRequest) (
 		return nil, fmt.Errorf("get profile: %w", errNilRequest)
 	}
 	path := profileAPIPath(request.ProfileID)
-	req, err := s.client.newRequest(http.MethodGet, path, nil, nil)
+	req, err := s.client.newRequest(ctx, http.MethodGet, path, nil, nil)
 	if err != nil {
 		return nil, fmt.Errorf("get profile: %w", err)
 	}
 
-	response := profileResponse{}
+	var response profileResponse
 	err = s.client.do(ctx, req, &response)
 	if err != nil {
 		return nil, fmt.Errorf("get profile: %w", err)
@@ -212,7 +212,7 @@ func (s *ProfilesService) Delete(ctx context.Context, request *DeleteProfileRequ
 		return fmt.Errorf("delete profile: %w", errNilRequest)
 	}
 	path := profileAPIPath(request.ProfileID)
-	req, err := s.client.newRequest(http.MethodDelete, path, nil, nil)
+	req, err := s.client.newRequest(ctx, http.MethodDelete, path, nil, nil)
 	if err != nil {
 		return fmt.Errorf("delete profile: %w", err)
 	}

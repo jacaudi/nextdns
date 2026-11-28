@@ -1,7 +1,6 @@
 package nextdns
 
 import (
-	"context"
 	"net/http"
 	"net/http/httptest"
 	"reflect"
@@ -23,7 +22,7 @@ func TestParentalControlCategoriesDelete(t *testing.T) {
 	client, err := New("k", WithBaseURL(ts.URL))
 	c.NoErr(err)
 
-	err = client.ParentalControlCategories.Delete(context.Background(), &DeleteParentalControlCategoriesRequest{
+	err = client.ParentalControlCategories.Delete(t.Context(), &DeleteParentalControlCategoriesRequest{
 		ProfileID: "abc123",
 		ID:        "gambling",
 	})

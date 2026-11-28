@@ -13,7 +13,7 @@ import (
 func main() {
 	logger := slog.New(slog.NewTextHandler(os.Stderr, nil))
 	if err := run(logger); err != nil {
-		logger.Error("profiles failed", "err", err)
+		logger.Error("profiles failed", "err", err) //nolint:forbidigo // example command: the single exit point reports the error
 		os.Exit(1)
 	}
 }
@@ -55,7 +55,11 @@ func run(_ *slog.Logger) error {
 	if err != nil {
 		return fmt.Errorf("get profile: %w", err)
 	}
-	fmt.Printf("Profile name: %s (fingerprint %s)\n", *profile.Name, profile.Fingerprint)
+	var name string
+	if profile.Name != nil {
+		name = *profile.Name
+	}
+	fmt.Printf("Profile name: %s (fingerprint %s)\n", name, profile.Fingerprint)
 
 	// Get → mutate → Update. Update never sends the read-only fields
 	// (id, fingerprint, setup) of the *Profile returned from Get.

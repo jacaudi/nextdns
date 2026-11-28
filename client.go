@@ -209,8 +209,7 @@ func New(apiKey Secret, opts ...ClientOption) (*Client, error) {
 	}
 
 	for _, opt := range opts {
-		err := opt(c)
-		if err != nil {
+		if err := opt(c); err != nil {
 			return nil, err
 		}
 	}
@@ -281,7 +280,7 @@ func (c *Client) send(ctx context.Context, req *http.Request, v any, logBody boo
 	if err != nil {
 		return requestError(req, err)
 	}
-	defer func() { _ = res.Body.Close() }()
+	defer res.Body.Close() //nolint:errcheck // a response body's Close error carries nothing the caller can act on
 
 	if err := c.handleResponse(res, v, logBody); err != nil {
 		return requestError(req, err)
@@ -433,8 +432,7 @@ func (c *Client) errorFromBytes(statusCode int, body []byte) error {
 	// Tries to handle the error response body from the NextDNS API,
 	// encapsulated in a client error.
 	errorRes := &ErrorResponse{}
-	err := json.Unmarshal(body, errorRes)
-	if err != nil {
+	if err := json.Unmarshal(body, errorRes); err != nil {
 		meta["err"] = err.Error()
 		if errType == ErrorTypeRequest {
 			errType = ErrorTypeMalformed
@@ -488,7 +486,7 @@ func writeForms[T any](s []T, forWrite func(T) T) []T {
 
 // newRequest creates a new HTTP request with optional query parameters and body.
 // Pass nil for query and/or body when not needed.
-func (c *Client) newRequest(method, path string, query url.Values, body any) (*http.Request, error) {
+func (c *Client) newRequest(ctx context.Context, method, path string, query url.Values, body any) (*http.Request, error) {
 	// The path helpers escape every ID, so an empty or dot segment can only
 	// come from an empty, "." or ".." ID, which would retarget the request.
 	// A dot before ";" counts too: servlet-style servers read "..;x" as "..".
@@ -522,18 +520,18 @@ func (c *Client) newRequest(method, path string, query url.Values, body any) (*h
 
 	if c.debugLogger != nil {
 		if bodyBuf == nil {
-			c.debugLogger.Debug("nextdns request",
+			c.debugLogger.DebugContext(ctx, "nextdns request",
 				"method", method,
 				"url", u.String())
 		} else {
-			c.debugLogger.Debug("nextdns request",
+			c.debugLogger.DebugContext(ctx, "nextdns request",
 				"method", method,
 				"url", u.String(),
 				"body", strings.TrimSuffix(bodyBuf.String(), "\n"))
 		}
 	}
 
-	req, err := http.NewRequest(method, u.String(), bodyReader)
+	req, err := http.NewRequestWithContext(ctx, method, u.String(), bodyReader)
 	if err != nil {
 		return nil, fmt.Errorf("%s /%s: %w", method, path, err)
 	}
@@ -563,16 +561,17 @@ type authTransport struct {
 // authTransportRedacted is how fmt and slog render an authTransport.
 const authTransportRedacted = "authTransport{apiKey:" + redacted + "}"
 
-// Format implements fmt.Formatter so no verb prints the key: fmt reaches
-// unexported fields by reflection and never calls Secret.Format on them.
-func (t *authTransport) Format(f fmt.State, _ rune) {
+// Format implements fmt.Formatter so no verb prints the key, from a pointer or
+// a copy: fmt reaches unexported fields by reflection and never calls
+// Secret.Format on them.
+func (authTransport) Format(f fmt.State, _ rune) {
 	if _, err := io.WriteString(f, authTransportRedacted); err != nil {
 		return
 	}
 }
 
 // LogValue implements slog.LogValuer.
-func (t *authTransport) LogValue() slog.Value { return slog.StringValue(authTransportRedacted) }
+func (authTransport) LogValue() slog.Value { return slog.StringValue(authTransportRedacted) }
 
 // RoundTrip adds the authorization header to a CLONE of the inbound request,
 // per the http.RoundTripper contract ("RoundTrip should not modify the
@@ -585,7 +584,7 @@ func (t *authTransport) LogValue() slog.Value { return slog.StringValue(authTran
 // logs/download redirect stays on the API host today). An empty
 // trusted host is treated as no-trust (the key is withheld) so the check
 // fails secure even though net/http rejects empty-Host requests in practice.
-func (t *authTransport) RoundTrip(req *http.Request) (*http.Response, error) {
+func (t authTransport) RoundTrip(req *http.Request) (*http.Response, error) {
 	clone := req.Clone(req.Context())
 	if t.trustedHost != "" && strings.EqualFold(clone.URL.Host, t.trustedHost) {
 		clone.Header.Set("X-Api-Key", t.apiKey.Expose())

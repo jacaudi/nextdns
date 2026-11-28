@@ -68,13 +68,12 @@ func (s *ParentalControlServicesService) Create(ctx context.Context, request *Cr
 		return fmt.Errorf("create parental control services: %w", errNilRequest)
 	}
 	path := fmt.Sprintf("%s/%s", profileAPIPath(request.ProfileID), parentalControlServicesAPIPath)
-	req, err := s.client.newRequest(http.MethodPut, path, nil, writeForms(request.ParentalControlServices, (*ParentalControlServiceEntry).forWrite))
+	req, err := s.client.newRequest(ctx, http.MethodPut, path, nil, writeForms(request.ParentalControlServices, (*ParentalControlServiceEntry).forWrite))
 	if err != nil {
 		return fmt.Errorf("create parental control services: %w", err)
 	}
 
-	response := parentalControlServicesResponse{}
-	err = s.client.do(ctx, req, &response)
+	err = s.client.do(ctx, req, &parentalControlServicesResponse{})
 	if err != nil {
 		return fmt.Errorf("create parental control services: %w", err)
 	}
@@ -88,12 +87,12 @@ func (s *ParentalControlServicesService) List(ctx context.Context, request *List
 		return nil, fmt.Errorf("list parental control services: %w", errNilRequest)
 	}
 	path := fmt.Sprintf("%s/%s", profileAPIPath(request.ProfileID), parentalControlServicesAPIPath)
-	req, err := s.client.newRequest(http.MethodGet, path, nil, nil)
+	req, err := s.client.newRequest(ctx, http.MethodGet, path, nil, nil)
 	if err != nil {
 		return nil, fmt.Errorf("list parental control services: %w", err)
 	}
 
-	response := parentalControlServicesResponse{}
+	var response parentalControlServicesResponse
 	err = s.client.do(ctx, req, &response)
 	if err != nil {
 		return nil, fmt.Errorf("list parental control services: %w", err)
@@ -112,7 +111,7 @@ func (s *ParentalControlServicesService) Update(ctx context.Context, request *Up
 	if body != nil {
 		body.ID = "" // the path carries it
 	}
-	req, err := s.client.newRequest(http.MethodPatch, path, nil, body)
+	req, err := s.client.newRequest(ctx, http.MethodPatch, path, nil, body)
 	if err != nil {
 		return fmt.Errorf("update parental control services: %w", err)
 	}
@@ -131,7 +130,7 @@ func (s *ParentalControlServicesService) Delete(ctx context.Context, request *De
 		return fmt.Errorf("delete parental control services: %w", errNilRequest)
 	}
 	path := fmt.Sprintf("%s/%s", profileAPIPath(request.ProfileID), parentalControlServicesIDAPIPath(request.ID))
-	req, err := s.client.newRequest(http.MethodDelete, path, nil, nil)
+	req, err := s.client.newRequest(ctx, http.MethodDelete, path, nil, nil)
 	if err != nil {
 		return fmt.Errorf("delete parental control services: %w", err)
 	}

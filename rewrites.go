@@ -65,7 +65,7 @@ func (s *RewritesService) Create(ctx context.Context, request *CreateRewritesReq
 	}
 	path := fmt.Sprintf("%s/%s", profileAPIPath(request.ProfileID), rewritesAPIPath)
 
-	req, err := s.client.newRequest(http.MethodPost, path, nil, request.Rewrites.forWrite())
+	req, err := s.client.newRequest(ctx, http.MethodPost, path, nil, request.Rewrites.forWrite())
 	if err != nil {
 		return "", fmt.Errorf("create rewrites: %w", err)
 	}
@@ -85,12 +85,12 @@ func (s *RewritesService) List(ctx context.Context, request *ListRewritesRequest
 		return nil, fmt.Errorf("list rewrites: %w", errNilRequest)
 	}
 	path := fmt.Sprintf("%s/%s", profileAPIPath(request.ProfileID), rewritesAPIPath)
-	req, err := s.client.newRequest(http.MethodGet, path, nil, nil)
+	req, err := s.client.newRequest(ctx, http.MethodGet, path, nil, nil)
 	if err != nil {
 		return nil, fmt.Errorf("list rewrites: %w", err)
 	}
 
-	response := rewritesResponse{}
+	var response rewritesResponse
 	err = s.client.do(ctx, req, &response)
 	if err != nil {
 		return nil, fmt.Errorf("list rewrites: %w", err)
@@ -105,7 +105,7 @@ func (s *RewritesService) Delete(ctx context.Context, request *DeleteRewritesReq
 		return fmt.Errorf("delete rewrites: %w", errNilRequest)
 	}
 	path := fmt.Sprintf("%s/%s", profileAPIPath(request.ProfileID), rewritesIDAPIPath(request.ID))
-	req, err := s.client.newRequest(http.MethodDelete, path, nil, nil)
+	req, err := s.client.newRequest(ctx, http.MethodDelete, path, nil, nil)
 	if err != nil {
 		return fmt.Errorf("delete rewrites: %w", err)
 	}

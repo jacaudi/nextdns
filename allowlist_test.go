@@ -1,7 +1,6 @@
 package nextdns
 
 import (
-	"context"
 	"net/http"
 	"net/http/httptest"
 	"reflect"
@@ -23,7 +22,7 @@ func TestAllowlistGet(t *testing.T) {
 	client, err := New("k", WithBaseURL(ts.URL))
 	c.NoErr(err)
 
-	ctx := context.Background()
+	ctx := t.Context()
 
 	list, err := client.Allowlist.List(ctx, &ListAllowlistRequest{
 		ProfileID: "abc123",
@@ -60,7 +59,7 @@ func TestAllowlistDelete(t *testing.T) {
 	client, err := New("k", WithBaseURL(ts.URL))
 	c.NoErr(err)
 
-	ctx := context.Background()
+	ctx := t.Context()
 	err = client.Allowlist.Delete(ctx, &DeleteAllowlistRequest{
 		ProfileID: "abc123",
 		ID:        "example.com",
@@ -86,12 +85,11 @@ func TestAllowlistAdd(t *testing.T) {
 	client, err := New("k", WithBaseURL(ts.URL))
 	c.NoErr(err)
 
-	ctx := context.Background()
-	active := true
+	ctx := t.Context()
 	err = client.Allowlist.Add(ctx, &AddAllowlistRequest{
 		ProfileID: "abc123",
 		ID:        "example.com",
-		Active:    &active,
+		Active:    new(true),
 	})
 
 	c.NoErr(err)

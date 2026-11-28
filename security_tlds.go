@@ -1,4 +1,4 @@
-package nextdns
+package nextdns //nolint:dupl // one concrete service per endpoint; the design keeps this duplication (YAGNI over a generic list service)
 
 import (
 	"context"
@@ -68,13 +68,12 @@ func (s *SecurityTLDsService) Create(ctx context.Context, request *CreateSecurit
 		return fmt.Errorf("create security tlds: %w", errNilRequest)
 	}
 	path := fmt.Sprintf("%s/%s", profileAPIPath(request.ProfileID), securityTldsAPIPath)
-	req, err := s.client.newRequest(http.MethodPut, path, nil, request.SecurityTLDs)
+	req, err := s.client.newRequest(ctx, http.MethodPut, path, nil, request.SecurityTLDs)
 	if err != nil {
 		return fmt.Errorf("create security tlds: %w", err)
 	}
 
-	var response securityTLDsResponse
-	err = s.client.do(ctx, req, &response)
+	err = s.client.do(ctx, req, &securityTLDsResponse{})
 	if err != nil {
 		return fmt.Errorf("create security tlds: %w", err)
 	}
@@ -88,7 +87,7 @@ func (s *SecurityTLDsService) List(ctx context.Context, request *ListSecurityTLD
 		return nil, fmt.Errorf("list security tlds: %w", errNilRequest)
 	}
 	path := fmt.Sprintf("%s/%s", profileAPIPath(request.ProfileID), securityTldsAPIPath)
-	req, err := s.client.newRequest(http.MethodGet, path, nil, nil)
+	req, err := s.client.newRequest(ctx, http.MethodGet, path, nil, nil)
 	if err != nil {
 		return nil, fmt.Errorf("list security tlds: %w", err)
 	}
@@ -108,7 +107,7 @@ func (s *SecurityTLDsService) Add(ctx context.Context, request *AddSecurityTLDsR
 		return fmt.Errorf("add security tlds: %w", errNilRequest)
 	}
 	path := fmt.Sprintf("%s/%s", profileAPIPath(request.ProfileID), securityTldsAPIPath)
-	req, err := s.client.newRequest(http.MethodPost, path, nil, request)
+	req, err := s.client.newRequest(ctx, http.MethodPost, path, nil, request)
 	if err != nil {
 		return fmt.Errorf("add security tlds: %w", err)
 	}
@@ -132,7 +131,7 @@ func (s *SecurityTLDsService) Update(ctx context.Context, request *UpdateSecurit
 	}{
 		Active: request.Active,
 	}
-	req, err := s.client.newRequest(http.MethodPatch, path, nil, body)
+	req, err := s.client.newRequest(ctx, http.MethodPatch, path, nil, body)
 	if err != nil {
 		return fmt.Errorf("update security tlds: %w", err)
 	}
@@ -151,7 +150,7 @@ func (s *SecurityTLDsService) Delete(ctx context.Context, request *DeleteSecurit
 		return fmt.Errorf("delete security tlds: %w", errNilRequest)
 	}
 	path := fmt.Sprintf("%s/%s", profileAPIPath(request.ProfileID), securityTldsIDAPIPath(request.TLDID))
-	req, err := s.client.newRequest(http.MethodDelete, path, nil, nil)
+	req, err := s.client.newRequest(ctx, http.MethodDelete, path, nil, nil)
 	if err != nil {
 		return fmt.Errorf("delete security tlds: %w", err)
 	}

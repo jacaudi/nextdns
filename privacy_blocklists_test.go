@@ -1,7 +1,6 @@
 package nextdns
 
 import (
-	"context"
 	"net/http"
 	"net/http/httptest"
 	"reflect"
@@ -27,7 +26,7 @@ func TestPrivacyBlocklistsAdd(t *testing.T) {
 	client, err := New("k", WithBaseURL(ts.URL))
 	c.NoErr(err)
 
-	ctx := context.Background()
+	ctx := t.Context()
 	err = client.PrivacyBlocklists.Add(ctx, &AddPrivacyBlocklistsRequest{
 		ProfileID: "abc123",
 		ID:        "nextdns-recommended",
@@ -53,12 +52,11 @@ func TestPrivacyBlocklistsUpdate(t *testing.T) {
 	client, err := New("k", WithBaseURL(ts.URL))
 	c.NoErr(err)
 
-	ctx := context.Background()
-	active := false
+	ctx := t.Context()
 	err = client.PrivacyBlocklists.Update(ctx, &UpdatePrivacyBlocklistsRequest{
 		ProfileID:   "abc123",
 		BlocklistID: "nextdns-recommended",
-		Active:      &active,
+		Active:      new(false),
 	})
 
 	c.NoErr(err)
@@ -81,7 +79,7 @@ func TestPrivacyBlocklistsDelete(t *testing.T) {
 	client, err := New("k", WithBaseURL(ts.URL))
 	c.NoErr(err)
 
-	ctx := context.Background()
+	ctx := t.Context()
 	err = client.PrivacyBlocklists.Delete(ctx, &DeletePrivacyBlocklistsRequest{
 		ProfileID:   "abc123",
 		BlocklistID: "nextdns-recommended",

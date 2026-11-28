@@ -1,4 +1,4 @@
-package nextdns
+package nextdns //nolint:dupl // one concrete service per endpoint; the design keeps this duplication (YAGNI over a generic list service)
 
 import (
 	"context"
@@ -66,13 +66,12 @@ func (s *PrivacyNativesService) Create(ctx context.Context, request *CreatePriva
 		return fmt.Errorf("create privacy natives: %w", errNilRequest)
 	}
 	path := fmt.Sprintf("%s/%s", profileAPIPath(request.ProfileID), privacyNativesAPIPath)
-	req, err := s.client.newRequest(http.MethodPut, path, nil, request.PrivacyNatives)
+	req, err := s.client.newRequest(ctx, http.MethodPut, path, nil, request.PrivacyNatives)
 	if err != nil {
 		return fmt.Errorf("create privacy natives: %w", err)
 	}
 
-	response := privacyNativesResponse{}
-	err = s.client.do(ctx, req, &response)
+	err = s.client.do(ctx, req, &privacyNativesResponse{})
 	if err != nil {
 		return fmt.Errorf("create privacy natives: %w", err)
 	}
@@ -86,12 +85,12 @@ func (s *PrivacyNativesService) List(ctx context.Context, request *ListPrivacyNa
 		return nil, fmt.Errorf("list privacy natives: %w", errNilRequest)
 	}
 	path := fmt.Sprintf("%s/%s", profileAPIPath(request.ProfileID), privacyNativesAPIPath)
-	req, err := s.client.newRequest(http.MethodGet, path, nil, nil)
+	req, err := s.client.newRequest(ctx, http.MethodGet, path, nil, nil)
 	if err != nil {
 		return nil, fmt.Errorf("list privacy natives: %w", err)
 	}
 
-	response := privacyNativesResponse{}
+	var response privacyNativesResponse
 	err = s.client.do(ctx, req, &response)
 	if err != nil {
 		return nil, fmt.Errorf("list privacy natives: %w", err)
@@ -106,7 +105,7 @@ func (s *PrivacyNativesService) Add(ctx context.Context, request *AddPrivacyNati
 		return fmt.Errorf("add privacy natives: %w", errNilRequest)
 	}
 	path := fmt.Sprintf("%s/%s", profileAPIPath(request.ProfileID), privacyNativesAPIPath)
-	req, err := s.client.newRequest(http.MethodPost, path, nil, request)
+	req, err := s.client.newRequest(ctx, http.MethodPost, path, nil, request)
 	if err != nil {
 		return fmt.Errorf("add privacy natives: %w", err)
 	}
@@ -130,7 +129,7 @@ func (s *PrivacyNativesService) Update(ctx context.Context, request *UpdatePriva
 	}{
 		Active: request.Active,
 	}
-	req, err := s.client.newRequest(http.MethodPatch, path, nil, body)
+	req, err := s.client.newRequest(ctx, http.MethodPatch, path, nil, body)
 	if err != nil {
 		return fmt.Errorf("update privacy natives: %w", err)
 	}
@@ -149,7 +148,7 @@ func (s *PrivacyNativesService) Delete(ctx context.Context, request *DeletePriva
 		return fmt.Errorf("delete privacy natives: %w", errNilRequest)
 	}
 	path := fmt.Sprintf("%s/%s", profileAPIPath(request.ProfileID), privacyNativesIDAPIPath(request.NativeID))
-	req, err := s.client.newRequest(http.MethodDelete, path, nil, nil)
+	req, err := s.client.newRequest(ctx, http.MethodDelete, path, nil, nil)
 	if err != nil {
 		return fmt.Errorf("delete privacy natives: %w", err)
 	}

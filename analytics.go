@@ -24,6 +24,7 @@ type AnalyticsOptions struct {
 // AnalyticsTimeSeriesOptions extends AnalyticsOptions with time series parameters.
 type AnalyticsTimeSeriesOptions struct {
 	AnalyticsOptions
+
 	Interval  TimeSeriesInterval  // Window duration
 	Alignment TimeSeriesAlignment // How windows line up
 	Timezone  string              // IANA timezone (e.g., "America/New_York") for clock alignment
@@ -324,7 +325,7 @@ func analyticsPath(profileID, endpoint string) string {
 
 // fetch GETs one analytics endpoint and wraps any error with op.
 func (s *AnalyticsService) fetch[T any](ctx context.Context, op, profileID, endpoint string, query url.Values) (*analyticsBody[T], error) {
-	req, err := s.client.newRequest(http.MethodGet, analyticsPath(profileID, endpoint), query, nil)
+	req, err := s.client.newRequest(ctx, http.MethodGet, analyticsPath(profileID, endpoint), query, nil)
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", op, err)
 	}

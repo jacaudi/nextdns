@@ -16,7 +16,7 @@ import (
 func main() {
 	logger := slog.New(slog.NewTextHandler(os.Stderr, nil))
 	if err := run(logger); err != nil {
-		logger.Error("logs failed", "err", err)
+		logger.Error("logs failed", "err", err) //nolint:forbidigo // example command: the single exit point reports the error
 		os.Exit(1)
 	}
 }

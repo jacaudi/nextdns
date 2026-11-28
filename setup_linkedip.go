@@ -55,12 +55,12 @@ func (s *SetupLinkedIPService) Get(ctx context.Context, request *GetSetupLinkedI
 		return nil, fmt.Errorf("get setup linked ip: %w", errNilRequest)
 	}
 	path := fmt.Sprintf("%s/%s", profileAPIPath(request.ProfileID), setupLinkedIPAPIPath)
-	req, err := s.client.newRequest(http.MethodGet, path, nil, nil)
+	req, err := s.client.newRequest(ctx, http.MethodGet, path, nil, nil)
 	if err != nil {
 		return nil, fmt.Errorf("get setup linked ip: %w", err)
 	}
 
-	response := setupLinkedIPResponse{}
+	var response setupLinkedIPResponse
 	err = s.client.do(ctx, req, &response)
 	if err != nil {
 		return nil, fmt.Errorf("get setup linked ip: %w", err)
@@ -75,7 +75,7 @@ func (s *SetupLinkedIPService) Update(ctx context.Context, request *UpdateSetupL
 		return fmt.Errorf("update setup linked ip: %w", errNilRequest)
 	}
 	path := fmt.Sprintf("%s/%s", profileAPIPath(request.ProfileID), setupLinkedIPAPIPath)
-	req, err := s.client.newRequest(http.MethodPatch, path, nil, request.SetupLinkedIP.forWrite())
+	req, err := s.client.newRequest(ctx, http.MethodPatch, path, nil, request.SetupLinkedIP.forWrite())
 	if err != nil {
 		return fmt.Errorf("update setup linked ip: %w", err)
 	}

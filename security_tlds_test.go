@@ -1,7 +1,6 @@
 package nextdns
 
 import (
-	"context"
 	"net/http"
 	"net/http/httptest"
 	"reflect"
@@ -27,7 +26,7 @@ func TestSecurityTLDsAdd(t *testing.T) {
 	client, err := New("k", WithBaseURL(ts.URL))
 	c.NoErr(err)
 
-	ctx := context.Background()
+	ctx := t.Context()
 	err = client.SecurityTLDs.Add(ctx, &AddSecurityTLDsRequest{
 		ProfileID: "abc123",
 		ID:        "xyz",
@@ -68,12 +67,11 @@ func TestSecurityTLDsUpdate(t *testing.T) {
 	client, err := New("k", WithBaseURL(ts.URL))
 	c.NoErr(err)
 
-	ctx := context.Background()
-	active := false
+	ctx := t.Context()
 	err = client.SecurityTLDs.Update(ctx, &UpdateSecurityTLDsRequest{
 		ProfileID: "abc123",
 		TLDID:     "xyz",
-		Active:    &active,
+		Active:    new(false),
 	})
 
 	c.NoErr(err)
@@ -96,7 +94,7 @@ func TestSecurityTLDsDelete(t *testing.T) {
 	client, err := New("k", WithBaseURL(ts.URL))
 	c.NoErr(err)
 
-	ctx := context.Background()
+	ctx := t.Context()
 	err = client.SecurityTLDs.Delete(ctx, &DeleteSecurityTLDsRequest{
 		ProfileID: "abc123",
 		TLDID:     "xyz",

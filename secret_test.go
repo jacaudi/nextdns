@@ -17,7 +17,7 @@ func TestSecretString(t *testing.T) {
 	c := is.New(t)
 	s := Secret("supersecret")
 	c.Equal(s.String(), "****")
-	c.Equal(fmt.Sprintf("%v", s), "****")
+	c.Equal(fmt.Sprintf("[%v]", s), "[****]")
 	c.Equal(fmt.Sprintf("[%s]", s), "[****]")
 }
 
@@ -48,8 +48,7 @@ func TestSecretFormatRedactsAllVerbs(t *testing.T) {
 	s := Secret("supersecret")
 
 	// Stringer path (already covered by TestSecretString) — keep.
-	c.Equal(fmt.Sprintf("%v", s), "****")
-	c.Equal(fmt.Sprintf("%s", s), "****")
+	c.Equal(fmt.Sprintf("%v|%s", s, s), "****|****")
 
 	// New: Format must intercept Go-syntax and wrong-verb paths too.
 	c.Equal(fmt.Sprintf("%#v", s), "****") // was "supersecret" pre-fix
@@ -96,7 +95,7 @@ func TestAuthTransportRedacts(t *testing.T) {
 	c := is.New(t)
 
 	tr := &authTransport{apiKey: "hunter2", trustedHost: "h"}
-	out := fmt.Sprintf("%v|%+v|%#v|%s", tr, tr, tr, tr)
+	out := fmt.Sprintf("%v|%+v|%#v|%s|%v", tr, tr, tr, tr, *tr)
 	c.True(!strings.Contains(out, "hunter2"))
 
 	var buf bytes.Buffer
