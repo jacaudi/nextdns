@@ -1,31 +1,34 @@
-// Example: list, create, update, get, and delete a NextDNS profile.
-//
-// Run:
-//
-//	NEXTDNS_API_KEY=... go run .
 package main
 
 import (
 	"context"
 	"errors"
 	"fmt"
-	"log"
+	"log/slog"
 	"os"
 
 	"github.com/jacaudi/nextdns"
 )
 
 func main() {
+	logger := slog.New(slog.NewTextHandler(os.Stderr, nil))
+	if err := run(logger); err != nil {
+		logger.Error("profiles failed", "err", err)
+		os.Exit(1)
+	}
+}
+
+func run(_ *slog.Logger) error {
 	apiKey := os.Getenv("NEXTDNS_API_KEY")
 	if apiKey == "" {
-		log.Fatal("NEXTDNS_API_KEY must be set")
+		return errors.New("NEXTDNS_API_KEY must be set")
 	}
 
 	client, err := nextdns.New(
 		nextdns.WithAPIKey(nextdns.Secret(apiKey)),
 	)
 	if err != nil {
-		log.Fatalf("client init: %v", err)
+		return fmt.Errorf("client init: %w", err)
 	}
 
 	ctx := context.Background()
@@ -33,7 +36,7 @@ func main() {
 	// List existing profiles.
 	list, err := client.Profiles.List(ctx, &nextdns.ListProfileRequest{})
 	if err != nil {
-		log.Fatalf("list profiles: %v", err)
+		return fmt.Errorf("list profiles: %w", err)
 	}
 	fmt.Printf("Existing profiles (%d):\n", len(list.Profiles))
 	for _, p := range list.Profiles {
@@ -45,14 +48,14 @@ func main() {
 		Name: "nextdns-go example",
 	})
 	if err != nil {
-		log.Fatalf("create profile: %v", err)
+		return fmt.Errorf("create profile: %w", err)
 	}
 	fmt.Printf("\nCreated profile %s\n", created)
 
 	// Get details on the new profile. The returned *Profile has ID populated.
 	profile, err := client.Profiles.Get(ctx, &nextdns.GetProfileRequest{ProfileID: created})
 	if err != nil {
-		log.Fatalf("get profile: %v", err)
+		return fmt.Errorf("get profile: %w", err)
 	}
 	fmt.Printf("Profile name: %s (fingerprint %s)\n", profile.Name, profile.Fingerprint)
 
@@ -67,18 +70,18 @@ func main() {
 	})
 	if err != nil {
 		// Branch on the typed *nextdns.Error to react to specific failure modes.
-		var apiErr *nextdns.Error
-		if errors.As(err, &apiErr) {
-			log.Fatalf("update profile (%s): %s", apiErr.Type, apiErr.Message)
+		if apiErr, ok := errors.AsType[*nextdns.Error](err); ok {
+			return fmt.Errorf("update profile (%s): %w", apiErr.Type, err)
 		}
-		log.Fatalf("update profile: %v", err)
+		return fmt.Errorf("update profile: %w", err)
 	}
 	fmt.Println("Profile updated")
 
 	// Delete the profile we just created.
 	err = client.Profiles.Delete(ctx, &nextdns.DeleteProfileRequest{ProfileID: created})
 	if err != nil {
-		log.Fatalf("delete profile: %v", err)
+		return fmt.Errorf("delete profile: %w", err)
 	}
 	fmt.Println("Profile deleted")
+	return nil
 }

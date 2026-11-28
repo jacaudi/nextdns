@@ -1,29 +1,33 @@
-// Example: query status analytics and a time series for a profile.
-//
-// Run:
-//
-//	NEXTDNS_API_KEY=... NEXTDNS_PROFILE_ID=abc123 go run .
 package main
 
 import (
 	"context"
+	"errors"
 	"fmt"
-	"log"
+	"log/slog"
 	"os"
 
 	"github.com/jacaudi/nextdns"
 )
 
 func main() {
+	logger := slog.New(slog.NewTextHandler(os.Stderr, nil))
+	if err := run(logger); err != nil {
+		logger.Error("analytics failed", "err", err)
+		os.Exit(1)
+	}
+}
+
+func run(_ *slog.Logger) error {
 	apiKey := os.Getenv("NEXTDNS_API_KEY")
 	profileID := os.Getenv("NEXTDNS_PROFILE_ID")
 	if apiKey == "" || profileID == "" {
-		log.Fatal("NEXTDNS_API_KEY and NEXTDNS_PROFILE_ID must be set")
+		return errors.New("NEXTDNS_API_KEY and NEXTDNS_PROFILE_ID must be set")
 	}
 
 	client, err := nextdns.New(nextdns.WithAPIKey(nextdns.Secret(apiKey)))
 	if err != nil {
-		log.Fatalf("client init: %v", err)
+		return fmt.Errorf("client init: %w", err)
 	}
 
 	ctx := context.Background()
@@ -34,7 +38,7 @@ func main() {
 		Options:   &nextdns.AnalyticsOptions{From: "-24h"},
 	})
 	if err != nil {
-		log.Fatalf("get status: %v", err)
+		return fmt.Errorf("get status: %w", err)
 	}
 	fmt.Println("Status counts (last 24h):")
 	for _, e := range status.Data {
@@ -44,16 +48,14 @@ func main() {
 	// Hourly status time series.
 	series, err := client.Analytics.GetStatusSeries(ctx, &nextdns.GetAnalyticsTimeSeriesRequest{
 		ProfileID: profileID,
-		Options: &nextdns.AnalyticsTimeSeriesOptions{
-			AnalyticsOptions: nextdns.AnalyticsOptions{From: "-24h"},
-			Interval:         "1h",
-		},
+		Options:   &nextdns.AnalyticsTimeSeriesOptions{From: "-24h", Interval: "1h"},
 	})
 	if err != nil {
-		log.Fatalf("get status series: %v", err)
+		return fmt.Errorf("get status series: %w", err)
 	}
 	fmt.Printf("\nStatus series (%d buckets, %ds interval):\n", len(series.Series.Times), series.Series.Interval)
 	for _, e := range series.Data {
 		fmt.Printf("  %s: %v\n", e.ID, e.Queries)
 	}
+	return nil
 }

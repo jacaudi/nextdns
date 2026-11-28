@@ -1,29 +1,33 @@
-// Example: list, add, update, and remove denylist entries.
-//
-// Run:
-//
-//	NEXTDNS_API_KEY=... NEXTDNS_PROFILE_ID=abc123 go run .
 package main
 
 import (
 	"context"
+	"errors"
 	"fmt"
-	"log"
+	"log/slog"
 	"os"
 
 	"github.com/jacaudi/nextdns"
 )
 
 func main() {
+	logger := slog.New(slog.NewTextHandler(os.Stderr, nil))
+	if err := run(logger); err != nil {
+		logger.Error("denylist failed", "err", err)
+		os.Exit(1)
+	}
+}
+
+func run(_ *slog.Logger) error {
 	apiKey := os.Getenv("NEXTDNS_API_KEY")
 	profileID := os.Getenv("NEXTDNS_PROFILE_ID")
 	if apiKey == "" || profileID == "" {
-		log.Fatal("NEXTDNS_API_KEY and NEXTDNS_PROFILE_ID must be set")
+		return errors.New("NEXTDNS_API_KEY and NEXTDNS_PROFILE_ID must be set")
 	}
 
 	client, err := nextdns.New(nextdns.WithAPIKey(nextdns.Secret(apiKey)))
 	if err != nil {
-		log.Fatalf("client init: %v", err)
+		return fmt.Errorf("client init: %w", err)
 	}
 
 	ctx := context.Background()
@@ -34,14 +38,14 @@ func main() {
 		ID:        "example.com",
 	})
 	if err != nil {
-		log.Fatalf("add denylist entry: %v", err)
+		return fmt.Errorf("add denylist entry: %w", err)
 	}
 	fmt.Println("Added example.com to denylist")
 
 	// List the denylist.
 	entries, err := client.Denylist.List(ctx, &nextdns.ListDenylistRequest{ProfileID: profileID})
 	if err != nil {
-		log.Fatalf("list denylist: %v", err)
+		return fmt.Errorf("list denylist: %w", err)
 	}
 	fmt.Printf("Denylist (%d entries):\n", len(entries))
 	for _, e := range entries {
@@ -56,7 +60,7 @@ func main() {
 		Denylist:  &nextdns.Denylist{Active: inactive},
 	})
 	if err != nil {
-		log.Fatalf("update denylist entry: %v", err)
+		return fmt.Errorf("update denylist entry: %w", err)
 	}
 	fmt.Println("Disabled example.com")
 
@@ -66,7 +70,8 @@ func main() {
 		ID:        "example.com",
 	})
 	if err != nil {
-		log.Fatalf("delete denylist entry: %v", err)
+		return fmt.Errorf("delete denylist entry: %w", err)
 	}
 	fmt.Println("Removed example.com")
+	return nil
 }

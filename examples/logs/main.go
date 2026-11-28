@@ -1,11 +1,3 @@
-// Example: query, download, and stream DNS logs.
-//
-// Run query:    NEXTDNS_API_KEY=... NEXTDNS_PROFILE_ID=abc123 go run . query
-// Run download: NEXTDNS_API_KEY=... NEXTDNS_PROFILE_ID=abc123 go run . download
-// Run stream:   NEXTDNS_API_KEY=... NEXTDNS_PROFILE_ID=abc123 go run . stream
-//
-// Set NEXTDNS_DEBUG=1 to enable structured request/response logging at
-// slog.LevelDebug; otherwise the SDK is silent.
 package main
 
 import (
@@ -13,7 +5,6 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"log"
 	"log/slog"
 	"os"
 	"os/signal"
@@ -23,13 +14,21 @@ import (
 )
 
 func main() {
+	logger := slog.New(slog.NewTextHandler(os.Stderr, nil))
+	if err := run(logger); err != nil {
+		logger.Error("logs failed", "err", err)
+		os.Exit(1)
+	}
+}
+
+func run(logger *slog.Logger) error {
 	if len(os.Args) < 2 {
-		log.Fatal("usage: logs <query|download|stream>")
+		return errors.New("usage: logs <query|download|stream>")
 	}
 	apiKey := os.Getenv("NEXTDNS_API_KEY")
 	profileID := os.Getenv("NEXTDNS_PROFILE_ID")
 	if apiKey == "" || profileID == "" {
-		log.Fatal("NEXTDNS_API_KEY and NEXTDNS_PROFILE_ID must be set")
+		return errors.New("NEXTDNS_API_KEY and NEXTDNS_PROFILE_ID must be set")
 	}
 
 	opts := []nextdns.ClientOption{
@@ -46,55 +45,57 @@ func main() {
 
 	client, err := nextdns.New(opts...)
 	if err != nil {
-		log.Fatalf("client init: %v", err)
+		return fmt.Errorf("client init: %w", err)
 	}
 
 	switch os.Args[1] {
 	case "query":
-		queryLogs(client, profileID)
+		return queryLogs(client, profileID)
 	case "download":
-		downloadLogs(client, profileID)
+		return downloadLogs(client, profileID)
 	case "stream":
-		streamLogs(client, profileID)
+		return streamLogs(logger, client, profileID)
 	default:
-		log.Fatalf("unknown command %q", os.Args[1])
+		return fmt.Errorf("unknown command %q", os.Args[1])
 	}
 }
 
-func queryLogs(client *nextdns.Client, profileID string) {
+func queryLogs(client *nextdns.Client, profileID string) error {
 	resp, err := client.Logs.Get(context.Background(), &nextdns.GetLogsRequest{
 		ProfileID: profileID,
 		Options:   &nextdns.LogsQueryOptions{Limit: 10, From: "-1h"},
 	})
 	if err != nil {
-		log.Fatalf("get logs: %v", err)
+		return fmt.Errorf("get logs: %w", err)
 	}
 	for _, e := range resp.Data {
 		fmt.Printf("%s %s %s %s\n", e.Timestamp.Format("15:04:05"), e.Status, e.Protocol, e.Domain)
 	}
+	return nil
 }
 
-func downloadLogs(client *nextdns.Client, profileID string) {
+func downloadLogs(client *nextdns.Client, profileID string) (err error) {
 	body, err := client.Logs.Download(context.Background(), &nextdns.DownloadLogsRequest{ProfileID: profileID})
 	if err != nil {
-		log.Fatalf("download logs: %v", err)
+		return fmt.Errorf("download logs: %w", err)
 	}
-	defer body.Close()
+	defer func() { err = errors.Join(err, body.Close()) }()
 
 	f, err := os.Create("logs.csv")
 	if err != nil {
-		log.Fatalf("create file: %v", err)
+		return fmt.Errorf("create file: %w", err)
 	}
-	defer f.Close()
+	defer func() { err = errors.Join(err, f.Close()) }()
 
 	n, err := io.Copy(f, body)
 	if err != nil {
-		log.Fatalf("copy: %v", err)
+		return fmt.Errorf("copy: %w", err)
 	}
 	fmt.Printf("Wrote %d bytes to logs.csv\n", n)
+	return nil
 }
 
-func streamLogs(client *nextdns.Client, profileID string) {
+func streamLogs(logger *slog.Logger, client *nextdns.Client, profileID string) error {
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
 
@@ -105,14 +106,17 @@ func streamLogs(client *nextdns.Client, profileID string) {
 		LastID:    lastID,
 	}) {
 		if errors.Is(err, io.EOF) {
-			log.Printf("stream ended cleanly; last seen id=%s", lastID)
-			return
+			logger.InfoContext(ctx, "stream ended cleanly", "last_id", lastID)
+			return nil
 		}
 		if err != nil {
-			log.Printf("stream error: %v (resume from id=%s)", err, lastID)
-			return
+			if ctx.Err() != nil {
+				return nil // Ctrl-C is the documented way to stop
+			}
+			return fmt.Errorf("stream (resume from id=%s): %w", lastID, err)
 		}
 		lastID = entry.ID
 		fmt.Printf("%s %s %s %s\n", entry.Timestamp.Format("15:04:05"), entry.Status, entry.Protocol, entry.Domain)
 	}
+	return nil
 }
