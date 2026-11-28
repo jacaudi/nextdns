@@ -325,13 +325,9 @@ func analyticsPath(profileID, endpoint string) string {
 
 // fetch GETs one analytics endpoint and wraps any error with op.
 func (s *AnalyticsService) fetch[T any](ctx context.Context, op, profileID, endpoint string, query url.Values) (*analyticsBody[T], error) {
-	req, err := s.client.newRequest(ctx, http.MethodGet, analyticsPath(profileID, endpoint), query, nil)
-	if err != nil {
-		return nil, fmt.Errorf("%s: %w", op, err)
-	}
 	var body analyticsBody[T]
-	if err := s.client.do(req, &body); err != nil {
-		return nil, fmt.Errorf("%s: %w", op, err)
+	if err := s.client.call(ctx, op, apiRequest{method: http.MethodGet, path: analyticsPath(profileID, endpoint), query: query}, &body); err != nil {
+		return nil, err
 	}
 	return &body, nil
 }

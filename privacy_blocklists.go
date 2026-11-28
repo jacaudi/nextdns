@@ -81,17 +81,7 @@ func (s *PrivacyBlocklistsService) Create(ctx context.Context, request *CreatePr
 		return fmt.Errorf("create privacy blocklists: %w", errNilRequest)
 	}
 	path := fmt.Sprintf("%s/%s", profileAPIPath(request.ProfileID), privacyBlocklistsAPIPath)
-	req, err := s.client.newRequest(ctx, http.MethodPut, path, nil, writeForms(request.PrivacyBlocklists, (*PrivacyBlocklist).forWrite))
-	if err != nil {
-		return fmt.Errorf("create privacy blocklists: %w", err)
-	}
-
-	err = s.client.do(req, &privacyBlocklistsResponse{})
-	if err != nil {
-		return fmt.Errorf("create privacy blocklists: %w", err)
-	}
-
-	return nil
+	return s.client.call(ctx, "create privacy blocklists", apiRequest{method: http.MethodPut, path: path, body: writeForms(request.PrivacyBlocklists, (*PrivacyBlocklist).forWrite)}, &privacyBlocklistsResponse{})
 }
 
 // List returns the privacy blocklist for a profile.
@@ -100,15 +90,9 @@ func (s *PrivacyBlocklistsService) List(ctx context.Context, request *ListPrivac
 		return nil, fmt.Errorf("list privacy blocklists: %w", errNilRequest)
 	}
 	path := fmt.Sprintf("%s/%s", profileAPIPath(request.ProfileID), privacyBlocklistsAPIPath)
-	req, err := s.client.newRequest(ctx, http.MethodGet, path, nil, nil)
-	if err != nil {
-		return nil, fmt.Errorf("list privacy blocklists: %w", err)
-	}
-
 	var response privacyBlocklistsResponse
-	err = s.client.do(req, &response)
-	if err != nil {
-		return nil, fmt.Errorf("list privacy blocklists: %w", err)
+	if err := s.client.call(ctx, "list privacy blocklists", apiRequest{method: http.MethodGet, path: path}, &response); err != nil {
+		return nil, err
 	}
 
 	return response.PrivacyBlocklists, nil
@@ -120,17 +104,7 @@ func (s *PrivacyBlocklistsService) Add(ctx context.Context, request *AddPrivacyB
 		return fmt.Errorf("add privacy blocklists: %w", errNilRequest)
 	}
 	path := fmt.Sprintf("%s/%s", profileAPIPath(request.ProfileID), privacyBlocklistsAPIPath)
-	req, err := s.client.newRequest(ctx, http.MethodPost, path, nil, request)
-	if err != nil {
-		return fmt.Errorf("add privacy blocklists: %w", err)
-	}
-
-	err = s.client.do(req, nil)
-	if err != nil {
-		return fmt.Errorf("add privacy blocklists: %w", err)
-	}
-
-	return nil
+	return s.client.call(ctx, "add privacy blocklists", apiRequest{method: http.MethodPost, path: path, body: request}, nil)
 }
 
 // Update modifies a single blocklist entry.
@@ -144,17 +118,7 @@ func (s *PrivacyBlocklistsService) Update(ctx context.Context, request *UpdatePr
 	}{
 		Active: request.Active,
 	}
-	req, err := s.client.newRequest(ctx, http.MethodPatch, path, nil, body)
-	if err != nil {
-		return fmt.Errorf("update privacy blocklists: %w", err)
-	}
-
-	err = s.client.do(req, nil)
-	if err != nil {
-		return fmt.Errorf("update privacy blocklists: %w", err)
-	}
-
-	return nil
+	return s.client.call(ctx, "update privacy blocklists", apiRequest{method: http.MethodPatch, path: path, body: body}, nil)
 }
 
 // Delete removes a single blocklist from the privacy settings.
@@ -163,15 +127,5 @@ func (s *PrivacyBlocklistsService) Delete(ctx context.Context, request *DeletePr
 		return fmt.Errorf("delete privacy blocklists: %w", errNilRequest)
 	}
 	path := fmt.Sprintf("%s/%s", profileAPIPath(request.ProfileID), privacyBlocklistsIDAPIPath(request.BlocklistID))
-	req, err := s.client.newRequest(ctx, http.MethodDelete, path, nil, nil)
-	if err != nil {
-		return fmt.Errorf("delete privacy blocklists: %w", err)
-	}
-
-	err = s.client.do(req, nil)
-	if err != nil {
-		return fmt.Errorf("delete privacy blocklists: %w", err)
-	}
-
-	return nil
+	return s.client.call(ctx, "delete privacy blocklists", apiRequest{method: http.MethodDelete, path: path}, nil)
 }

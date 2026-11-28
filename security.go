@@ -61,15 +61,9 @@ func (s *SecurityService) Get(ctx context.Context, request *GetSecurityRequest) 
 		return nil, fmt.Errorf("get security: %w", errNilRequest)
 	}
 	path := fmt.Sprintf("%s/%s", profileAPIPath(request.ProfileID), securityAPIPath)
-	req, err := s.client.newRequest(ctx, http.MethodGet, path, nil, nil)
-	if err != nil {
-		return nil, fmt.Errorf("get security: %w", err)
-	}
-
 	var response securityResponse
-	err = s.client.do(req, &response)
-	if err != nil {
-		return nil, fmt.Errorf("get security: %w", err)
+	if err := s.client.call(ctx, "get security", apiRequest{method: http.MethodGet, path: path}, &response); err != nil {
+		return nil, err
 	}
 
 	return response.Security, nil
@@ -81,15 +75,5 @@ func (s *SecurityService) Update(ctx context.Context, request *UpdateSecurityReq
 		return fmt.Errorf("update security: %w", errNilRequest)
 	}
 	path := fmt.Sprintf("%s/%s", profileAPIPath(request.ProfileID), securityAPIPath)
-	req, err := s.client.newRequest(ctx, http.MethodPatch, path, nil, request.Security)
-	if err != nil {
-		return fmt.Errorf("update security: %w", err)
-	}
-
-	err = s.client.do(req, nil)
-	if err != nil {
-		return fmt.Errorf("update security: %w", err)
-	}
-
-	return nil
+	return s.client.call(ctx, "update security", apiRequest{method: http.MethodPatch, path: path, body: request.Security}, nil)
 }

@@ -266,13 +266,29 @@ func New(apiKey Secret, opts ...ClientOption) (*Client, error) {
 	return c, nil
 }
 
-// do executes an HTTP request and decodes the response into v.
-func (c *Client) do(req *http.Request, v any) error {
-	return c.send(req, v, true)
+// apiRequest is one API call: its method, path, optional query and body,
+// and whether the debug log must redact the response body (it carries a secret).
+type apiRequest struct {
+	method, path   string
+	query          url.Values
+	body           any
+	redactResponse bool
 }
 
-// send is do with control over whether the debug log records the response
-// body; pass false for a body that carries a secret.
+// call sends r and decodes the response into out, wrapping any error with op.
+func (c *Client) call(ctx context.Context, op string, r apiRequest, out any) error {
+	req, err := c.newRequest(ctx, r.method, r.path, r.query, r.body)
+	if err == nil {
+		err = c.send(req, out, !r.redactResponse)
+	}
+	if err != nil {
+		return fmt.Errorf("%s: %w", op, err)
+	}
+	return nil
+}
+
+// send executes req and decodes the response into v; logBody controls
+// whether the debug log records the response body.
 func (c *Client) send(req *http.Request, v any, logBody bool) error {
 	res, err := c.client.Do(req)
 	if err != nil {

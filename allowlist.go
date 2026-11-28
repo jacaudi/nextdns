@@ -63,17 +63,7 @@ func (s *AllowlistService) Create(ctx context.Context, request *CreateAllowlistR
 		return fmt.Errorf("create allowlist: %w", errNilRequest)
 	}
 	path := fmt.Sprintf("%s/%s", profileAPIPath(request.ProfileID), allowlistAPIPath)
-	req, err := s.client.newRequest(ctx, http.MethodPut, path, nil, request.Allowlist)
-	if err != nil {
-		return fmt.Errorf("create allowlist: %w", err)
-	}
-
-	err = s.client.do(req, nil)
-	if err != nil {
-		return fmt.Errorf("create allowlist: %w", err)
-	}
-
-	return nil
+	return s.client.call(ctx, "create allowlist", apiRequest{method: http.MethodPut, path: path, body: request.Allowlist}, nil)
 }
 
 // List returns the allowlist of a profile.
@@ -82,15 +72,9 @@ func (s *AllowlistService) List(ctx context.Context, request *ListAllowlistReque
 		return nil, fmt.Errorf("list allowlist: %w", errNilRequest)
 	}
 	path := fmt.Sprintf("%s/%s", profileAPIPath(request.ProfileID), allowlistAPIPath)
-	req, err := s.client.newRequest(ctx, http.MethodGet, path, nil, nil)
-	if err != nil {
-		return nil, fmt.Errorf("list allowlist: %w", err)
-	}
-
 	var response allowlistResponse
-	err = s.client.do(req, &response)
-	if err != nil {
-		return nil, fmt.Errorf("list allowlist: %w", err)
+	if err := s.client.call(ctx, "list allowlist", apiRequest{method: http.MethodGet, path: path}, &response); err != nil {
+		return nil, err
 	}
 
 	return response.Allowlist, nil
@@ -108,17 +92,7 @@ func (s *AllowlistService) Update(ctx context.Context, request *UpdateAllowlistR
 		w.ID = "" // the path carries it
 		body = &w
 	}
-	req, err := s.client.newRequest(ctx, http.MethodPatch, path, nil, body)
-	if err != nil {
-		return fmt.Errorf("update allowlist: %w", err)
-	}
-
-	err = s.client.do(req, nil)
-	if err != nil {
-		return fmt.Errorf("update allowlist: %w", err)
-	}
-
-	return nil
+	return s.client.call(ctx, "update allowlist", apiRequest{method: http.MethodPatch, path: path, body: body}, nil)
 }
 
 // Delete removes an entry from the allowlist.
@@ -127,17 +101,7 @@ func (s *AllowlistService) Delete(ctx context.Context, request *DeleteAllowlistR
 		return fmt.Errorf("delete allowlist: %w", errNilRequest)
 	}
 	path := fmt.Sprintf("%s/%s", profileAPIPath(request.ProfileID), allowlistIDAPIPath(request.ID))
-	req, err := s.client.newRequest(ctx, http.MethodDelete, path, nil, nil)
-	if err != nil {
-		return fmt.Errorf("delete allowlist: %w", err)
-	}
-
-	err = s.client.do(req, nil)
-	if err != nil {
-		return fmt.Errorf("delete allowlist: %w", err)
-	}
-
-	return nil
+	return s.client.call(ctx, "delete allowlist", apiRequest{method: http.MethodDelete, path: path}, nil)
 }
 
 // Add adds a single entry to the allowlist.
@@ -146,17 +110,7 @@ func (s *AllowlistService) Add(ctx context.Context, request *AddAllowlistRequest
 		return fmt.Errorf("add allowlist: %w", errNilRequest)
 	}
 	path := fmt.Sprintf("%s/%s", profileAPIPath(request.ProfileID), allowlistAPIPath)
-	req, err := s.client.newRequest(ctx, http.MethodPost, path, nil, request)
-	if err != nil {
-		return fmt.Errorf("add allowlist: %w", err)
-	}
-
-	err = s.client.do(req, nil)
-	if err != nil {
-		return fmt.Errorf("add allowlist: %w", err)
-	}
-
-	return nil
+	return s.client.call(ctx, "add allowlist", apiRequest{method: http.MethodPost, path: path, body: request}, nil)
 }
 
 // allowlistIDAPIPath returns the HTTP path for the allowlist API.

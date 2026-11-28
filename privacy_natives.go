@@ -66,17 +66,7 @@ func (s *PrivacyNativesService) Create(ctx context.Context, request *CreatePriva
 		return fmt.Errorf("create privacy natives: %w", errNilRequest)
 	}
 	path := fmt.Sprintf("%s/%s", profileAPIPath(request.ProfileID), privacyNativesAPIPath)
-	req, err := s.client.newRequest(ctx, http.MethodPut, path, nil, request.PrivacyNatives)
-	if err != nil {
-		return fmt.Errorf("create privacy natives: %w", err)
-	}
-
-	err = s.client.do(req, &privacyNativesResponse{})
-	if err != nil {
-		return fmt.Errorf("create privacy natives: %w", err)
-	}
-
-	return nil
+	return s.client.call(ctx, "create privacy natives", apiRequest{method: http.MethodPut, path: path, body: request.PrivacyNatives}, &privacyNativesResponse{})
 }
 
 // List returns the privacy native tracking protection list.
@@ -85,15 +75,9 @@ func (s *PrivacyNativesService) List(ctx context.Context, request *ListPrivacyNa
 		return nil, fmt.Errorf("list privacy natives: %w", errNilRequest)
 	}
 	path := fmt.Sprintf("%s/%s", profileAPIPath(request.ProfileID), privacyNativesAPIPath)
-	req, err := s.client.newRequest(ctx, http.MethodGet, path, nil, nil)
-	if err != nil {
-		return nil, fmt.Errorf("list privacy natives: %w", err)
-	}
-
 	var response privacyNativesResponse
-	err = s.client.do(req, &response)
-	if err != nil {
-		return nil, fmt.Errorf("list privacy natives: %w", err)
+	if err := s.client.call(ctx, "list privacy natives", apiRequest{method: http.MethodGet, path: path}, &response); err != nil {
+		return nil, err
 	}
 
 	return response.PrivacyNatives, nil
@@ -105,17 +89,7 @@ func (s *PrivacyNativesService) Add(ctx context.Context, request *AddPrivacyNati
 		return fmt.Errorf("add privacy natives: %w", errNilRequest)
 	}
 	path := fmt.Sprintf("%s/%s", profileAPIPath(request.ProfileID), privacyNativesAPIPath)
-	req, err := s.client.newRequest(ctx, http.MethodPost, path, nil, request)
-	if err != nil {
-		return fmt.Errorf("add privacy natives: %w", err)
-	}
-
-	err = s.client.do(req, nil)
-	if err != nil {
-		return fmt.Errorf("add privacy natives: %w", err)
-	}
-
-	return nil
+	return s.client.call(ctx, "add privacy natives", apiRequest{method: http.MethodPost, path: path, body: request}, nil)
 }
 
 // Update modifies a single native tracking protection entry.
@@ -129,17 +103,7 @@ func (s *PrivacyNativesService) Update(ctx context.Context, request *UpdatePriva
 	}{
 		Active: request.Active,
 	}
-	req, err := s.client.newRequest(ctx, http.MethodPatch, path, nil, body)
-	if err != nil {
-		return fmt.Errorf("update privacy natives: %w", err)
-	}
-
-	err = s.client.do(req, nil)
-	if err != nil {
-		return fmt.Errorf("update privacy natives: %w", err)
-	}
-
-	return nil
+	return s.client.call(ctx, "update privacy natives", apiRequest{method: http.MethodPatch, path: path, body: body}, nil)
 }
 
 // Delete removes a single native tracking protection.
@@ -148,15 +112,5 @@ func (s *PrivacyNativesService) Delete(ctx context.Context, request *DeletePriva
 		return fmt.Errorf("delete privacy natives: %w", errNilRequest)
 	}
 	path := fmt.Sprintf("%s/%s", profileAPIPath(request.ProfileID), privacyNativesIDAPIPath(request.NativeID))
-	req, err := s.client.newRequest(ctx, http.MethodDelete, path, nil, nil)
-	if err != nil {
-		return fmt.Errorf("delete privacy natives: %w", err)
-	}
-
-	err = s.client.do(req, nil)
-	if err != nil {
-		return fmt.Errorf("delete privacy natives: %w", err)
-	}
-
-	return nil
+	return s.client.call(ctx, "delete privacy natives", apiRequest{method: http.MethodDelete, path: path}, nil)
 }

@@ -63,17 +63,7 @@ func (s *DenylistService) Create(ctx context.Context, request *CreateDenylistReq
 		return fmt.Errorf("create denylist: %w", errNilRequest)
 	}
 	path := fmt.Sprintf("%s/%s", profileAPIPath(request.ProfileID), denylistAPIPath)
-	req, err := s.client.newRequest(ctx, http.MethodPut, path, nil, request.Denylist)
-	if err != nil {
-		return fmt.Errorf("create denylist: %w", err)
-	}
-
-	err = s.client.do(req, nil)
-	if err != nil {
-		return fmt.Errorf("create denylist: %w", err)
-	}
-
-	return nil
+	return s.client.call(ctx, "create denylist", apiRequest{method: http.MethodPut, path: path, body: request.Denylist}, nil)
 }
 
 // List returns the denylist of a profile.
@@ -82,15 +72,9 @@ func (s *DenylistService) List(ctx context.Context, request *ListDenylistRequest
 		return nil, fmt.Errorf("list denylist: %w", errNilRequest)
 	}
 	path := fmt.Sprintf("%s/%s", profileAPIPath(request.ProfileID), denylistAPIPath)
-	req, err := s.client.newRequest(ctx, http.MethodGet, path, nil, nil)
-	if err != nil {
-		return nil, fmt.Errorf("list denylist: %w", err)
-	}
-
 	var response denylistResponse
-	err = s.client.do(req, &response)
-	if err != nil {
-		return nil, fmt.Errorf("list denylist: %w", err)
+	if err := s.client.call(ctx, "list denylist", apiRequest{method: http.MethodGet, path: path}, &response); err != nil {
+		return nil, err
 	}
 
 	return response.Denylist, nil
@@ -108,17 +92,7 @@ func (s *DenylistService) Update(ctx context.Context, request *UpdateDenylistReq
 		w.ID = "" // the path carries it
 		body = &w
 	}
-	req, err := s.client.newRequest(ctx, http.MethodPatch, path, nil, body)
-	if err != nil {
-		return fmt.Errorf("update denylist: %w", err)
-	}
-
-	err = s.client.do(req, nil)
-	if err != nil {
-		return fmt.Errorf("update denylist: %w", err)
-	}
-
-	return nil
+	return s.client.call(ctx, "update denylist", apiRequest{method: http.MethodPatch, path: path, body: body}, nil)
 }
 
 // Delete removes an entry from the denylist.
@@ -127,17 +101,7 @@ func (s *DenylistService) Delete(ctx context.Context, request *DeleteDenylistReq
 		return fmt.Errorf("delete denylist: %w", errNilRequest)
 	}
 	path := fmt.Sprintf("%s/%s", profileAPIPath(request.ProfileID), denylistIDAPIPath(request.ID))
-	req, err := s.client.newRequest(ctx, http.MethodDelete, path, nil, nil)
-	if err != nil {
-		return fmt.Errorf("delete denylist: %w", err)
-	}
-
-	err = s.client.do(req, nil)
-	if err != nil {
-		return fmt.Errorf("delete denylist: %w", err)
-	}
-
-	return nil
+	return s.client.call(ctx, "delete denylist", apiRequest{method: http.MethodDelete, path: path}, nil)
 }
 
 // Add adds a single entry to the denylist.
@@ -146,17 +110,7 @@ func (s *DenylistService) Add(ctx context.Context, request *AddDenylistRequest) 
 		return fmt.Errorf("add denylist: %w", errNilRequest)
 	}
 	path := fmt.Sprintf("%s/%s", profileAPIPath(request.ProfileID), denylistAPIPath)
-	req, err := s.client.newRequest(ctx, http.MethodPost, path, nil, request)
-	if err != nil {
-		return fmt.Errorf("add denylist: %w", err)
-	}
-
-	err = s.client.do(req, nil)
-	if err != nil {
-		return fmt.Errorf("add denylist: %w", err)
-	}
-
-	return nil
+	return s.client.call(ctx, "add denylist", apiRequest{method: http.MethodPost, path: path, body: request}, nil)
 }
 
 // denylistIDAPIPath returns the HTTP path for the denylist API.

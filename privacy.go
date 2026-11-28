@@ -60,15 +60,9 @@ func (s *PrivacyService) Get(ctx context.Context, request *GetPrivacyRequest) (*
 		return nil, fmt.Errorf("get privacy: %w", errNilRequest)
 	}
 	path := fmt.Sprintf("%s/%s", profileAPIPath(request.ProfileID), privacyAPIPath)
-	req, err := s.client.newRequest(ctx, http.MethodGet, path, nil, nil)
-	if err != nil {
-		return nil, fmt.Errorf("get privacy: %w", err)
-	}
-
 	var response privacyResponse
-	err = s.client.do(req, &response)
-	if err != nil {
-		return nil, fmt.Errorf("get privacy: %w", err)
+	if err := s.client.call(ctx, "get privacy", apiRequest{method: http.MethodGet, path: path}, &response); err != nil {
+		return nil, err
 	}
 
 	return response.Privacy, nil
@@ -80,15 +74,5 @@ func (s *PrivacyService) Update(ctx context.Context, request *UpdatePrivacyReque
 		return fmt.Errorf("update privacy: %w", errNilRequest)
 	}
 	path := fmt.Sprintf("%s/%s", profileAPIPath(request.ProfileID), privacyAPIPath)
-	req, err := s.client.newRequest(ctx, http.MethodPatch, path, nil, request.Privacy.forWrite())
-	if err != nil {
-		return fmt.Errorf("update privacy: %w", err)
-	}
-
-	err = s.client.do(req, nil)
-	if err != nil {
-		return fmt.Errorf("update privacy: %w", err)
-	}
-
-	return nil
+	return s.client.call(ctx, "update privacy", apiRequest{method: http.MethodPatch, path: path, body: request.Privacy.forWrite()}, nil)
 }

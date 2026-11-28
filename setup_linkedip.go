@@ -56,15 +56,9 @@ func (s *SetupLinkedIPService) Get(ctx context.Context, request *GetSetupLinkedI
 		return nil, fmt.Errorf("get setup linked ip: %w", errNilRequest)
 	}
 	path := fmt.Sprintf("%s/%s", profileAPIPath(request.ProfileID), setupLinkedIPAPIPath)
-	req, err := s.client.newRequest(ctx, http.MethodGet, path, nil, nil)
-	if err != nil {
-		return nil, fmt.Errorf("get setup linked ip: %w", err)
-	}
-
 	var response setupLinkedIPResponse
-	err = s.client.do(req, &response)
-	if err != nil {
-		return nil, fmt.Errorf("get setup linked ip: %w", err)
+	if err := s.client.call(ctx, "get setup linked ip", apiRequest{method: http.MethodGet, path: path}, &response); err != nil {
+		return nil, err
 	}
 
 	return response.SetupLinkedIP, nil
@@ -76,15 +70,5 @@ func (s *SetupLinkedIPService) Update(ctx context.Context, request *UpdateSetupL
 		return fmt.Errorf("update setup linked ip: %w", errNilRequest)
 	}
 	path := fmt.Sprintf("%s/%s", profileAPIPath(request.ProfileID), setupLinkedIPAPIPath)
-	req, err := s.client.newRequest(ctx, http.MethodPatch, path, nil, request.SetupLinkedIP.forWrite())
-	if err != nil {
-		return fmt.Errorf("update setup linked ip: %w", err)
-	}
-
-	err = s.client.do(req, nil)
-	if err != nil {
-		return fmt.Errorf("update setup linked ip: %w", err)
-	}
-
-	return nil
+	return s.client.call(ctx, "update setup linked ip", apiRequest{method: http.MethodPatch, path: path, body: request.SetupLinkedIP.forWrite()}, nil)
 }

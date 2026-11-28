@@ -48,15 +48,9 @@ func (s *SettingsService) Get(ctx context.Context, request *GetSettingsRequest) 
 		return nil, fmt.Errorf("get settings: %w", errNilRequest)
 	}
 	path := fmt.Sprintf("%s/%s", profileAPIPath(request.ProfileID), settingsAPIPath)
-	req, err := s.client.newRequest(ctx, http.MethodGet, path, nil, nil)
-	if err != nil {
-		return nil, fmt.Errorf("get settings: %w", err)
-	}
-
 	var response settingsResponse
-	err = s.client.do(req, &response)
-	if err != nil {
-		return nil, fmt.Errorf("get settings: %w", err)
+	if err := s.client.call(ctx, "get settings", apiRequest{method: http.MethodGet, path: path}, &response); err != nil {
+		return nil, err
 	}
 
 	return response.Settings, nil
@@ -68,15 +62,5 @@ func (s *SettingsService) Update(ctx context.Context, request *UpdateSettingsReq
 		return fmt.Errorf("update settings: %w", errNilRequest)
 	}
 	path := fmt.Sprintf("%s/%s", profileAPIPath(request.ProfileID), settingsAPIPath)
-	req, err := s.client.newRequest(ctx, http.MethodPatch, path, nil, request.Settings)
-	if err != nil {
-		return fmt.Errorf("update settings: %w", err)
-	}
-
-	err = s.client.do(req, nil)
-	if err != nil {
-		return fmt.Errorf("update settings: %w", err)
-	}
-
-	return nil
+	return s.client.call(ctx, "update settings", apiRequest{method: http.MethodPatch, path: path, body: request.Settings}, nil)
 }

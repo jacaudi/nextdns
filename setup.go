@@ -38,15 +38,9 @@ func (s *SetupService) Get(ctx context.Context, request *GetSetupRequest) (*Setu
 		return nil, fmt.Errorf("get setup: %w", errNilRequest)
 	}
 	path := fmt.Sprintf("%s/%s", profileAPIPath(request.ProfileID), setupAPIPath)
-	req, err := s.client.newRequest(ctx, http.MethodGet, path, nil, nil)
-	if err != nil {
-		return nil, fmt.Errorf("get setup: %w", err)
-	}
-
 	var response setupResponse
-	err = s.client.do(req, &response)
-	if err != nil {
-		return nil, fmt.Errorf("get setup: %w", err)
+	if err := s.client.call(ctx, "get setup", apiRequest{method: http.MethodGet, path: path}, &response); err != nil {
+		return nil, err
 	}
 
 	return response.Setup, nil
