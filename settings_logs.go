@@ -11,16 +11,17 @@ const settingsLogsAPIPath = "settings/logs"
 
 // SettingsLogsDrop represents the settings logs privacy adjustments of a profile.
 type SettingsLogsDrop struct {
-	IP     bool `json:"ip"`
-	Domain bool `json:"domain"`
+	IP     *bool `json:"ip,omitempty"`
+	Domain *bool `json:"domain,omitempty"`
 }
 
-// SettingsLogs represents the settings logs of a profile.
+// SettingsLogs represents the settings logs of a profile. A nil field is not
+// sent, so Update keeps the server's value.
 type SettingsLogs struct {
-	Enabled   bool              `json:"enabled"`
+	Enabled   *bool             `json:"enabled,omitempty"`
 	Drop      *SettingsLogsDrop `json:"drop,omitempty"`
-	Retention LogRetention      `json:"retention,omitempty"`
-	Location  LogLocation       `json:"location,omitempty"`
+	Retention *LogRetention     `json:"retention,omitempty"`
+	Location  *LogLocation      `json:"location,omitempty"`
 }
 
 // GetSettingsLogsRequest encapsulates the request for getting the settings logs of a profile.

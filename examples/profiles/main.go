@@ -43,7 +43,7 @@ func run(_ *slog.Logger) error {
 
 	// Create a new profile (CAUTION: this affects your real account).
 	created, err := client.Profiles.Create(ctx, &nextdns.CreateProfileRequest{
-		Name: "nextdns-go example",
+		Name: new("nextdns-go example"),
 	})
 	if err != nil {
 		return fmt.Errorf("create profile: %w", err)
@@ -55,13 +55,11 @@ func run(_ *slog.Logger) error {
 	if err != nil {
 		return fmt.Errorf("get profile: %w", err)
 	}
-	fmt.Printf("Profile name: %s (fingerprint %s)\n", profile.Name, profile.Fingerprint)
+	fmt.Printf("Profile name: %s (fingerprint %s)\n", *profile.Name, profile.Fingerprint)
 
-	// Get → mutate → Update. We reuse the *Profile returned from Get; the
-	// SDK's UpdateProfileRequest.MarshalJSON strips Profile.ID from the
-	// PATCH body so the API contract isn't widened (the id is already in
-	// the URL path).
-	profile.Name = "nextdns-go example (updated)"
+	// Get → mutate → Update. Update never sends the read-only fields
+	// (id, fingerprint, setup) of the *Profile returned from Get.
+	profile.Name = new("nextdns-go example (updated)")
 	err = client.Profiles.Update(ctx, &nextdns.UpdateProfileRequest{
 		ProfileID: created,
 		Profile:   profile,

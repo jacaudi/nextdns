@@ -13,7 +13,7 @@ const denylistAPIPath = "denylist"
 // DenylistEntry is one entry of a profile's denylist.
 type DenylistEntry struct {
 	ID     string `json:"id,omitempty"`
-	Active bool   `json:"active"`
+	Active *bool  `json:"active,omitempty"`
 }
 
 // CreateDenylistRequest encapsulates the request for creating a denylist.
@@ -102,7 +102,13 @@ func (s *DenylistService) Update(ctx context.Context, request *UpdateDenylistReq
 		return fmt.Errorf("update denylist: %w", errNilRequest)
 	}
 	path := fmt.Sprintf("%s/%s", profileAPIPath(request.ProfileID), denylistIDAPIPath(request.ID))
-	req, err := s.client.newRequest(http.MethodPatch, path, nil, request.Denylist)
+	var body *DenylistEntry
+	if e := request.Denylist; e != nil {
+		w := *e
+		w.ID = "" // the path carries it
+		body = &w
+	}
+	req, err := s.client.newRequest(http.MethodPatch, path, nil, body)
 	if err != nil {
 		return fmt.Errorf("update denylist: %w", err)
 	}

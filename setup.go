@@ -9,7 +9,7 @@ import (
 // setupAPIPath is the HTTP path for the setup API.
 const setupAPIPath = "setup"
 
-// Setup represents the setup settings.
+// Setup represents the setup settings. It is read-only.
 type Setup struct {
 	IPv4     []string       `json:"ipv4"`
 	IPv6     []string       `json:"ipv6"`

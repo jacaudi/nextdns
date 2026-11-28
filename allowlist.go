@@ -13,7 +13,7 @@ const allowlistAPIPath = "allowlist"
 // AllowlistEntry is one entry of a profile's allowlist.
 type AllowlistEntry struct {
 	ID     string `json:"id,omitempty"`
-	Active bool   `json:"active"`
+	Active *bool  `json:"active,omitempty"`
 }
 
 // CreateAllowlistRequest encapsulates the request for creating an allowlist.
@@ -102,7 +102,13 @@ func (s *AllowlistService) Update(ctx context.Context, request *UpdateAllowlistR
 		return fmt.Errorf("update allowlist: %w", errNilRequest)
 	}
 	path := fmt.Sprintf("%s/%s", profileAPIPath(request.ProfileID), allowlistIDAPIPath(request.ID))
-	req, err := s.client.newRequest(http.MethodPatch, path, nil, request.Allowlist)
+	var body *AllowlistEntry
+	if e := request.Allowlist; e != nil {
+		w := *e
+		w.ID = "" // the path carries it
+		body = &w
+	}
+	req, err := s.client.newRequest(http.MethodPatch, path, nil, body)
 	if err != nil {
 		return fmt.Errorf("update allowlist: %w", err)
 	}

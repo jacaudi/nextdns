@@ -2,7 +2,6 @@ package nextdns
 
 import (
 	"context"
-	"encoding/json"
 	"fmt"
 	"net/http"
 )
@@ -11,37 +10,37 @@ import (
 const profilesAPIPath = "profiles"
 
 // CreateProfileRequest encapsulates the request for creating a new profile.
+// A nil field is not sent, so the server applies its default.
 type CreateProfileRequest struct {
-	Name            string            `json:"name,omitempty"`
-	Security        *Security         `json:"security,omitempty"`
-	Privacy         *Privacy          `json:"privacy,omitempty"`
-	ParentalControl *ParentalControl  `json:"parentalControl,omitempty"`
-	Denylist        []*DenylistEntry  `json:"denylist,omitempty"`
-	Allowlist       []*AllowlistEntry `json:"allowlist,omitempty"`
-	Settings        *Settings         `json:"settings,omitempty"`
-	Rewrites        []*Rewrite        `json:"rewrites,omitempty"`
+	Name            *string          `json:"name,omitempty"`
+	Security        *Security        `json:"security,omitempty"`
+	Privacy         *Privacy         `json:"privacy,omitempty"`
+	ParentalControl *ParentalControl `json:"parentalControl,omitempty"`
+	// Denylist replaces the whole list when sent.
+	Denylist []*DenylistEntry `json:"denylist,omitempty"`
+	// Allowlist replaces the whole list when sent.
+	Allowlist []*AllowlistEntry `json:"allowlist,omitempty"`
+	Settings  *Settings         `json:"settings,omitempty"`
+	// Rewrites replaces the whole list when sent.
+	Rewrites []*Rewrite `json:"rewrites,omitempty"`
+}
+
+// forWrite returns a copy of r without the read-only nested fields.
+func (r *CreateProfileRequest) forWrite() *CreateProfileRequest {
+	if r == nil {
+		return nil
+	}
+	w := *r
+	w.Privacy = r.Privacy.forWrite()
+	w.ParentalControl = r.ParentalControl.forWrite()
+	w.Rewrites = writeForms(r.Rewrites, (*Rewrite).forWrite)
+	return &w
 }
 
 // UpdateProfileRequest encapsulates the request for setting custom profile settings.
 type UpdateProfileRequest struct {
 	ProfileID string
 	Profile   *Profile
-}
-
-// MarshalJSON ensures Profile.ID (populated by Get) does not leak into the
-// PATCH body. The HTTP path already carries the profile id via ProfileID;
-// including it again in the body widens the API contract in a way the v0
-// SDK never produced.
-func (r *UpdateProfileRequest) MarshalJSON() ([]byte, error) {
-	if r.Profile == nil {
-		return []byte("null"), nil
-	}
-	clone := *r.Profile
-	clone.ID = ""
-	// type alias to avoid recursive MarshalJSON (Profile has no custom one,
-	// but the alias trick is the idiomatic guard).
-	type profileAlias Profile
-	return json.Marshal((*profileAlias)(&clone))
 }
 
 // GetProfileRequest encapsulates the request for getting a profile.
@@ -58,19 +57,42 @@ type DeleteProfileRequest struct {
 	ProfileID string
 }
 
-// Profile represents a NextDNS profile.
+// Profile represents a NextDNS profile. A nil field is not sent, so Update
+// keeps the server's value; the read-only ID, Fingerprint and Setup are
+// never sent.
 type Profile struct {
-	ID              string            `json:"id,omitempty"`
-	Name            string            `json:"name,omitempty"`
-	Fingerprint     string            `json:"fingerprint,omitempty"`
-	Security        *Security         `json:"security,omitempty"`
-	Privacy         *Privacy          `json:"privacy,omitempty"`
-	ParentalControl *ParentalControl  `json:"parentalControl,omitempty"`
-	Denylist        []*DenylistEntry  `json:"denylist,omitempty"`
-	Allowlist       []*AllowlistEntry `json:"allowlist,omitempty"`
-	Settings        *Settings         `json:"settings,omitempty"`
-	Rewrites        []*Rewrite        `json:"rewrites,omitempty"`
-	Setup           *Setup            `json:"setup,omitempty"`
+	ID              string           `json:"id,omitempty"`
+	Name            *string          `json:"name,omitempty"`
+	Fingerprint     string           `json:"fingerprint,omitempty"`
+	Security        *Security        `json:"security,omitempty"`
+	Privacy         *Privacy         `json:"privacy,omitempty"`
+	ParentalControl *ParentalControl `json:"parentalControl,omitempty"`
+	// Denylist replaces the whole list when sent; use Denylist to change one
+	// entry.
+	Denylist []*DenylistEntry `json:"denylist,omitempty"`
+	// Allowlist replaces the whole list when sent; use Allowlist to change
+	// one entry.
+	Allowlist []*AllowlistEntry `json:"allowlist,omitempty"`
+	Settings  *Settings         `json:"settings,omitempty"`
+	// Rewrites replaces the whole list when sent; use Rewrites to change one
+	// entry.
+	Rewrites []*Rewrite `json:"rewrites,omitempty"`
+	Setup    *Setup     `json:"setup,omitempty"`
+}
+
+// forWrite returns a copy of p without the read-only fields.
+func (p *Profile) forWrite() *Profile {
+	if p == nil {
+		return nil
+	}
+	w := *p
+	w.ID = ""
+	w.Fingerprint = ""
+	w.Setup = nil
+	w.Privacy = p.Privacy.forWrite()
+	w.ParentalControl = p.ParentalControl.forWrite()
+	w.Rewrites = writeForms(p.Rewrites, (*Rewrite).forWrite)
+	return &w
 }
 
 // newProfileRequest represents the response from a new profile request.
@@ -131,7 +153,7 @@ func (s *ProfilesService) Create(ctx context.Context, request *CreateProfileRequ
 	if request == nil {
 		return "", fmt.Errorf("create profile: %w", errNilRequest)
 	}
-	req, err := s.client.newRequest(http.MethodPost, profilesAPIPath, nil, request)
+	req, err := s.client.newRequest(http.MethodPost, profilesAPIPath, nil, request.forWrite())
 	if err != nil {
 		return "", fmt.Errorf("create profile: %w", err)
 	}
@@ -151,7 +173,7 @@ func (s *ProfilesService) Update(ctx context.Context, request *UpdateProfileRequ
 		return fmt.Errorf("update profile: %w", errNilRequest)
 	}
 	path := profileAPIPath(request.ProfileID)
-	req, err := s.client.newRequest(http.MethodPatch, path, nil, request)
+	req, err := s.client.newRequest(http.MethodPatch, path, nil, request.Profile.forWrite())
 	if err != nil {
 		return fmt.Errorf("update profile: %w", err)
 	}

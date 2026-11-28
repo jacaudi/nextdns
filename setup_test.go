@@ -1,73 +1,18 @@
 package nextdns
 
 import (
-	"context"
-	"net/http"
-	"net/http/httptest"
 	"testing"
 
 	"github.com/matryer/is"
 )
 
-func TestSetupGet(t *testing.T) {
+func TestSetupGetDecodesLiveShape(t *testing.T) {
 	c := is.New(t)
+	client, _ := recordServer(t, profileFixturePart(t, "setup"))
 
-	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
-		w.WriteHeader(http.StatusOK)
-		out := `
-{
-	"data": {
-		"ipv4": [
-			"1.2.3.4"
-		],
-		"ipv6": [
-			"2a07:a8c0::ab:c123",
-			"2a07:a8c1::ab:c123"
-		],
-		"linkedIp": {
-			"servers": [
-				"1.1.1.1",
-				"2.2.2.2"
-			],
-			"ip": "1.2.3.4",
-			"ddns": null,
-			"updateToken": "fobar"
-		},
-		"dnscrypt": "sdns://foobar"
-	}
-}`
-		_, err := w.Write([]byte(out))
-		c.NoErr(err)
-	}))
-
-	client, err := New("k", WithBaseURL(ts.URL))
+	setup, err := client.Setup.Get(t.Context(), &GetSetupRequest{ProfileID: "abc123"})
 	c.NoErr(err)
-
-	ctx := context.Background()
-
-	get, err := client.Setup.Get(ctx, &GetSetupRequest{
-		ProfileID: "abc123",
-	})
-	want := &Setup{
-		IPv4: []string{
-			"1.2.3.4",
-		},
-		IPv6: []string{
-			"2a07:a8c0::ab:c123",
-			"2a07:a8c1::ab:c123",
-		},
-		LinkedIP: &SetupLinkedIP{
-			Servers: []string{
-				"1.1.1.1",
-				"2.2.2.2",
-			},
-			IP:          "1.2.3.4",
-			DDNS:        "",
-			UpdateToken: "fobar",
-		},
-		DNSCrypt: "sdns://foobar",
-	}
-
-	c.NoErr(err)
-	c.Equal(get, want)
+	c.Equal(len(setup.IPv4), 0)
+	c.Equal(setup.IPv6[0], "2001:db8::1")
+	c.Equal(setup.DNSCrypt, "sdns://x")
 }

@@ -49,15 +49,14 @@ func run(_ *slog.Logger) error {
 	}
 	fmt.Printf("Denylist (%d entries):\n", len(entries))
 	for _, e := range entries {
-		fmt.Printf("  %s active=%v\n", e.ID, e.Active)
+		fmt.Printf("  %s active=%v\n", e.ID, e.Active != nil && *e.Active)
 	}
 
 	// Disable the entry we just added.
-	inactive := false
 	err = client.Denylist.Update(ctx, &nextdns.UpdateDenylistRequest{
 		ProfileID: profileID,
 		ID:        "example.com",
-		Denylist:  &nextdns.DenylistEntry{Active: inactive},
+		Denylist:  &nextdns.DenylistEntry{Active: new(false)},
 	})
 	if err != nil {
 		return fmt.Errorf("update denylist entry: %w", err)

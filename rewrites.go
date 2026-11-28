@@ -11,10 +11,19 @@ const rewritesAPIPath = "rewrites"
 
 // Rewrite is one DNS rewrite of a profile.
 type Rewrite struct {
-	ID      string `json:"id,omitempty"`
-	Name    string `json:"name"`
-	Type    string `json:"type,omitempty"`
-	Content string `json:"content"`
+	// ID is server-assigned and read-only.
+	ID      string  `json:"id,omitempty"`
+	Name    *string `json:"name,omitempty"`
+	Type    string  `json:"type,omitempty"` // read-only
+	Content *string `json:"content,omitempty"`
+}
+
+// forWrite returns a copy of r holding only the writable fields.
+func (r *Rewrite) forWrite() *Rewrite {
+	if r == nil {
+		return nil
+	}
+	return &Rewrite{Name: r.Name, Content: r.Content}
 }
 
 // CreateRewritesRequest encapsulates the request for creating a new rewrite.
@@ -56,7 +65,7 @@ func (s *RewritesService) Create(ctx context.Context, request *CreateRewritesReq
 	}
 	path := fmt.Sprintf("%s/%s", profileAPIPath(request.ProfileID), rewritesAPIPath)
 
-	req, err := s.client.newRequest(http.MethodPost, path, nil, request.Rewrites)
+	req, err := s.client.newRequest(http.MethodPost, path, nil, request.Rewrites.forWrite())
 	if err != nil {
 		return "", fmt.Errorf("create rewrites: %w", err)
 	}

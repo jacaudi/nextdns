@@ -4,8 +4,11 @@ import (
 	"context"
 	"encoding/json"
 	"io"
+	"maps"
 	"net/http"
 	"net/http/httptest"
+	"reflect"
+	"slices"
 	"testing"
 
 	"github.com/matryer/is"
@@ -53,7 +56,7 @@ func TestProfilesGet(t *testing.T) {
 	profile, err := client.Profiles.Get(ctx, &GetProfileRequest{ProfileID: "abc123"})
 
 	c.NoErr(err)
-	c.Equal(profile.Name, "My Profile")
+	c.Equal(*profile.Name, "My Profile")
 	c.Equal(profile.Fingerprint, "fp04d207c439ee4858")
 }
 
@@ -103,7 +106,7 @@ func TestProfilesGetReturnsID(t *testing.T) {
 
 	c.NoErr(err)
 	c.Equal(profile.ID, "abc123")
-	c.Equal(profile.Name, "My Profile")
+	c.Equal(*profile.Name, "My Profile")
 }
 
 func TestProfilesUpdateOmitsIDFromBody(t *testing.T) {
@@ -125,11 +128,117 @@ func TestProfilesUpdateOmitsIDFromBody(t *testing.T) {
 		ProfileID: "abc",
 		Profile: &Profile{
 			ID:   "abc", // populated by Get
-			Name: "new",
+			Name: new("new"),
 		},
 	})
 	c.NoErr(err)
 
 	_, hasID := bodyKeys["id"]
 	c.True(!hasID) // body must NOT contain "id"
+}
+
+// profileFixture is the live shape of GET /profiles/{id}, with placeholder
+// values.
+const profileFixture = `{"data":{"id":"abc123","fingerprint":"fp0","name":"Home","setup":{"ipv4":[],"ipv6":["2001:db8::1"],"linkedIp":{"servers":["192.0.2.10"],"ip":null,"ddns":null,"updateToken":"token0"},"dnscrypt":"sdns://x"},"security":{"threatIntelligenceFeeds":true,"aiThreatDetection":true,"googleSafeBrowsing":false,"cryptojacking":true,"dnsRebinding":true,"idnHomographs":false,"typosquatting":false,"dga":false,"nrd":false,"newlyActiveDomains":false,"algorithmicallyGeneratedDomains":false,"freeHostingDomains":false,"ddns":false,"tunnelingEndpoints":false,"dataDropServices":false,"residentialHosting":false,"untrustedCertificates":false,"fastFluxNetworks":false,"dnsDataExfiltration":false,"dnsPayloadDelivery":false,"decentralizedWebGateways":false,"highRiskTlds":false,"parking":true,"csam":true,"tlds":[{"id":"zip"}]},"privacy":{"disguisedTrackers":true,"rotatingAdDomains":false,"allowAffiliate":false,"blocklists":[{"id":"oisd","name":"OISD","website":"https://oisd.nl","entries":10,"updatedOn":"2026-11-01T00:00:00.000Z","description":"d"}],"natives":[{"id":"apple"}]},"parentalControl":{"safeSearch":false,"youtubeRestrictedMode":false,"blockBypass":false,"services":[{"id":"tiktok","website":"https://www.tiktok.com","recreation":true,"active":true}],"categories":[{"id":"gambling","recreation":false,"active":true}],"recreation":{"times":{},"timezone":null}},"settings":{"logs":{"enabled":true,"drop":{"ip":false,"domain":false},"retention":7776000,"location":"us"},"blockPage":{"enabled":false},"performance":{"ecs":true,"cacheBoost":false,"cnameFlattening":true},"bav":false,"web3":false,"csam":true},"denylist":[{"id":"zip","active":true}],"allowlist":[{"id":"example.org","active":false}],"rewrites":[]}}`
+
+// profileFixturePart returns profileFixture's key object wrapped as a
+// {"data":…} response.
+func profileFixturePart(t *testing.T, key string) string {
+	t.Helper()
+	var v struct {
+		Data map[string]json.RawMessage `json:"data"`
+	}
+	if err := json.Unmarshal([]byte(profileFixture), &v); err != nil {
+		t.Fatal(err)
+	}
+	return `{"data":` + string(v.Data[key]) + `}`
+}
+
+func TestProfileUpdateRoundTripSendsOnlyWritableKeys(t *testing.T) {
+	c := is.New(t)
+	client, got := recordServer(t, profileFixture)
+	get := func() *Profile {
+		p, err := client.Profiles.Get(t.Context(), &GetProfileRequest{ProfileID: "abc123"})
+		c.NoErr(err)
+		p.Name = new("Office")
+		return p
+	}
+	p := get()
+
+	err := client.Profiles.Update(t.Context(), &UpdateProfileRequest{ProfileID: "abc123", Profile: p})
+	c.NoErr(err)
+
+	c.Equal(got.method, "PATCH")
+	c.Equal(got.path, "/profiles/abc123")
+	var body map[string]json.RawMessage
+	c.NoErr(json.Unmarshal(got.body, &body))
+	object := func(key string) map[string]any {
+		var m map[string]any
+		c.NoErr(json.Unmarshal(body[key], &m))
+		return m
+	}
+	c.Equal(slices.Sorted(maps.Keys(body)), []string{"allowlist", "denylist", "name", "parentalControl", "privacy", "security", "settings"})
+	c.Equal(object("privacy")["blocklists"], decodeJSON(t, `[{"id":"oisd"}]`))
+	c.Equal(object("parentalControl")["services"], decodeJSON(t, `[{"id":"tiktok","recreation":true,"active":true}]`))
+	security := object("security")
+	for _, k := range []string{"idnHomographs", "typosquatting", "dga", "csam", "tlds"} {
+		_, ok := security[k]
+		c.True(!ok) // k is not a writable security field
+	}
+	c.Equal(object("settings")["csam"], true)
+	c.True(reflect.DeepEqual(p, get()))
+}
+
+func TestProfileUpdateSparse(t *testing.T) {
+	c := is.New(t)
+	client, got := recordServer(t, "")
+	profile := func() *Profile {
+		return &Profile{Settings: &Settings{Logs: &SettingsLogs{Location: new(LogLocationCH)}}}
+	}
+	p := profile()
+
+	err := client.Profiles.Update(t.Context(), &UpdateProfileRequest{ProfileID: "abc123", Profile: p})
+	c.NoErr(err)
+
+	c.Equal(decodeJSON(t, got.body), decodeJSON(t, `{"settings":{"logs":{"location":"ch"}}}`))
+	c.True(reflect.DeepEqual(p, profile()))
+}
+
+func TestProfileCreateSendsOnlySetFields(t *testing.T) {
+	type testCase struct {
+		name    string
+		request *CreateProfileRequest
+		want    string
+	}
+	tests := func() []testCase {
+		return []testCase{
+			{"name", &CreateProfileRequest{Name: new("x")}, `{"name":"x"}`},
+			{"denylist", &CreateProfileRequest{Name: new("x"), Denylist: []*DenylistEntry{{ID: "zip"}}}, `{"name":"x","denylist":[{"id":"zip"}]}`},
+		}
+	}
+	for i, tt := range tests() {
+		t.Run(tt.name, func(t *testing.T) {
+			c := is.New(t)
+			var body []byte
+			ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				c.Equal(r.Method, "POST")
+				c.Equal(r.URL.Path, "/profiles")
+				var err error
+				body, err = io.ReadAll(r.Body)
+				c.NoErr(err)
+				_, err = w.Write([]byte(`{"data":{"id":"abc123"}}`))
+				c.NoErr(err)
+			}))
+			defer ts.Close()
+			client, err := New("k", WithBaseURL(ts.URL))
+			c.NoErr(err)
+
+			id, err := client.Profiles.Create(t.Context(), tt.request)
+			c.NoErr(err)
+
+			c.Equal(id, "abc123")
+			c.Equal(decodeJSON(t, body), decodeJSON(t, tt.want))
+			c.True(reflect.DeepEqual(tt.request, tests()[i].request))
+		})
+	}
 }

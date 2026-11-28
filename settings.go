@@ -9,15 +9,15 @@ import (
 // settingsAPIPath is the HTTP path for the settings API.
 const settingsAPIPath = "settings"
 
-// Settings represents the settings of a profile.
+// Settings represents the settings of a profile. A nil field is not sent,
+// so Update keeps the server's value.
 type Settings struct {
 	Logs        *SettingsLogs        `json:"logs,omitempty"`
 	BlockPage   *SettingsBlockPage   `json:"blockPage,omitempty"`
 	Performance *SettingsPerformance `json:"performance,omitempty"`
-	Web3        bool                 `json:"web3"`
-	BAV         bool                 `json:"bav"`
-	// CSAM enables CSAM blocking; nil omits it from the request.
-	CSAM *bool `json:"csam,omitempty"`
+	Web3        *bool                `json:"web3,omitempty"`
+	BAV         *bool                `json:"bav,omitempty"`
+	CSAM        *bool                `json:"csam,omitempty"`
 }
 
 // UpdateSettingsRequest encapsulates the request for updating the settings of a profile.
