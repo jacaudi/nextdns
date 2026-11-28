@@ -67,18 +67,18 @@ type SecurityTLDsService struct {
 // Create creates a security TLDs list.
 func (s *SecurityTLDsService) Create(ctx context.Context, request *CreateSecurityTldsRequest) error {
 	if request == nil {
-		return errNilRequest
+		return fmt.Errorf("create security tlds: %w", errNilRequest)
 	}
 	path := fmt.Sprintf("%s/%s", profileAPIPath(request.ProfileID), securityTldsAPIPath)
 	req, err := s.client.newRequest(http.MethodPut, path, nil, request.SecurityTlds)
 	if err != nil {
-		return fmt.Errorf("error creating request to create a security tlds list: %w", err)
+		return fmt.Errorf("create security tlds: %w", err)
 	}
 
 	response := securityTldsResponse{}
 	err = s.client.do(ctx, req, &response)
 	if err != nil {
-		return fmt.Errorf("error making a request to create a security tlds list: %w", err)
+		return fmt.Errorf("create security tlds: %w", err)
 	}
 
 	return nil
@@ -87,18 +87,18 @@ func (s *SecurityTLDsService) Create(ctx context.Context, request *CreateSecurit
 // List returns a security TLDs list.
 func (s *SecurityTLDsService) List(ctx context.Context, request *ListSecurityTldsRequest) ([]*SecurityTlds, error) {
 	if request == nil {
-		return nil, errNilRequest
+		return nil, fmt.Errorf("list security tlds: %w", errNilRequest)
 	}
 	path := fmt.Sprintf("%s/%s", profileAPIPath(request.ProfileID), securityTldsAPIPath)
 	req, err := s.client.newRequest(http.MethodGet, path, nil, nil)
 	if err != nil {
-		return nil, fmt.Errorf("error creating request to list the security tlds list: %w", err)
+		return nil, fmt.Errorf("list security tlds: %w", err)
 	}
 
 	response := securityTldsResponse{}
 	err = s.client.do(ctx, req, &response)
 	if err != nil {
-		return nil, fmt.Errorf("error making a request to list the security tlds list: %w", err)
+		return nil, fmt.Errorf("list security tlds: %w", err)
 	}
 
 	return response.SecurityTlds, nil
@@ -107,17 +107,17 @@ func (s *SecurityTLDsService) List(ctx context.Context, request *ListSecurityTld
 // Add adds a single TLD to the blocked list.
 func (s *SecurityTLDsService) Add(ctx context.Context, request *AddSecurityTldsRequest) error {
 	if request == nil {
-		return errNilRequest
+		return fmt.Errorf("add security tlds: %w", errNilRequest)
 	}
 	path := fmt.Sprintf("%s/%s", profileAPIPath(request.ProfileID), securityTldsAPIPath)
 	req, err := s.client.newRequest(http.MethodPost, path, nil, request)
 	if err != nil {
-		return fmt.Errorf("error creating request to add security TLD %s: %w", request.ID, err)
+		return fmt.Errorf("add security tlds: %w", err)
 	}
 
 	err = s.client.do(ctx, req, nil)
 	if err != nil {
-		return fmt.Errorf("error making request to add security TLD %s: %w", request.ID, err)
+		return fmt.Errorf("add security tlds: %w", err)
 	}
 
 	return nil
@@ -126,7 +126,7 @@ func (s *SecurityTLDsService) Add(ctx context.Context, request *AddSecurityTldsR
 // Update modifies a single TLD entry.
 func (s *SecurityTLDsService) Update(ctx context.Context, request *UpdateSecurityTldsRequest) error {
 	if request == nil {
-		return errNilRequest
+		return fmt.Errorf("update security tlds: %w", errNilRequest)
 	}
 	path := fmt.Sprintf("%s/%s", profileAPIPath(request.ProfileID), securityTldsIDAPIPath(request.TldID))
 	body := struct {
@@ -136,12 +136,12 @@ func (s *SecurityTLDsService) Update(ctx context.Context, request *UpdateSecurit
 	}
 	req, err := s.client.newRequest(http.MethodPatch, path, nil, body)
 	if err != nil {
-		return fmt.Errorf("error creating request to update security TLD %s: %w", request.TldID, err)
+		return fmt.Errorf("update security tlds: %w", err)
 	}
 
 	err = s.client.do(ctx, req, nil)
 	if err != nil {
-		return fmt.Errorf("error making request to update security TLD %s: %w", request.TldID, err)
+		return fmt.Errorf("update security tlds: %w", err)
 	}
 
 	return nil
@@ -150,17 +150,17 @@ func (s *SecurityTLDsService) Update(ctx context.Context, request *UpdateSecurit
 // Delete removes a single TLD from the blocked list.
 func (s *SecurityTLDsService) Delete(ctx context.Context, request *DeleteSecurityTldsRequest) error {
 	if request == nil {
-		return errNilRequest
+		return fmt.Errorf("delete security tlds: %w", errNilRequest)
 	}
 	path := fmt.Sprintf("%s/%s", profileAPIPath(request.ProfileID), securityTldsIDAPIPath(request.TldID))
 	req, err := s.client.newRequest(http.MethodDelete, path, nil, nil)
 	if err != nil {
-		return fmt.Errorf("error creating request to delete security TLD %s: %w", request.TldID, err)
+		return fmt.Errorf("delete security tlds: %w", err)
 	}
 
 	err = s.client.do(ctx, req, nil)
 	if err != nil {
-		return fmt.Errorf("error making request to delete security TLD %s: %w", request.TldID, err)
+		return fmt.Errorf("delete security tlds: %w", err)
 	}
 
 	return nil

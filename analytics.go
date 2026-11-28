@@ -436,22 +436,22 @@ func analyticsPath(profileID, endpoint string) string {
 }
 
 // GetStatus returns query counts by resolution status.
-func (s *AnalyticsService) GetStatus(ctx context.Context, request *GetAnalyticsRequest) (*AnalyticsResponse, error) {
+func (s *AnalyticsService) GetStatus(ctx context.Context, request *GetAnalyticsRequest) (*AnalyticsResponse, error) { //nolint:tricorder // getter: the Analytics methods are renamed together in their own breaking change
 	if request == nil {
-		return nil, errNilRequest
+		return nil, fmt.Errorf("analytics status: %w", errNilRequest)
 	}
 	path := analyticsPath(request.ProfileID, "status")
 	query := buildAnalyticsQuery(request.Options)
 
 	req, err := s.client.newRequest(http.MethodGet, path, query, nil)
 	if err != nil {
-		return nil, fmt.Errorf("error creating request to get analytics status: %w", err)
+		return nil, fmt.Errorf("analytics status: %w", err)
 	}
 
 	response := analyticsResponse{}
 	err = s.client.do(ctx, req, &response)
 	if err != nil {
-		return nil, fmt.Errorf("error making request to get analytics status: %w", err)
+		return nil, fmt.Errorf("analytics status: %w", err)
 	}
 
 	return &AnalyticsResponse{
@@ -461,22 +461,22 @@ func (s *AnalyticsService) GetStatus(ctx context.Context, request *GetAnalyticsR
 }
 
 // GetStatusSeries returns query counts by resolution status as time series.
-func (s *AnalyticsService) GetStatusSeries(ctx context.Context, request *GetAnalyticsTimeSeriesRequest) (*AnalyticsTimeSeriesResponse, error) {
+func (s *AnalyticsService) GetStatusSeries(ctx context.Context, request *GetAnalyticsTimeSeriesRequest) (*AnalyticsTimeSeriesResponse, error) { //nolint:tricorder // getter: the Analytics methods are renamed together in their own breaking change
 	if request == nil {
-		return nil, errNilRequest
+		return nil, fmt.Errorf("analytics status series: %w", errNilRequest)
 	}
 	path := analyticsPath(request.ProfileID, "status;series")
 	query := buildTimeSeriesQuery(request.Options)
 
 	req, err := s.client.newRequest(http.MethodGet, path, query, nil)
 	if err != nil {
-		return nil, fmt.Errorf("error creating request to get analytics status series: %w", err)
+		return nil, fmt.Errorf("analytics status series: %w", err)
 	}
 
 	response := analyticsTimeSeriesResponse{}
 	err = s.client.do(ctx, req, &response)
 	if err != nil {
-		return nil, fmt.Errorf("error making request to get analytics status series: %w", err)
+		return nil, fmt.Errorf("analytics status series: %w", err)
 	}
 
 	return &AnalyticsTimeSeriesResponse{
@@ -487,9 +487,9 @@ func (s *AnalyticsService) GetStatusSeries(ctx context.Context, request *GetAnal
 }
 
 // GetDomains returns top queried domains.
-func (s *AnalyticsService) GetDomains(ctx context.Context, request *GetAnalyticsDomainsRequest) (*AnalyticsResponse, error) {
+func (s *AnalyticsService) GetDomains(ctx context.Context, request *GetAnalyticsDomainsRequest) (*AnalyticsResponse, error) { //nolint:tricorder // getter: the Analytics methods are renamed together in their own breaking change
 	if request == nil {
-		return nil, errNilRequest
+		return nil, fmt.Errorf("analytics domains: %w", errNilRequest)
 	}
 	path := analyticsPath(request.ProfileID, "domains")
 	query := buildAnalyticsQuery(request.Options)
@@ -505,13 +505,13 @@ func (s *AnalyticsService) GetDomains(ctx context.Context, request *GetAnalytics
 
 	req, err := s.client.newRequest(http.MethodGet, path, query, nil)
 	if err != nil {
-		return nil, fmt.Errorf("error creating request to get analytics domains: %w", err)
+		return nil, fmt.Errorf("analytics domains: %w", err)
 	}
 
 	response := analyticsResponse{}
 	err = s.client.do(ctx, req, &response)
 	if err != nil {
-		return nil, fmt.Errorf("error making request to get analytics domains: %w", err)
+		return nil, fmt.Errorf("analytics domains: %w", err)
 	}
 
 	return &AnalyticsResponse{
@@ -523,9 +523,9 @@ func (s *AnalyticsService) GetDomains(ctx context.Context, request *GetAnalytics
 // GetDomainsSeries requests top queried domains as a time series.
 //
 // Deprecated: the API answers 404 notFound; use GetDomains.
-func (s *AnalyticsService) GetDomainsSeries(ctx context.Context, request *GetAnalyticsDomainsTimeSeriesRequest) (*AnalyticsTimeSeriesResponse, error) {
+func (s *AnalyticsService) GetDomainsSeries(ctx context.Context, request *GetAnalyticsDomainsTimeSeriesRequest) (*AnalyticsTimeSeriesResponse, error) { //nolint:tricorder // getter: the Analytics methods are renamed together in their own breaking change
 	if request == nil {
-		return nil, errNilRequest
+		return nil, fmt.Errorf("analytics domains series: %w", errNilRequest)
 	}
 	path := analyticsPath(request.ProfileID, "domains;series")
 	query := buildTimeSeriesQuery(request.Options)
@@ -538,13 +538,13 @@ func (s *AnalyticsService) GetDomainsSeries(ctx context.Context, request *GetAna
 
 	req, err := s.client.newRequest(http.MethodGet, path, query, nil)
 	if err != nil {
-		return nil, fmt.Errorf("error creating request to get analytics domains series: %w", err)
+		return nil, fmt.Errorf("analytics domains series: %w", err)
 	}
 
 	response := analyticsTimeSeriesResponse{}
 	err = s.client.do(ctx, req, &response)
 	if err != nil {
-		return nil, fmt.Errorf("error making request to get analytics domains series: %w", err)
+		return nil, fmt.Errorf("analytics domains series: %w", err)
 	}
 
 	return &AnalyticsTimeSeriesResponse{
@@ -555,22 +555,22 @@ func (s *AnalyticsService) GetDomainsSeries(ctx context.Context, request *GetAna
 }
 
 // GetDevices returns connected devices and query distribution.
-func (s *AnalyticsService) GetDevices(ctx context.Context, request *GetAnalyticsRequest) (*AnalyticsResponse, error) {
+func (s *AnalyticsService) GetDevices(ctx context.Context, request *GetAnalyticsRequest) (*AnalyticsResponse, error) { //nolint:tricorder // getter: the Analytics methods are renamed together in their own breaking change
 	if request == nil {
-		return nil, errNilRequest
+		return nil, fmt.Errorf("analytics devices: %w", errNilRequest)
 	}
 	path := analyticsPath(request.ProfileID, "devices")
 	query := buildAnalyticsQuery(request.Options)
 
 	req, err := s.client.newRequest(http.MethodGet, path, query, nil)
 	if err != nil {
-		return nil, fmt.Errorf("error creating request to get analytics devices: %w", err)
+		return nil, fmt.Errorf("analytics devices: %w", err)
 	}
 
 	response := analyticsResponse{}
 	err = s.client.do(ctx, req, &response)
 	if err != nil {
-		return nil, fmt.Errorf("error making request to get analytics devices: %w", err)
+		return nil, fmt.Errorf("analytics devices: %w", err)
 	}
 
 	return &AnalyticsResponse{
@@ -580,22 +580,22 @@ func (s *AnalyticsService) GetDevices(ctx context.Context, request *GetAnalytics
 }
 
 // GetDevicesSeries returns connected devices and query distribution as time series.
-func (s *AnalyticsService) GetDevicesSeries(ctx context.Context, request *GetAnalyticsTimeSeriesRequest) (*AnalyticsTimeSeriesResponse, error) {
+func (s *AnalyticsService) GetDevicesSeries(ctx context.Context, request *GetAnalyticsTimeSeriesRequest) (*AnalyticsTimeSeriesResponse, error) { //nolint:tricorder // getter: the Analytics methods are renamed together in their own breaking change
 	if request == nil {
-		return nil, errNilRequest
+		return nil, fmt.Errorf("analytics devices series: %w", errNilRequest)
 	}
 	path := analyticsPath(request.ProfileID, "devices;series")
 	query := buildTimeSeriesQuery(request.Options)
 
 	req, err := s.client.newRequest(http.MethodGet, path, query, nil)
 	if err != nil {
-		return nil, fmt.Errorf("error creating request to get analytics devices series: %w", err)
+		return nil, fmt.Errorf("analytics devices series: %w", err)
 	}
 
 	response := analyticsTimeSeriesResponse{}
 	err = s.client.do(ctx, req, &response)
 	if err != nil {
-		return nil, fmt.Errorf("error making request to get analytics devices series: %w", err)
+		return nil, fmt.Errorf("analytics devices series: %w", err)
 	}
 
 	return &AnalyticsTimeSeriesResponse{
@@ -606,9 +606,9 @@ func (s *AnalyticsService) GetDevicesSeries(ctx context.Context, request *GetAna
 }
 
 // GetDestinations returns queries by country or GAFAM company.
-func (s *AnalyticsService) GetDestinations(ctx context.Context, request *GetAnalyticsDestinationsRequest) (*AnalyticsResponse, error) {
+func (s *AnalyticsService) GetDestinations(ctx context.Context, request *GetAnalyticsDestinationsRequest) (*AnalyticsResponse, error) { //nolint:tricorder // getter: the Analytics methods are renamed together in their own breaking change
 	if request == nil {
-		return nil, errNilRequest
+		return nil, fmt.Errorf("analytics destinations: %w", errNilRequest)
 	}
 	path := analyticsPath(request.ProfileID, "destinations")
 	query := buildAnalyticsQuery(request.Options)
@@ -618,13 +618,13 @@ func (s *AnalyticsService) GetDestinations(ctx context.Context, request *GetAnal
 
 	req, err := s.client.newRequest(http.MethodGet, path, query, nil)
 	if err != nil {
-		return nil, fmt.Errorf("error creating request to get analytics destinations: %w", err)
+		return nil, fmt.Errorf("analytics destinations: %w", err)
 	}
 
 	response := analyticsResponse{}
 	err = s.client.do(ctx, req, &response)
 	if err != nil {
-		return nil, fmt.Errorf("error making request to get analytics destinations: %w", err)
+		return nil, fmt.Errorf("analytics destinations: %w", err)
 	}
 
 	return &AnalyticsResponse{
@@ -634,9 +634,9 @@ func (s *AnalyticsService) GetDestinations(ctx context.Context, request *GetAnal
 }
 
 // GetDestinationsSeries returns queries by country or GAFAM company as time series.
-func (s *AnalyticsService) GetDestinationsSeries(ctx context.Context, request *GetAnalyticsDestinationsTimeSeriesRequest) (*AnalyticsTimeSeriesResponse, error) {
+func (s *AnalyticsService) GetDestinationsSeries(ctx context.Context, request *GetAnalyticsDestinationsTimeSeriesRequest) (*AnalyticsTimeSeriesResponse, error) { //nolint:tricorder // getter: the Analytics methods are renamed together in their own breaking change
 	if request == nil {
-		return nil, errNilRequest
+		return nil, fmt.Errorf("analytics destinations series: %w", errNilRequest)
 	}
 	path := analyticsPath(request.ProfileID, "destinations;series")
 	query := buildTimeSeriesQuery(request.Options)
@@ -646,13 +646,13 @@ func (s *AnalyticsService) GetDestinationsSeries(ctx context.Context, request *G
 
 	req, err := s.client.newRequest(http.MethodGet, path, query, nil)
 	if err != nil {
-		return nil, fmt.Errorf("error creating request to get analytics destinations series: %w", err)
+		return nil, fmt.Errorf("analytics destinations series: %w", err)
 	}
 
 	response := analyticsTimeSeriesResponse{}
 	err = s.client.do(ctx, req, &response)
 	if err != nil {
-		return nil, fmt.Errorf("error making request to get analytics destinations series: %w", err)
+		return nil, fmt.Errorf("analytics destinations series: %w", err)
 	}
 
 	return &AnalyticsTimeSeriesResponse{
@@ -663,22 +663,22 @@ func (s *AnalyticsService) GetDestinationsSeries(ctx context.Context, request *G
 }
 
 // GetQueryTypes returns counts by DNS query type.
-func (s *AnalyticsService) GetQueryTypes(ctx context.Context, request *GetAnalyticsRequest) (*AnalyticsResponse, error) {
+func (s *AnalyticsService) GetQueryTypes(ctx context.Context, request *GetAnalyticsRequest) (*AnalyticsResponse, error) { //nolint:tricorder // getter: the Analytics methods are renamed together in their own breaking change
 	if request == nil {
-		return nil, errNilRequest
+		return nil, fmt.Errorf("analytics query types: %w", errNilRequest)
 	}
 	path := analyticsPath(request.ProfileID, "queryTypes")
 	query := buildAnalyticsQuery(request.Options)
 
 	req, err := s.client.newRequest(http.MethodGet, path, query, nil)
 	if err != nil {
-		return nil, fmt.Errorf("error creating request to get analytics queryTypes: %w", err)
+		return nil, fmt.Errorf("analytics query types: %w", err)
 	}
 
 	response := analyticsResponse{}
 	err = s.client.do(ctx, req, &response)
 	if err != nil {
-		return nil, fmt.Errorf("error making request to get analytics queryTypes: %w", err)
+		return nil, fmt.Errorf("analytics query types: %w", err)
 	}
 
 	return &AnalyticsResponse{
@@ -688,22 +688,22 @@ func (s *AnalyticsService) GetQueryTypes(ctx context.Context, request *GetAnalyt
 }
 
 // GetQueryTypesSeries returns counts by DNS query type as a time series.
-func (s *AnalyticsService) GetQueryTypesSeries(ctx context.Context, request *GetAnalyticsTimeSeriesRequest) (*AnalyticsTimeSeriesResponse, error) {
+func (s *AnalyticsService) GetQueryTypesSeries(ctx context.Context, request *GetAnalyticsTimeSeriesRequest) (*AnalyticsTimeSeriesResponse, error) { //nolint:tricorder // getter: the Analytics methods are renamed together in their own breaking change
 	if request == nil {
-		return nil, errNilRequest
+		return nil, fmt.Errorf("analytics query types series: %w", errNilRequest)
 	}
 	path := analyticsPath(request.ProfileID, "queryTypes;series")
 	query := buildTimeSeriesQuery(request.Options)
 
 	req, err := s.client.newRequest(http.MethodGet, path, query, nil)
 	if err != nil {
-		return nil, fmt.Errorf("error creating request to get analytics queryTypes series: %w", err)
+		return nil, fmt.Errorf("analytics query types series: %w", err)
 	}
 
 	response := analyticsTimeSeriesResponse{}
 	err = s.client.do(ctx, req, &response)
 	if err != nil {
-		return nil, fmt.Errorf("error making request to get analytics queryTypes series: %w", err)
+		return nil, fmt.Errorf("analytics query types series: %w", err)
 	}
 
 	return &AnalyticsTimeSeriesResponse{
@@ -714,22 +714,22 @@ func (s *AnalyticsService) GetQueryTypesSeries(ctx context.Context, request *Get
 }
 
 // GetReasons returns counts by block reason.
-func (s *AnalyticsService) GetReasons(ctx context.Context, request *GetAnalyticsRequest) (*AnalyticsResponse, error) {
+func (s *AnalyticsService) GetReasons(ctx context.Context, request *GetAnalyticsRequest) (*AnalyticsResponse, error) { //nolint:tricorder // getter: the Analytics methods are renamed together in their own breaking change
 	if request == nil {
-		return nil, errNilRequest
+		return nil, fmt.Errorf("analytics reasons: %w", errNilRequest)
 	}
 	path := analyticsPath(request.ProfileID, "reasons")
 	query := buildAnalyticsQuery(request.Options)
 
 	req, err := s.client.newRequest(http.MethodGet, path, query, nil)
 	if err != nil {
-		return nil, fmt.Errorf("error creating request to get analytics reasons: %w", err)
+		return nil, fmt.Errorf("analytics reasons: %w", err)
 	}
 
 	response := analyticsResponse{}
 	err = s.client.do(ctx, req, &response)
 	if err != nil {
-		return nil, fmt.Errorf("error making request to get analytics reasons: %w", err)
+		return nil, fmt.Errorf("analytics reasons: %w", err)
 	}
 
 	return &AnalyticsResponse{
@@ -739,22 +739,22 @@ func (s *AnalyticsService) GetReasons(ctx context.Context, request *GetAnalytics
 }
 
 // GetReasonsSeries returns counts by block reason as a time series.
-func (s *AnalyticsService) GetReasonsSeries(ctx context.Context, request *GetAnalyticsTimeSeriesRequest) (*AnalyticsTimeSeriesResponse, error) {
+func (s *AnalyticsService) GetReasonsSeries(ctx context.Context, request *GetAnalyticsTimeSeriesRequest) (*AnalyticsTimeSeriesResponse, error) { //nolint:tricorder // getter: the Analytics methods are renamed together in their own breaking change
 	if request == nil {
-		return nil, errNilRequest
+		return nil, fmt.Errorf("analytics reasons series: %w", errNilRequest)
 	}
 	path := analyticsPath(request.ProfileID, "reasons;series")
 	query := buildTimeSeriesQuery(request.Options)
 
 	req, err := s.client.newRequest(http.MethodGet, path, query, nil)
 	if err != nil {
-		return nil, fmt.Errorf("error creating request to get analytics reasons series: %w", err)
+		return nil, fmt.Errorf("analytics reasons series: %w", err)
 	}
 
 	response := analyticsTimeSeriesResponse{}
 	err = s.client.do(ctx, req, &response)
 	if err != nil {
-		return nil, fmt.Errorf("error making request to get analytics reasons series: %w", err)
+		return nil, fmt.Errorf("analytics reasons series: %w", err)
 	}
 
 	return &AnalyticsTimeSeriesResponse{
@@ -765,22 +765,22 @@ func (s *AnalyticsService) GetReasonsSeries(ctx context.Context, request *GetAna
 }
 
 // GetIPs returns counts by client IP.
-func (s *AnalyticsService) GetIPs(ctx context.Context, request *GetAnalyticsRequest) (*AnalyticsResponse, error) {
+func (s *AnalyticsService) GetIPs(ctx context.Context, request *GetAnalyticsRequest) (*AnalyticsResponse, error) { //nolint:tricorder // getter: the Analytics methods are renamed together in their own breaking change
 	if request == nil {
-		return nil, errNilRequest
+		return nil, fmt.Errorf("analytics ips: %w", errNilRequest)
 	}
 	path := analyticsPath(request.ProfileID, "ips")
 	query := buildAnalyticsQuery(request.Options)
 
 	req, err := s.client.newRequest(http.MethodGet, path, query, nil)
 	if err != nil {
-		return nil, fmt.Errorf("error creating request to get analytics ips: %w", err)
+		return nil, fmt.Errorf("analytics ips: %w", err)
 	}
 
 	response := analyticsResponse{}
 	err = s.client.do(ctx, req, &response)
 	if err != nil {
-		return nil, fmt.Errorf("error making request to get analytics ips: %w", err)
+		return nil, fmt.Errorf("analytics ips: %w", err)
 	}
 
 	return &AnalyticsResponse{
@@ -790,22 +790,22 @@ func (s *AnalyticsService) GetIPs(ctx context.Context, request *GetAnalyticsRequ
 }
 
 // GetIPsSeries returns counts by client IP as a time series.
-func (s *AnalyticsService) GetIPsSeries(ctx context.Context, request *GetAnalyticsTimeSeriesRequest) (*AnalyticsTimeSeriesResponse, error) {
+func (s *AnalyticsService) GetIPsSeries(ctx context.Context, request *GetAnalyticsTimeSeriesRequest) (*AnalyticsTimeSeriesResponse, error) { //nolint:tricorder // getter: the Analytics methods are renamed together in their own breaking change
 	if request == nil {
-		return nil, errNilRequest
+		return nil, fmt.Errorf("analytics ips series: %w", errNilRequest)
 	}
 	path := analyticsPath(request.ProfileID, "ips;series")
 	query := buildTimeSeriesQuery(request.Options)
 
 	req, err := s.client.newRequest(http.MethodGet, path, query, nil)
 	if err != nil {
-		return nil, fmt.Errorf("error creating request to get analytics ips series: %w", err)
+		return nil, fmt.Errorf("analytics ips series: %w", err)
 	}
 
 	response := analyticsTimeSeriesResponse{}
 	err = s.client.do(ctx, req, &response)
 	if err != nil {
-		return nil, fmt.Errorf("error making request to get analytics ips series: %w", err)
+		return nil, fmt.Errorf("analytics ips series: %w", err)
 	}
 
 	return &AnalyticsTimeSeriesResponse{
@@ -816,22 +816,22 @@ func (s *AnalyticsService) GetIPsSeries(ctx context.Context, request *GetAnalyti
 }
 
 // GetDNSSEC returns DNSSEC validation analytics.
-func (s *AnalyticsService) GetDNSSEC(ctx context.Context, request *GetAnalyticsRequest) (*AnalyticsDNSSECResponse, error) {
+func (s *AnalyticsService) GetDNSSEC(ctx context.Context, request *GetAnalyticsRequest) (*AnalyticsDNSSECResponse, error) { //nolint:tricorder // getter: the Analytics methods are renamed together in their own breaking change
 	if request == nil {
-		return nil, errNilRequest
+		return nil, fmt.Errorf("analytics dnssec: %w", errNilRequest)
 	}
 	path := analyticsPath(request.ProfileID, "dnssec")
 	query := buildAnalyticsQuery(request.Options)
 
 	req, err := s.client.newRequest(http.MethodGet, path, query, nil)
 	if err != nil {
-		return nil, fmt.Errorf("error creating request to get analytics dnssec: %w", err)
+		return nil, fmt.Errorf("analytics dnssec: %w", err)
 	}
 
 	response := analyticsDNSSECResponse{}
 	err = s.client.do(ctx, req, &response)
 	if err != nil {
-		return nil, fmt.Errorf("error making request to get analytics dnssec: %w", err)
+		return nil, fmt.Errorf("analytics dnssec: %w", err)
 	}
 
 	return &AnalyticsDNSSECResponse{
@@ -841,22 +841,22 @@ func (s *AnalyticsService) GetDNSSEC(ctx context.Context, request *GetAnalyticsR
 }
 
 // GetDNSSECSeries returns DNSSEC validation analytics as a time series.
-func (s *AnalyticsService) GetDNSSECSeries(ctx context.Context, request *GetAnalyticsTimeSeriesRequest) (*AnalyticsDNSSECTimeSeriesResponse, error) {
+func (s *AnalyticsService) GetDNSSECSeries(ctx context.Context, request *GetAnalyticsTimeSeriesRequest) (*AnalyticsDNSSECTimeSeriesResponse, error) { //nolint:tricorder // getter: the Analytics methods are renamed together in their own breaking change
 	if request == nil {
-		return nil, errNilRequest
+		return nil, fmt.Errorf("analytics dnssec series: %w", errNilRequest)
 	}
 	path := analyticsPath(request.ProfileID, "dnssec;series")
 	query := buildTimeSeriesQuery(request.Options)
 
 	req, err := s.client.newRequest(http.MethodGet, path, query, nil)
 	if err != nil {
-		return nil, fmt.Errorf("error creating request to get analytics dnssec series: %w", err)
+		return nil, fmt.Errorf("analytics dnssec series: %w", err)
 	}
 
 	response := analyticsDNSSECTimeSeriesResponse{}
 	err = s.client.do(ctx, req, &response)
 	if err != nil {
-		return nil, fmt.Errorf("error making request to get analytics dnssec series: %w", err)
+		return nil, fmt.Errorf("analytics dnssec series: %w", err)
 	}
 
 	return &AnalyticsDNSSECTimeSeriesResponse{
@@ -867,22 +867,22 @@ func (s *AnalyticsService) GetDNSSECSeries(ctx context.Context, request *GetAnal
 }
 
 // GetEncryption returns query encryption analytics.
-func (s *AnalyticsService) GetEncryption(ctx context.Context, request *GetAnalyticsRequest) (*AnalyticsEncryptionResponse, error) {
+func (s *AnalyticsService) GetEncryption(ctx context.Context, request *GetAnalyticsRequest) (*AnalyticsEncryptionResponse, error) { //nolint:tricorder // getter: the Analytics methods are renamed together in their own breaking change
 	if request == nil {
-		return nil, errNilRequest
+		return nil, fmt.Errorf("analytics encryption: %w", errNilRequest)
 	}
 	path := analyticsPath(request.ProfileID, "encryption")
 	query := buildAnalyticsQuery(request.Options)
 
 	req, err := s.client.newRequest(http.MethodGet, path, query, nil)
 	if err != nil {
-		return nil, fmt.Errorf("error creating request to get analytics encryption: %w", err)
+		return nil, fmt.Errorf("analytics encryption: %w", err)
 	}
 
 	response := analyticsEncryptionResponse{}
 	err = s.client.do(ctx, req, &response)
 	if err != nil {
-		return nil, fmt.Errorf("error making request to get analytics encryption: %w", err)
+		return nil, fmt.Errorf("analytics encryption: %w", err)
 	}
 
 	return &AnalyticsEncryptionResponse{
@@ -892,22 +892,22 @@ func (s *AnalyticsService) GetEncryption(ctx context.Context, request *GetAnalyt
 }
 
 // GetEncryptionSeries returns query encryption analytics as a time series.
-func (s *AnalyticsService) GetEncryptionSeries(ctx context.Context, request *GetAnalyticsTimeSeriesRequest) (*AnalyticsEncryptionTimeSeriesResponse, error) {
+func (s *AnalyticsService) GetEncryptionSeries(ctx context.Context, request *GetAnalyticsTimeSeriesRequest) (*AnalyticsEncryptionTimeSeriesResponse, error) { //nolint:tricorder // getter: the Analytics methods are renamed together in their own breaking change
 	if request == nil {
-		return nil, errNilRequest
+		return nil, fmt.Errorf("analytics encryption series: %w", errNilRequest)
 	}
 	path := analyticsPath(request.ProfileID, "encryption;series")
 	query := buildTimeSeriesQuery(request.Options)
 
 	req, err := s.client.newRequest(http.MethodGet, path, query, nil)
 	if err != nil {
-		return nil, fmt.Errorf("error creating request to get analytics encryption series: %w", err)
+		return nil, fmt.Errorf("analytics encryption series: %w", err)
 	}
 
 	response := analyticsEncryptionTimeSeriesResponse{}
 	err = s.client.do(ctx, req, &response)
 	if err != nil {
-		return nil, fmt.Errorf("error making request to get analytics encryption series: %w", err)
+		return nil, fmt.Errorf("analytics encryption series: %w", err)
 	}
 
 	return &AnalyticsEncryptionTimeSeriesResponse{
@@ -918,22 +918,22 @@ func (s *AnalyticsService) GetEncryptionSeries(ctx context.Context, request *Get
 }
 
 // GetIPVersions returns IP-version analytics.
-func (s *AnalyticsService) GetIPVersions(ctx context.Context, request *GetAnalyticsRequest) (*AnalyticsIPVersionResponse, error) {
+func (s *AnalyticsService) GetIPVersions(ctx context.Context, request *GetAnalyticsRequest) (*AnalyticsIPVersionResponse, error) { //nolint:tricorder // getter: the Analytics methods are renamed together in their own breaking change
 	if request == nil {
-		return nil, errNilRequest
+		return nil, fmt.Errorf("analytics ip versions: %w", errNilRequest)
 	}
 	path := analyticsPath(request.ProfileID, "ipVersions")
 	query := buildAnalyticsQuery(request.Options)
 
 	req, err := s.client.newRequest(http.MethodGet, path, query, nil)
 	if err != nil {
-		return nil, fmt.Errorf("error creating request to get analytics ipVersions: %w", err)
+		return nil, fmt.Errorf("analytics ip versions: %w", err)
 	}
 
 	response := analyticsIPVersionResponse{}
 	err = s.client.do(ctx, req, &response)
 	if err != nil {
-		return nil, fmt.Errorf("error making request to get analytics ipVersions: %w", err)
+		return nil, fmt.Errorf("analytics ip versions: %w", err)
 	}
 
 	return &AnalyticsIPVersionResponse{
@@ -943,22 +943,22 @@ func (s *AnalyticsService) GetIPVersions(ctx context.Context, request *GetAnalyt
 }
 
 // GetIPVersionsSeries returns IP-version analytics as a time series.
-func (s *AnalyticsService) GetIPVersionsSeries(ctx context.Context, request *GetAnalyticsTimeSeriesRequest) (*AnalyticsIPVersionTimeSeriesResponse, error) {
+func (s *AnalyticsService) GetIPVersionsSeries(ctx context.Context, request *GetAnalyticsTimeSeriesRequest) (*AnalyticsIPVersionTimeSeriesResponse, error) { //nolint:tricorder // getter: the Analytics methods are renamed together in their own breaking change
 	if request == nil {
-		return nil, errNilRequest
+		return nil, fmt.Errorf("analytics ip versions series: %w", errNilRequest)
 	}
 	path := analyticsPath(request.ProfileID, "ipVersions;series")
 	query := buildTimeSeriesQuery(request.Options)
 
 	req, err := s.client.newRequest(http.MethodGet, path, query, nil)
 	if err != nil {
-		return nil, fmt.Errorf("error creating request to get analytics ipVersions series: %w", err)
+		return nil, fmt.Errorf("analytics ip versions series: %w", err)
 	}
 
 	response := analyticsIPVersionTimeSeriesResponse{}
 	err = s.client.do(ctx, req, &response)
 	if err != nil {
-		return nil, fmt.Errorf("error making request to get analytics ipVersions series: %w", err)
+		return nil, fmt.Errorf("analytics ip versions series: %w", err)
 	}
 
 	return &AnalyticsIPVersionTimeSeriesResponse{
@@ -969,22 +969,22 @@ func (s *AnalyticsService) GetIPVersionsSeries(ctx context.Context, request *Get
 }
 
 // GetProtocols returns DNS protocol analytics.
-func (s *AnalyticsService) GetProtocols(ctx context.Context, request *GetAnalyticsRequest) (*AnalyticsProtocolResponse, error) {
+func (s *AnalyticsService) GetProtocols(ctx context.Context, request *GetAnalyticsRequest) (*AnalyticsProtocolResponse, error) { //nolint:tricorder // getter: the Analytics methods are renamed together in their own breaking change
 	if request == nil {
-		return nil, errNilRequest
+		return nil, fmt.Errorf("analytics protocols: %w", errNilRequest)
 	}
 	path := analyticsPath(request.ProfileID, "protocols")
 	query := buildAnalyticsQuery(request.Options)
 
 	req, err := s.client.newRequest(http.MethodGet, path, query, nil)
 	if err != nil {
-		return nil, fmt.Errorf("error creating request to get analytics protocols: %w", err)
+		return nil, fmt.Errorf("analytics protocols: %w", err)
 	}
 
 	response := analyticsProtocolResponse{}
 	err = s.client.do(ctx, req, &response)
 	if err != nil {
-		return nil, fmt.Errorf("error making request to get analytics protocols: %w", err)
+		return nil, fmt.Errorf("analytics protocols: %w", err)
 	}
 
 	return &AnalyticsProtocolResponse{
@@ -994,22 +994,22 @@ func (s *AnalyticsService) GetProtocols(ctx context.Context, request *GetAnalyti
 }
 
 // GetProtocolsSeries returns DNS protocol analytics as a time series.
-func (s *AnalyticsService) GetProtocolsSeries(ctx context.Context, request *GetAnalyticsTimeSeriesRequest) (*AnalyticsProtocolTimeSeriesResponse, error) {
+func (s *AnalyticsService) GetProtocolsSeries(ctx context.Context, request *GetAnalyticsTimeSeriesRequest) (*AnalyticsProtocolTimeSeriesResponse, error) { //nolint:tricorder // getter: the Analytics methods are renamed together in their own breaking change
 	if request == nil {
-		return nil, errNilRequest
+		return nil, fmt.Errorf("analytics protocols series: %w", errNilRequest)
 	}
 	path := analyticsPath(request.ProfileID, "protocols;series")
 	query := buildTimeSeriesQuery(request.Options)
 
 	req, err := s.client.newRequest(http.MethodGet, path, query, nil)
 	if err != nil {
-		return nil, fmt.Errorf("error creating request to get analytics protocols series: %w", err)
+		return nil, fmt.Errorf("analytics protocols series: %w", err)
 	}
 
 	response := analyticsProtocolTimeSeriesResponse{}
 	err = s.client.do(ctx, req, &response)
 	if err != nil {
-		return nil, fmt.Errorf("error making request to get analytics protocols series: %w", err)
+		return nil, fmt.Errorf("analytics protocols series: %w", err)
 	}
 
 	return &AnalyticsProtocolTimeSeriesResponse{

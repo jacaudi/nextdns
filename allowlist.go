@@ -60,17 +60,17 @@ type AllowlistService struct {
 // Create creates an allowlist for a profile.
 func (s *AllowlistService) Create(ctx context.Context, request *CreateAllowlistRequest) error {
 	if request == nil {
-		return errNilRequest
+		return fmt.Errorf("create allowlist: %w", errNilRequest)
 	}
 	path := fmt.Sprintf("%s/%s", profileAPIPath(request.ProfileID), allowlistAPIPath)
 	req, err := s.client.newRequest(http.MethodPut, path, nil, request.Allowlist)
 	if err != nil {
-		return fmt.Errorf("error creating request to create an allow list: %w", err)
+		return fmt.Errorf("create allowlist: %w", err)
 	}
 
 	err = s.client.do(ctx, req, nil)
 	if err != nil {
-		return fmt.Errorf("error making a request to create an allow list: %w", err)
+		return fmt.Errorf("create allowlist: %w", err)
 	}
 
 	return nil
@@ -79,18 +79,18 @@ func (s *AllowlistService) Create(ctx context.Context, request *CreateAllowlistR
 // List returns the allowlist of a profile.
 func (s *AllowlistService) List(ctx context.Context, request *ListAllowlistRequest) ([]*Allowlist, error) {
 	if request == nil {
-		return nil, errNilRequest
+		return nil, fmt.Errorf("list allowlist: %w", errNilRequest)
 	}
 	path := fmt.Sprintf("%s/%s", profileAPIPath(request.ProfileID), allowlistAPIPath)
 	req, err := s.client.newRequest(http.MethodGet, path, nil, nil)
 	if err != nil {
-		return nil, fmt.Errorf("error creating request to list the allow list: %w", err)
+		return nil, fmt.Errorf("list allowlist: %w", err)
 	}
 
 	response := allowlistResponse{}
 	err = s.client.do(ctx, req, &response)
 	if err != nil {
-		return nil, fmt.Errorf("error making a request to list the allow list: %w", err)
+		return nil, fmt.Errorf("list allowlist: %w", err)
 	}
 
 	return response.Allowlist, nil
@@ -99,17 +99,17 @@ func (s *AllowlistService) List(ctx context.Context, request *ListAllowlistReque
 // Update updates an allowlist of a profile.
 func (s *AllowlistService) Update(ctx context.Context, request *UpdateAllowlistRequest) error {
 	if request == nil {
-		return errNilRequest
+		return fmt.Errorf("update allowlist: %w", errNilRequest)
 	}
 	path := fmt.Sprintf("%s/%s", profileAPIPath(request.ProfileID), allowlistIDAPIPath(request.ID))
 	req, err := s.client.newRequest(http.MethodPatch, path, nil, request.Allowlist)
 	if err != nil {
-		return fmt.Errorf("error creating request to update the allow list id %s: %w", request.ID, err)
+		return fmt.Errorf("update allowlist: %w", err)
 	}
 
 	err = s.client.do(ctx, req, nil)
 	if err != nil {
-		return fmt.Errorf("error making a request to update the allow list id %s: %w", request.ID, err)
+		return fmt.Errorf("update allowlist: %w", err)
 	}
 
 	return nil
@@ -118,17 +118,17 @@ func (s *AllowlistService) Update(ctx context.Context, request *UpdateAllowlistR
 // Delete removes an entry from the allowlist.
 func (s *AllowlistService) Delete(ctx context.Context, request *DeleteAllowlistRequest) error {
 	if request == nil {
-		return errNilRequest
+		return fmt.Errorf("delete allowlist: %w", errNilRequest)
 	}
 	path := fmt.Sprintf("%s/%s", profileAPIPath(request.ProfileID), allowlistIDAPIPath(request.ID))
 	req, err := s.client.newRequest(http.MethodDelete, path, nil, nil)
 	if err != nil {
-		return fmt.Errorf("error creating request to delete allow list entry %s: %w", request.ID, err)
+		return fmt.Errorf("delete allowlist: %w", err)
 	}
 
 	err = s.client.do(ctx, req, nil)
 	if err != nil {
-		return fmt.Errorf("error making request to delete allow list entry %s: %w", request.ID, err)
+		return fmt.Errorf("delete allowlist: %w", err)
 	}
 
 	return nil
@@ -137,17 +137,17 @@ func (s *AllowlistService) Delete(ctx context.Context, request *DeleteAllowlistR
 // Add adds a single entry to the allowlist.
 func (s *AllowlistService) Add(ctx context.Context, request *AddAllowlistRequest) error {
 	if request == nil {
-		return errNilRequest
+		return fmt.Errorf("add allowlist: %w", errNilRequest)
 	}
 	path := fmt.Sprintf("%s/%s", profileAPIPath(request.ProfileID), allowlistAPIPath)
 	req, err := s.client.newRequest(http.MethodPost, path, nil, request)
 	if err != nil {
-		return fmt.Errorf("error creating request to add allow list entry %s: %w", request.ID, err)
+		return fmt.Errorf("add allowlist: %w", err)
 	}
 
 	err = s.client.do(ctx, req, nil)
 	if err != nil {
-		return fmt.Errorf("error making request to add allow list entry %s: %w", request.ID, err)
+		return fmt.Errorf("add allowlist: %w", err)
 	}
 
 	return nil

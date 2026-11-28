@@ -134,13 +134,13 @@ func (s *ProfilesService) List(ctx context.Context, request *ListProfileRequest)
 		req, err = s.client.newRequest(http.MethodGet, profilesAPIPath, nil, nil)
 	}
 	if err != nil {
-		return nil, fmt.Errorf("error creating request to list the profiles: %w", err)
+		return nil, fmt.Errorf("list profiles: %w", err)
 	}
 
 	response := profilesResponse{}
 	err = s.client.do(ctx, req, &response)
 	if err != nil {
-		return nil, fmt.Errorf("error making a request to list the profiles: %w", err)
+		return nil, fmt.Errorf("list profiles: %w", err)
 	}
 
 	return &ListProfilesResponse{
@@ -152,17 +152,17 @@ func (s *ProfilesService) List(ctx context.Context, request *ListProfileRequest)
 // Create creates a profile and returns a profile ID.
 func (s *ProfilesService) Create(ctx context.Context, request *CreateProfileRequest) (string, error) {
 	if request == nil {
-		return "", errNilRequest
+		return "", fmt.Errorf("create profile: %w", errNilRequest)
 	}
 	req, err := s.client.newRequest(http.MethodPost, profilesAPIPath, nil, request)
 	if err != nil {
-		return "", fmt.Errorf("error creating request to create a profile: %w", err)
+		return "", fmt.Errorf("create profile: %w", err)
 	}
 
 	response := &newProfileResponse{}
 	err = s.client.do(ctx, req, &response)
 	if err != nil {
-		return "", fmt.Errorf("error making a request to create a profile: %w", err)
+		return "", fmt.Errorf("create profile: %w", err)
 	}
 
 	return response.Profile.ID, nil
@@ -171,17 +171,17 @@ func (s *ProfilesService) Create(ctx context.Context, request *CreateProfileRequ
 // Update updates the settings of a profile.
 func (s *ProfilesService) Update(ctx context.Context, request *UpdateProfileRequest) error {
 	if request == nil {
-		return errNilRequest
+		return fmt.Errorf("update profile: %w", errNilRequest)
 	}
 	path := profileAPIPath(request.ProfileID)
 	req, err := s.client.newRequest(http.MethodPatch, path, nil, request)
 	if err != nil {
-		return fmt.Errorf("error creating request to update the profile: %w", err)
+		return fmt.Errorf("update profile: %w", err)
 	}
 
 	err = s.client.do(ctx, req, nil)
 	if err != nil {
-		return fmt.Errorf("error making a request to update the profile: %w", err)
+		return fmt.Errorf("update profile: %w", err)
 	}
 
 	return nil
@@ -190,18 +190,18 @@ func (s *ProfilesService) Update(ctx context.Context, request *UpdateProfileRequ
 // Get returns a profile.
 func (s *ProfilesService) Get(ctx context.Context, request *GetProfileRequest) (*Profile, error) {
 	if request == nil {
-		return nil, errNilRequest
+		return nil, fmt.Errorf("get profile: %w", errNilRequest)
 	}
 	path := profileAPIPath(request.ProfileID)
 	req, err := s.client.newRequest(http.MethodGet, path, nil, nil)
 	if err != nil {
-		return nil, fmt.Errorf("error creating request to get the profile: %w", err)
+		return nil, fmt.Errorf("get profile: %w", err)
 	}
 
 	response := profileResponse{}
 	err = s.client.do(ctx, req, &response)
 	if err != nil {
-		return nil, fmt.Errorf("error making a request to get the profile: %w", err)
+		return nil, fmt.Errorf("get profile: %w", err)
 	}
 
 	return response.Profile, nil
@@ -210,17 +210,17 @@ func (s *ProfilesService) Get(ctx context.Context, request *GetProfileRequest) (
 // Delete deletes a profile.
 func (s *ProfilesService) Delete(ctx context.Context, request *DeleteProfileRequest) error {
 	if request == nil {
-		return errNilRequest
+		return fmt.Errorf("delete profile: %w", errNilRequest)
 	}
 	path := profileAPIPath(request.ProfileID)
 	req, err := s.client.newRequest(http.MethodDelete, path, nil, nil)
 	if err != nil {
-		return fmt.Errorf("error creating request to delete the profile: %w", err)
+		return fmt.Errorf("delete profile: %w", err)
 	}
 
 	err = s.client.do(ctx, req, nil)
 	if err != nil {
-		return fmt.Errorf("error making a request to delete the profile: %w", err)
+		return fmt.Errorf("delete profile: %w", err)
 	}
 
 	return nil

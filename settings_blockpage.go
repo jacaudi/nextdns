@@ -38,18 +38,18 @@ type SettingsBlockPageService struct {
 // Get returns the settings block page of a profile.
 func (s *SettingsBlockPageService) Get(ctx context.Context, request *GetSettingsBlockPageRequest) (*SettingsBlockPage, error) {
 	if request == nil {
-		return nil, errNilRequest
+		return nil, fmt.Errorf("get settings block page: %w", errNilRequest)
 	}
 	path := fmt.Sprintf("%s/%s", profileAPIPath(request.ProfileID), settingsBlockPageAPIPath)
 	req, err := s.client.newRequest(http.MethodGet, path, nil, nil)
 	if err != nil {
-		return nil, fmt.Errorf("error creating request to get the block page settings: %w", err)
+		return nil, fmt.Errorf("get settings block page: %w", err)
 	}
 
 	response := settingsBlockPageResponse{}
 	err = s.client.do(ctx, req, &response)
 	if err != nil {
-		return nil, fmt.Errorf("error making a request to get the block page settings: %w", err)
+		return nil, fmt.Errorf("get settings block page: %w", err)
 	}
 
 	return response.SettingsBlockPage, nil
@@ -58,17 +58,17 @@ func (s *SettingsBlockPageService) Get(ctx context.Context, request *GetSettings
 // Update updates the settings block page of a profile.
 func (s *SettingsBlockPageService) Update(ctx context.Context, request *UpdateSettingsBlockPageRequest) error {
 	if request == nil {
-		return errNilRequest
+		return fmt.Errorf("update settings block page: %w", errNilRequest)
 	}
 	path := fmt.Sprintf("%s/%s", profileAPIPath(request.ProfileID), settingsBlockPageAPIPath)
 	req, err := s.client.newRequest(http.MethodPatch, path, nil, request.SettingsBlockPage)
 	if err != nil {
-		return fmt.Errorf("error creating request to update the block page settings: %w", err)
+		return fmt.Errorf("update settings block page: %w", err)
 	}
 
 	err = s.client.do(ctx, req, nil)
 	if err != nil {
-		return fmt.Errorf("error making a request to update the block page settings: %w", err)
+		return fmt.Errorf("update settings block page: %w", err)
 	}
 
 	return nil

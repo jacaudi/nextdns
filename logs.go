@@ -172,20 +172,20 @@ func logsPath(profileID string) string {
 // Get queries DNS query logs with filtering and pagination.
 func (s *LogsService) Get(ctx context.Context, request *GetLogsRequest) (*LogsResponse, error) {
 	if request == nil {
-		return nil, errNilRequest
+		return nil, fmt.Errorf("get logs: %w", errNilRequest)
 	}
 	path := logsPath(request.ProfileID)
 	query := buildLogsQuery(request.Options)
 
 	req, err := s.client.newRequest(http.MethodGet, path, query, nil)
 	if err != nil {
-		return nil, fmt.Errorf("error creating request to get logs: %w", err)
+		return nil, fmt.Errorf("get logs: %w", err)
 	}
 
 	response := logsResponse{}
 	err = s.client.do(ctx, req, &response)
 	if err != nil {
-		return nil, fmt.Errorf("error making request to get logs: %w", err)
+		return nil, fmt.Errorf("get logs: %w", err)
 	}
 
 	return &LogsResponse{
@@ -198,18 +198,18 @@ func (s *LogsService) Get(ctx context.Context, request *GetLogsRequest) (*LogsRe
 // Clear deletes all logs for a profile.
 func (s *LogsService) Clear(ctx context.Context, request *ClearLogsRequest) error {
 	if request == nil {
-		return errNilRequest
+		return fmt.Errorf("clear logs: %w", errNilRequest)
 	}
 	path := logsPath(request.ProfileID)
 
 	req, err := s.client.newRequest(http.MethodDelete, path, nil, nil)
 	if err != nil {
-		return fmt.Errorf("error creating request to clear logs: %w", err)
+		return fmt.Errorf("clear logs: %w", err)
 	}
 
 	err = s.client.do(ctx, req, nil)
 	if err != nil {
-		return fmt.Errorf("error making request to clear logs: %w", err)
+		return fmt.Errorf("clear logs: %w", err)
 	}
 
 	return nil
@@ -224,13 +224,13 @@ func (s *LogsService) Clear(ctx context.Context, request *ClearLogsRequest) erro
 // settings / CheckRedirect) is shared with the SDK default.
 func (s *LogsService) Download(ctx context.Context, request *DownloadLogsRequest) (io.ReadCloser, error) {
 	if request == nil {
-		return nil, errNilRequest
+		return nil, fmt.Errorf("download logs: %w", errNilRequest)
 	}
 	path := fmt.Sprintf("%s/download", logsPath(request.ProfileID))
 
 	req, err := s.client.newRequest(http.MethodGet, path, nil, nil)
 	if err != nil {
-		return nil, fmt.Errorf("error creating request to download logs: %w", err)
+		return nil, fmt.Errorf("download logs: %w", err)
 	}
 	req = req.WithContext(ctx)
 
@@ -241,12 +241,12 @@ func (s *LogsService) Download(ctx context.Context, request *DownloadLogsRequest
 	// target carrying the download token.
 	res, err := downloadClient.Do(req)
 	if err != nil {
-		return nil, requestError(req, err)
+		return nil, fmt.Errorf("download logs: %w", requestError(req, err))
 	}
 
 	if res.StatusCode >= 400 {
 		defer func() { _ = res.Body.Close() }()
-		return nil, requestError(req, s.client.parseErrorResponse(res))
+		return nil, fmt.Errorf("download logs: %w", requestError(req, s.client.parseErrorResponse(res)))
 	}
 
 	return res.Body, nil
@@ -256,7 +256,7 @@ func (s *LogsService) Download(ctx context.Context, request *DownloadLogsRequest
 // without following the redirect.
 func (s *LogsService) DownloadURL(ctx context.Context, request *DownloadLogsRequest) (*DownloadLogsURLResponse, error) {
 	if request == nil {
-		return nil, errNilRequest
+		return nil, fmt.Errorf("get logs download url: %w", errNilRequest)
 	}
 	path := fmt.Sprintf("%s/download", logsPath(request.ProfileID))
 	query := url.Values{}
@@ -264,7 +264,7 @@ func (s *LogsService) DownloadURL(ctx context.Context, request *DownloadLogsRequ
 
 	req, err := s.client.newRequest(http.MethodGet, path, query, nil)
 	if err != nil {
-		return nil, fmt.Errorf("error creating request to get logs download URL: %w", err)
+		return nil, fmt.Errorf("get logs download url: %w", err)
 	}
 
 	var response struct {
@@ -272,7 +272,7 @@ func (s *LogsService) DownloadURL(ctx context.Context, request *DownloadLogsRequ
 	}
 	err = s.client.send(ctx, req, &response, false) // the body's URL carries the download token
 	if err != nil {
-		return nil, fmt.Errorf("error making request to get logs download URL: %w", err)
+		return nil, fmt.Errorf("get logs download url: %w", err)
 	}
 
 	return &response.Data, nil
@@ -319,8 +319,9 @@ func streamTransport(rt http.RoundTripper) http.RoundTripper {
 // ceiling must use their own SSE reader.
 func (s *LogsService) Stream(ctx context.Context, request *StreamLogsRequest) iter.Seq2[*LogEntry, error] { //nolint:gocyclo // the SSE loop; extracted into readSSE later in this branch
 	return func(yield func(*LogEntry, error) bool) {
+		fail := func(err error) bool { return yield(nil, fmt.Errorf("stream logs: %w", err)) }
 		if request == nil {
-			yield(nil, errNilRequest)
+			fail(errNilRequest)
 			return
 		}
 		path := fmt.Sprintf("%s/stream", logsPath(request.ProfileID))
@@ -343,7 +344,7 @@ func (s *LogsService) Stream(ctx context.Context, request *StreamLogsRequest) it
 
 		req, err := s.client.newRequest(http.MethodGet, path, query, nil)
 		if err != nil {
-			yield(nil, fmt.Errorf("error creating request to stream logs: %w", err))
+			fail(err)
 			return
 		}
 		req = req.WithContext(ctx)
@@ -358,13 +359,13 @@ func (s *LogsService) Stream(ctx context.Context, request *StreamLogsRequest) it
 
 		res, err := streamClient.Do(req)
 		if err != nil {
-			yield(nil, requestError(req, err))
+			fail(requestError(req, err))
 			return
 		}
 		defer func() { _ = res.Body.Close() }()
 
 		if res.StatusCode != http.StatusOK {
-			yield(nil, requestError(req, s.client.parseErrorResponse(res)))
+			fail(requestError(req, s.client.parseErrorResponse(res)))
 			return
 		}
 
@@ -383,7 +384,7 @@ func (s *LogsService) Stream(ctx context.Context, request *StreamLogsRequest) it
 
 		for scanner.Scan() {
 			if ctx.Err() != nil {
-				yield(nil, ctx.Err())
+				fail(ctx.Err())
 				return
 			}
 			line := scanner.Text()
@@ -405,7 +406,7 @@ func (s *LogsService) Stream(ctx context.Context, request *StreamLogsRequest) it
 				}
 				entry := &LogEntry{ID: lastID}
 				if err := json.Unmarshal([]byte(dataPayload.String()), entry); err != nil {
-					if !yield(nil, fmt.Errorf("error decoding stream event: %w", err)) {
+					if !fail(fmt.Errorf("decode event: %w", err)) {
 						return
 					}
 				} else if !yield(entry, nil) {
@@ -420,7 +421,7 @@ func (s *LogsService) Stream(ctx context.Context, request *StreamLogsRequest) it
 		}
 
 		if err := scanner.Err(); err != nil {
-			yield(nil, fmt.Errorf("logs stream read error: %w", err))
+			fail(fmt.Errorf("read: %w", err))
 			return
 		}
 		yield(nil, io.EOF)
