@@ -47,18 +47,18 @@ type SettingsLogsService struct {
 // Get returns the settings logs of a profile.
 func (s *SettingsLogsService) Get(ctx context.Context, request *GetSettingsLogsRequest) (*SettingsLogs, error) {
 	if request == nil {
-		return nil, errNilRequest
+		return nil, fmt.Errorf("get settings logs: %w", errNilRequest)
 	}
 	path := fmt.Sprintf("%s/%s", profileAPIPath(request.ProfileID), settingsLogsAPIPath)
 	req, err := s.client.newRequest(http.MethodGet, path, nil, nil)
 	if err != nil {
-		return nil, fmt.Errorf("error creating request to get the logs settings: %w", err)
+		return nil, fmt.Errorf("get settings logs: %w", err)
 	}
 
 	response := settingsLogsResponse{}
 	err = s.client.do(ctx, req, &response)
 	if err != nil {
-		return nil, fmt.Errorf("error making a request to get the logs settings: %w", err)
+		return nil, fmt.Errorf("get settings logs: %w", err)
 	}
 
 	return response.SettingsLogs, nil
@@ -67,17 +67,17 @@ func (s *SettingsLogsService) Get(ctx context.Context, request *GetSettingsLogsR
 // Update updates the settings logs of a profile.
 func (s *SettingsLogsService) Update(ctx context.Context, request *UpdateSettingsLogsRequest) error {
 	if request == nil {
-		return errNilRequest
+		return fmt.Errorf("update settings logs: %w", errNilRequest)
 	}
 	path := fmt.Sprintf("%s/%s", profileAPIPath(request.ProfileID), settingsLogsAPIPath)
 	req, err := s.client.newRequest(http.MethodPatch, path, nil, request.SettingsLogs)
 	if err != nil {
-		return fmt.Errorf("error creating request to update the logs settings: %w", err)
+		return fmt.Errorf("update settings logs: %w", err)
 	}
 
 	err = s.client.do(ctx, req, nil)
 	if err != nil {
-		return fmt.Errorf("error making a request to update the logs settings: %w", err)
+		return fmt.Errorf("update settings logs: %w", err)
 	}
 
 	return nil

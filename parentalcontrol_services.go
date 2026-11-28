@@ -54,18 +54,18 @@ type ParentalControlServicesService struct {
 // Create creates a parental control services list.
 func (s *ParentalControlServicesService) Create(ctx context.Context, request *CreateParentalControlServicesRequest) error {
 	if request == nil {
-		return errNilRequest
+		return fmt.Errorf("create parental control services: %w", errNilRequest)
 	}
 	path := fmt.Sprintf("%s/%s", profileAPIPath(request.ProfileID), parentalControlServicesAPIPath)
 	req, err := s.client.newRequest(http.MethodPut, path, nil, request.ParentalControlServices)
 	if err != nil {
-		return fmt.Errorf("error creating request to create a parental control services: %w", err)
+		return fmt.Errorf("create parental control services: %w", err)
 	}
 
 	response := parentalControlServicesResponse{}
 	err = s.client.do(ctx, req, &response)
 	if err != nil {
-		return fmt.Errorf("error making a request to create a parental control services: %w", err)
+		return fmt.Errorf("create parental control services: %w", err)
 	}
 
 	return nil
@@ -74,18 +74,18 @@ func (s *ParentalControlServicesService) Create(ctx context.Context, request *Cr
 // List returns a parental control services list.
 func (s *ParentalControlServicesService) List(ctx context.Context, request *ListParentalControlServicesRequest) ([]*ParentalControlServices, error) {
 	if request == nil {
-		return nil, errNilRequest
+		return nil, fmt.Errorf("list parental control services: %w", errNilRequest)
 	}
 	path := fmt.Sprintf("%s/%s", profileAPIPath(request.ProfileID), parentalControlServicesAPIPath)
 	req, err := s.client.newRequest(http.MethodGet, path, nil, nil)
 	if err != nil {
-		return nil, fmt.Errorf("error creating request to list the parental control services: %w", err)
+		return nil, fmt.Errorf("list parental control services: %w", err)
 	}
 
 	response := parentalControlServicesResponse{}
 	err = s.client.do(ctx, req, &response)
 	if err != nil {
-		return nil, fmt.Errorf("error making a request to list the parental control services: %w", err)
+		return nil, fmt.Errorf("list parental control services: %w", err)
 	}
 
 	return response.ParentalControlServices, nil
@@ -94,17 +94,17 @@ func (s *ParentalControlServicesService) List(ctx context.Context, request *List
 // Update updates a parental control services list.
 func (s *ParentalControlServicesService) Update(ctx context.Context, request *UpdateParentalControlServicesRequest) error {
 	if request == nil {
-		return errNilRequest
+		return fmt.Errorf("update parental control services: %w", errNilRequest)
 	}
 	path := fmt.Sprintf("%s/%s", profileAPIPath(request.ProfileID), parentalControlServicesIDAPIPath(request.ID))
 	req, err := s.client.newRequest(http.MethodPatch, path, nil, request.ParentalControlServices)
 	if err != nil {
-		return fmt.Errorf("error creating request to update the parental control services: %w", err)
+		return fmt.Errorf("update parental control services: %w", err)
 	}
 
 	err = s.client.do(ctx, req, nil)
 	if err != nil {
-		return fmt.Errorf("error making a request to update the parental control services: %w", err)
+		return fmt.Errorf("update parental control services: %w", err)
 	}
 
 	return nil
@@ -113,17 +113,17 @@ func (s *ParentalControlServicesService) Update(ctx context.Context, request *Up
 // Delete removes a single parental control service entry.
 func (s *ParentalControlServicesService) Delete(ctx context.Context, request *DeleteParentalControlServicesRequest) error {
 	if request == nil {
-		return errNilRequest
+		return fmt.Errorf("delete parental control services: %w", errNilRequest)
 	}
 	path := fmt.Sprintf("%s/%s", profileAPIPath(request.ProfileID), parentalControlServicesIDAPIPath(request.ID))
 	req, err := s.client.newRequest(http.MethodDelete, path, nil, nil)
 	if err != nil {
-		return fmt.Errorf("error creating request to delete parental control service entry %s: %w", request.ID, err)
+		return fmt.Errorf("delete parental control services: %w", err)
 	}
 
 	err = s.client.do(ctx, req, nil)
 	if err != nil {
-		return fmt.Errorf("error making request to delete parental control service entry %s: %w", request.ID, err)
+		return fmt.Errorf("delete parental control services: %w", err)
 	}
 
 	return nil

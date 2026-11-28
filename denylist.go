@@ -60,17 +60,17 @@ type DenylistService struct {
 // Create creates a denylist for a profile.
 func (s *DenylistService) Create(ctx context.Context, request *CreateDenylistRequest) error {
 	if request == nil {
-		return errNilRequest
+		return fmt.Errorf("create denylist: %w", errNilRequest)
 	}
 	path := fmt.Sprintf("%s/%s", profileAPIPath(request.ProfileID), denylistAPIPath)
 	req, err := s.client.newRequest(http.MethodPut, path, nil, request.Denylist)
 	if err != nil {
-		return fmt.Errorf("error creating request to create an deny list: %w", err)
+		return fmt.Errorf("create denylist: %w", err)
 	}
 
 	err = s.client.do(ctx, req, nil)
 	if err != nil {
-		return fmt.Errorf("error making a request to create an deny list: %w", err)
+		return fmt.Errorf("create denylist: %w", err)
 	}
 
 	return nil
@@ -79,18 +79,18 @@ func (s *DenylistService) Create(ctx context.Context, request *CreateDenylistReq
 // List returns the denylist of a profile.
 func (s *DenylistService) List(ctx context.Context, request *ListDenylistRequest) ([]*Denylist, error) {
 	if request == nil {
-		return nil, errNilRequest
+		return nil, fmt.Errorf("list denylist: %w", errNilRequest)
 	}
 	path := fmt.Sprintf("%s/%s", profileAPIPath(request.ProfileID), denylistAPIPath)
 	req, err := s.client.newRequest(http.MethodGet, path, nil, nil)
 	if err != nil {
-		return nil, fmt.Errorf("error creating request to list the deny list: %w", err)
+		return nil, fmt.Errorf("list denylist: %w", err)
 	}
 
 	response := denylistResponse{}
 	err = s.client.do(ctx, req, &response)
 	if err != nil {
-		return nil, fmt.Errorf("error making a request to list the deny list: %w", err)
+		return nil, fmt.Errorf("list denylist: %w", err)
 	}
 
 	return response.Denylist, nil
@@ -99,17 +99,17 @@ func (s *DenylistService) List(ctx context.Context, request *ListDenylistRequest
 // Update updates a denylist of a profile.
 func (s *DenylistService) Update(ctx context.Context, request *UpdateDenylistRequest) error {
 	if request == nil {
-		return errNilRequest
+		return fmt.Errorf("update denylist: %w", errNilRequest)
 	}
 	path := fmt.Sprintf("%s/%s", profileAPIPath(request.ProfileID), denylistIDAPIPath(request.ID))
 	req, err := s.client.newRequest(http.MethodPatch, path, nil, request.Denylist)
 	if err != nil {
-		return fmt.Errorf("error creating request to update the deny list id %s: %w", request.ID, err)
+		return fmt.Errorf("update denylist: %w", err)
 	}
 
 	err = s.client.do(ctx, req, nil)
 	if err != nil {
-		return fmt.Errorf("error making a request to update the deny list id %s: %w", request.ID, err)
+		return fmt.Errorf("update denylist: %w", err)
 	}
 
 	return nil
@@ -118,17 +118,17 @@ func (s *DenylistService) Update(ctx context.Context, request *UpdateDenylistReq
 // Delete removes an entry from the denylist.
 func (s *DenylistService) Delete(ctx context.Context, request *DeleteDenylistRequest) error {
 	if request == nil {
-		return errNilRequest
+		return fmt.Errorf("delete denylist: %w", errNilRequest)
 	}
 	path := fmt.Sprintf("%s/%s", profileAPIPath(request.ProfileID), denylistIDAPIPath(request.ID))
 	req, err := s.client.newRequest(http.MethodDelete, path, nil, nil)
 	if err != nil {
-		return fmt.Errorf("error creating request to delete deny list entry %s: %w", request.ID, err)
+		return fmt.Errorf("delete denylist: %w", err)
 	}
 
 	err = s.client.do(ctx, req, nil)
 	if err != nil {
-		return fmt.Errorf("error making request to delete deny list entry %s: %w", request.ID, err)
+		return fmt.Errorf("delete denylist: %w", err)
 	}
 
 	return nil
@@ -137,17 +137,17 @@ func (s *DenylistService) Delete(ctx context.Context, request *DeleteDenylistReq
 // Add adds a single entry to the denylist.
 func (s *DenylistService) Add(ctx context.Context, request *AddDenylistRequest) error {
 	if request == nil {
-		return errNilRequest
+		return fmt.Errorf("add denylist: %w", errNilRequest)
 	}
 	path := fmt.Sprintf("%s/%s", profileAPIPath(request.ProfileID), denylistAPIPath)
 	req, err := s.client.newRequest(http.MethodPost, path, nil, request)
 	if err != nil {
-		return fmt.Errorf("error creating request to add deny list entry %s: %w", request.ID, err)
+		return fmt.Errorf("add denylist: %w", err)
 	}
 
 	err = s.client.do(ctx, req, nil)
 	if err != nil {
-		return fmt.Errorf("error making request to add deny list entry %s: %w", request.ID, err)
+		return fmt.Errorf("add denylist: %w", err)
 	}
 
 	return nil

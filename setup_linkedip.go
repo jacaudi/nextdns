@@ -41,18 +41,18 @@ type SetupLinkedIPService struct {
 // Get returns the setup linked ip of a profile.
 func (s *SetupLinkedIPService) Get(ctx context.Context, request *GetSetupLinkedIPRequest) (*SetupLinkedIP, error) {
 	if request == nil {
-		return nil, errNilRequest
+		return nil, fmt.Errorf("get setup linked ip: %w", errNilRequest)
 	}
 	path := fmt.Sprintf("%s/%s", profileAPIPath(request.ProfileID), setupLinkedIPAPIPath)
 	req, err := s.client.newRequest(http.MethodGet, path, nil, nil)
 	if err != nil {
-		return nil, fmt.Errorf("error creating request to get the setup linked ip settings: %w", err)
+		return nil, fmt.Errorf("get setup linked ip: %w", err)
 	}
 
 	response := setupLinkedIPResponse{}
 	err = s.client.do(ctx, req, &response)
 	if err != nil {
-		return nil, fmt.Errorf("error making a request to get the setup linked ip settings: %w", err)
+		return nil, fmt.Errorf("get setup linked ip: %w", err)
 	}
 
 	return response.SetupLinkedIP, nil
@@ -61,17 +61,17 @@ func (s *SetupLinkedIPService) Get(ctx context.Context, request *GetSetupLinkedI
 // Update updates the setup linked ip of a profile.
 func (s *SetupLinkedIPService) Update(ctx context.Context, request *UpdateSetupLinkedIPRequest) error {
 	if request == nil {
-		return errNilRequest
+		return fmt.Errorf("update setup linked ip: %w", errNilRequest)
 	}
 	path := fmt.Sprintf("%s/%s", profileAPIPath(request.ProfileID), setupLinkedIPAPIPath)
 	req, err := s.client.newRequest(http.MethodPatch, path, nil, request.SetupLinkedIP)
 	if err != nil {
-		return fmt.Errorf("error creating request to update the setup linked ip settings: %w", err)
+		return fmt.Errorf("update setup linked ip: %w", err)
 	}
 
 	err = s.client.do(ctx, req, nil)
 	if err != nil {
-		return fmt.Errorf("error making a request to update the setup linked ip settings: %w", err)
+		return fmt.Errorf("update setup linked ip: %w", err)
 	}
 
 	return nil

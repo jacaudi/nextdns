@@ -44,18 +44,18 @@ type PrivacyService struct {
 // Get returns the privacy settings of a profile.
 func (s *PrivacyService) Get(ctx context.Context, request *GetPrivacyRequest) (*Privacy, error) {
 	if request == nil {
-		return nil, errNilRequest
+		return nil, fmt.Errorf("get privacy: %w", errNilRequest)
 	}
 	path := fmt.Sprintf("%s/%s", profileAPIPath(request.ProfileID), privacyAPIPath)
 	req, err := s.client.newRequest(http.MethodGet, path, nil, nil)
 	if err != nil {
-		return nil, fmt.Errorf("error creating request to get the privacy: %w", err)
+		return nil, fmt.Errorf("get privacy: %w", err)
 	}
 
 	response := privacyResponse{}
 	err = s.client.do(ctx, req, &response)
 	if err != nil {
-		return nil, fmt.Errorf("error making a request to get the privacy: %w", err)
+		return nil, fmt.Errorf("get privacy: %w", err)
 	}
 
 	return response.Privacy, nil
@@ -64,17 +64,17 @@ func (s *PrivacyService) Get(ctx context.Context, request *GetPrivacyRequest) (*
 // Update updates the privacy settings of a profile.
 func (s *PrivacyService) Update(ctx context.Context, request *UpdatePrivacyRequest) error {
 	if request == nil {
-		return errNilRequest
+		return fmt.Errorf("update privacy: %w", errNilRequest)
 	}
 	path := fmt.Sprintf("%s/%s", profileAPIPath(request.ProfileID), privacyAPIPath)
 	req, err := s.client.newRequest(http.MethodPatch, path, nil, request.Privacy)
 	if err != nil {
-		return fmt.Errorf("error creating request to update the privacy: %w", err)
+		return fmt.Errorf("update privacy: %w", err)
 	}
 
 	err = s.client.do(ctx, req, nil)
 	if err != nil {
-		return fmt.Errorf("error making a request to update the privacy: %w", err)
+		return fmt.Errorf("update privacy: %w", err)
 	}
 
 	return nil

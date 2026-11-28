@@ -560,3 +560,29 @@ func TestRequestSendsUserAgent(t *testing.T) {
 	c.NoErr(err)
 	c.Equal(got, "jacaudi-nextdns/dev (+https://github.com/jacaudi/nextdns)")
 }
+
+func TestServiceErrorPrefixes(t *testing.T) {
+	client := notFoundClient(t)
+	tests := []struct {
+		service, method string
+		req             any
+		prefix          string
+	}{
+		{"Allowlist", "List", &ListAllowlistRequest{ProfileID: "abc123"}, "list allowlist: GET /profiles/abc123/allowlist: "},
+		{"ParentalControlServices", "Update", &UpdateParentalControlServicesRequest{ProfileID: "abc123", ID: "tiktok"}, "update parental control services: PATCH /profiles/abc123/parentalControl/services/tiktok: "},
+		{"Logs", "DownloadURL", &DownloadLogsRequest{ProfileID: "abc123"}, "get logs download url: GET /profiles/abc123/logs/download: "},
+		{"Analytics", "GetStatus", &GetAnalyticsRequest{ProfileID: "abc123"}, "analytics status: GET /profiles/abc123/analytics/status: "},
+		{"Profiles", "Get", &GetProfileRequest{ProfileID: "abc123"}, "get profile: GET /profiles/abc123: "},
+	}
+	for _, tt := range tests {
+		t.Run(tt.service+"."+tt.method, func(t *testing.T) {
+			c := is.New(t)
+			m := reflect.ValueOf(client).Elem().FieldByName(tt.service).MethodByName(tt.method)
+
+			err := callErr(t, m, reflect.ValueOf(tt.req))
+
+			c.True(err != nil)
+			c.True(strings.HasPrefix(err.Error(), tt.prefix)) //nolint:tricorder // errstrcmp: the operation prefix is the contract
+		})
+	}
+}

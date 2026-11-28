@@ -52,19 +52,19 @@ type RewritesService struct {
 // Create creates a rewrite and returns its ID.
 func (s *RewritesService) Create(ctx context.Context, request *CreateRewritesRequest) (string, error) {
 	if request == nil {
-		return "", errNilRequest
+		return "", fmt.Errorf("create rewrites: %w", errNilRequest)
 	}
 	path := fmt.Sprintf("%s/%s", profileAPIPath(request.ProfileID), rewritesAPIPath)
 
 	req, err := s.client.newRequest(http.MethodPost, path, nil, request.Rewrites)
 	if err != nil {
-		return "", fmt.Errorf("error creating request to create a rewrite: %w", err)
+		return "", fmt.Errorf("create rewrites: %w", err)
 	}
 
 	response := &createRewritesResponse{}
 	err = s.client.do(ctx, req, &response)
 	if err != nil {
-		return "", fmt.Errorf("error making a request to create a rewrite: %w", err)
+		return "", fmt.Errorf("create rewrites: %w", err)
 	}
 
 	return response.Rewrites.ID, nil
@@ -73,18 +73,18 @@ func (s *RewritesService) Create(ctx context.Context, request *CreateRewritesReq
 // List returns the rewrites of a profile.
 func (s *RewritesService) List(ctx context.Context, request *ListRewritesRequest) ([]*Rewrites, error) {
 	if request == nil {
-		return nil, errNilRequest
+		return nil, fmt.Errorf("list rewrites: %w", errNilRequest)
 	}
 	path := fmt.Sprintf("%s/%s", profileAPIPath(request.ProfileID), rewritesAPIPath)
 	req, err := s.client.newRequest(http.MethodGet, path, nil, nil)
 	if err != nil {
-		return nil, fmt.Errorf("error creating request to list the rewrite list: %w", err)
+		return nil, fmt.Errorf("list rewrites: %w", err)
 	}
 
 	response := rewritesResponse{}
 	err = s.client.do(ctx, req, &response)
 	if err != nil {
-		return nil, fmt.Errorf("error making a request to list the rewrite list: %w", err)
+		return nil, fmt.Errorf("list rewrites: %w", err)
 	}
 
 	return response.Rewrites, nil
@@ -93,17 +93,17 @@ func (s *RewritesService) List(ctx context.Context, request *ListRewritesRequest
 // Delete deletes a profile.
 func (s *RewritesService) Delete(ctx context.Context, request *DeleteRewritesRequest) error {
 	if request == nil {
-		return errNilRequest
+		return fmt.Errorf("delete rewrites: %w", errNilRequest)
 	}
 	path := fmt.Sprintf("%s/%s", profileAPIPath(request.ProfileID), rewritesIDAPIPath(request.ID))
 	req, err := s.client.newRequest(http.MethodDelete, path, nil, nil)
 	if err != nil {
-		return fmt.Errorf("error creating request to delete the rewrite: %w", err)
+		return fmt.Errorf("delete rewrites: %w", err)
 	}
 
 	err = s.client.do(ctx, req, nil)
 	if err != nil {
-		return fmt.Errorf("error making a request to delete the rewrite: %w", err)
+		return fmt.Errorf("delete rewrites: %w", err)
 	}
 
 	return err

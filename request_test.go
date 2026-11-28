@@ -241,3 +241,47 @@ func TestRequestErrorNamesMethodAndPath(t *testing.T) {
 		c.True(!strings.Contains(err.Error(), "/profiles/a/b/"))  //nolint:tricorder // errstrcmp: the unescaped path's absence is the contract
 	})
 }
+
+// notFoundClient returns a client whose server answers every request 404.
+func notFoundClient(t *testing.T) *Client {
+	t.Helper()
+	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusNotFound)
+		_, _ = w.Write([]byte(`{"errors":[{"code":"notFound"}]}`))
+	}))
+	t.Cleanup(ts.Close)
+	client, err := New("k", WithBaseURL(ts.URL))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return client
+}
+
+func TestEveryServiceErrorNamesOperationOnce(t *testing.T) {
+	client := notFoundClient(t)
+	for _, sm := range serviceMethods(client) {
+		t.Run(sm.name, func(t *testing.T) {
+			c := is.New(t)
+			req := reflect.New(sm.fn.Type().In(1).Elem())
+			for _, f := range reflect.VisibleFields(req.Elem().Type()) {
+				switch {
+				case f.Type.Kind() != reflect.String:
+				case f.Name == "ProfileID":
+					req.Elem().FieldByIndex(f.Index).SetString("abc123")
+				case strings.HasSuffix(f.Name, "ID"):
+					req.Elem().FieldByIndex(f.Index).SetString("x")
+				}
+			}
+
+			err := callErr(t, sm.fn, req)
+
+			c.True(err != nil)
+			msg := err.Error() //nolint:tricorder // errstrcmp: the operation, method and path in the text are the contract
+			c.Equal(strings.Count(msg, " /profiles"), 1)
+			c.True(strings.Index(msg, ": ") < strings.Index(msg, " /profiles"))
+			c.True(!strings.Contains(msg, "error making"))
+			c.True(!strings.Contains(msg, "error creating"))
+			c.True(errors.Is(err, ErrNotFound))
+		})
+	}
+}

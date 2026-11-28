@@ -84,18 +84,18 @@ type SecurityService struct {
 // Get returns the security settings of a profile.
 func (s *SecurityService) Get(ctx context.Context, request *GetSecurityRequest) (*Security, error) {
 	if request == nil {
-		return nil, errNilRequest
+		return nil, fmt.Errorf("get security: %w", errNilRequest)
 	}
 	path := fmt.Sprintf("%s/%s", profileAPIPath(request.ProfileID), securityAPIPath)
 	req, err := s.client.newRequest(http.MethodGet, path, nil, nil)
 	if err != nil {
-		return nil, fmt.Errorf("error creating request to get the security settings: %w", err)
+		return nil, fmt.Errorf("get security: %w", err)
 	}
 
 	response := securityResponse{}
 	err = s.client.do(ctx, req, &response)
 	if err != nil {
-		return nil, fmt.Errorf("error making a request to get the security settings: %w", err)
+		return nil, fmt.Errorf("get security: %w", err)
 	}
 
 	return response.Security, nil
@@ -104,17 +104,17 @@ func (s *SecurityService) Get(ctx context.Context, request *GetSecurityRequest) 
 // Update updates the security settings of a profile.
 func (s *SecurityService) Update(ctx context.Context, request *UpdateSecurityRequest) error {
 	if request == nil {
-		return errNilRequest
+		return fmt.Errorf("update security: %w", errNilRequest)
 	}
 	path := fmt.Sprintf("%s/%s", profileAPIPath(request.ProfileID), securityAPIPath)
 	req, err := s.client.newRequest(http.MethodPatch, path, nil, request.Security)
 	if err != nil {
-		return fmt.Errorf("error creating request to update the security settings: %w", err)
+		return fmt.Errorf("update security: %w", err)
 	}
 
 	err = s.client.do(ctx, req, nil)
 	if err != nil {
-		return fmt.Errorf("error making a request to update the security settings: %w", err)
+		return fmt.Errorf("update security: %w", err)
 	}
 
 	return nil

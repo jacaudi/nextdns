@@ -35,18 +35,18 @@ type SetupService struct {
 // Get returns the setup settings of a profile.
 func (s *SetupService) Get(ctx context.Context, request *GetSetupRequest) (*Setup, error) {
 	if request == nil {
-		return nil, errNilRequest
+		return nil, fmt.Errorf("get setup: %w", errNilRequest)
 	}
 	path := fmt.Sprintf("%s/%s", profileAPIPath(request.ProfileID), setupAPIPath)
 	req, err := s.client.newRequest(http.MethodGet, path, nil, nil)
 	if err != nil {
-		return nil, fmt.Errorf("error creating request to get the setup settings: %w", err)
+		return nil, fmt.Errorf("get setup: %w", err)
 	}
 
 	response := setupResponse{}
 	err = s.client.do(ctx, req, &response)
 	if err != nil {
-		return nil, fmt.Errorf("error making a request to get the setup settings: %w", err)
+		return nil, fmt.Errorf("get setup: %w", err)
 	}
 
 	return response.Setup, nil

@@ -48,18 +48,18 @@ type SettingsService struct {
 // Get returns the settings of a profile.
 func (s *SettingsService) Get(ctx context.Context, request *GetSettingsRequest) (*Settings, error) {
 	if request == nil {
-		return nil, errNilRequest
+		return nil, fmt.Errorf("get settings: %w", errNilRequest)
 	}
 	path := fmt.Sprintf("%s/%s", profileAPIPath(request.ProfileID), settingsAPIPath)
 	req, err := s.client.newRequest(http.MethodGet, path, nil, nil)
 	if err != nil {
-		return nil, fmt.Errorf("error creating request to get the settings: %w", err)
+		return nil, fmt.Errorf("get settings: %w", err)
 	}
 
 	response := settingsResponse{}
 	err = s.client.do(ctx, req, &response)
 	if err != nil {
-		return nil, fmt.Errorf("error making a request to get the settings: %w", err)
+		return nil, fmt.Errorf("get settings: %w", err)
 	}
 
 	return response.Settings, nil
@@ -68,17 +68,17 @@ func (s *SettingsService) Get(ctx context.Context, request *GetSettingsRequest) 
 // Update updates the settings of a profile.
 func (s *SettingsService) Update(ctx context.Context, request *UpdateSettingsRequest) error {
 	if request == nil {
-		return errNilRequest
+		return fmt.Errorf("update settings: %w", errNilRequest)
 	}
 	path := fmt.Sprintf("%s/%s", profileAPIPath(request.ProfileID), settingsAPIPath)
 	req, err := s.client.newRequest(http.MethodPatch, path, nil, request.Settings)
 	if err != nil {
-		return fmt.Errorf("error creating request to update the settings: %w", err)
+		return fmt.Errorf("update settings: %w", err)
 	}
 
 	err = s.client.do(ctx, req, nil)
 	if err != nil {
-		return fmt.Errorf("error making a request to update the settings: %w", err)
+		return fmt.Errorf("update settings: %w", err)
 	}
 
 	return nil

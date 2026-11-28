@@ -66,18 +66,18 @@ type ParentalControlService struct {
 // Get returns the parental control settings of a profile.
 func (s *ParentalControlService) Get(ctx context.Context, request *GetParentalControlRequest) (*ParentalControl, error) {
 	if request == nil {
-		return nil, errNilRequest
+		return nil, fmt.Errorf("get parental control: %w", errNilRequest)
 	}
 	path := fmt.Sprintf("%s/%s", profileAPIPath(request.ProfileID), parentalControlAPIPath)
 	req, err := s.client.newRequest(http.MethodGet, path, nil, nil)
 	if err != nil {
-		return nil, fmt.Errorf("error creating request to get the parentalControl: %w", err)
+		return nil, fmt.Errorf("get parental control: %w", err)
 	}
 
 	response := parentalControlResponse{}
 	err = s.client.do(ctx, req, &response)
 	if err != nil {
-		return nil, fmt.Errorf("error making a request to get the parentalControl: %w", err)
+		return nil, fmt.Errorf("get parental control: %w", err)
 	}
 
 	return response.ParentalControl, nil
@@ -86,17 +86,17 @@ func (s *ParentalControlService) Get(ctx context.Context, request *GetParentalCo
 // Update updates the parental control settings of a profile.
 func (s *ParentalControlService) Update(ctx context.Context, request *UpdateParentalControlRequest) error {
 	if request == nil {
-		return errNilRequest
+		return fmt.Errorf("update parental control: %w", errNilRequest)
 	}
 	path := fmt.Sprintf("%s/%s", profileAPIPath(request.ProfileID), parentalControlAPIPath)
 	req, err := s.client.newRequest(http.MethodPatch, path, nil, request.ParentalControl)
 	if err != nil {
-		return fmt.Errorf("error creating request to update the parentalControl: %w", err)
+		return fmt.Errorf("update parental control: %w", err)
 	}
 
 	err = s.client.do(ctx, req, nil)
 	if err != nil {
-		return fmt.Errorf("error making a request to update the parentalControl: %w", err)
+		return fmt.Errorf("update parental control: %w", err)
 	}
 
 	return nil
