@@ -20,7 +20,8 @@ func TestProfilesList(t *testing.T) {
 		c.Equal(r.URL.Query().Get("cursor"), "")
 
 		w.WriteHeader(http.StatusOK)
-		resp := `{"data": [{"id": "abc123", "fingerprint": "fp123", "name": "Profile 1"}], "meta": {"pagination": {"cursor": "next_cursor"}}}`
+		// Live shape: each entry carries role, and there is no meta key.
+		resp := `{"data": [{"id": "abc123", "fingerprint": "fp123", "role": "owner", "name": "Profile 1"}]}`
 		_, err := w.Write([]byte(resp))
 		c.NoErr(err)
 	}))
@@ -36,7 +37,8 @@ func TestProfilesList(t *testing.T) {
 	c.Equal(len(response.Profiles), 1)
 	c.Equal(response.Profiles[0].ID, "abc123")
 	c.Equal(response.Profiles[0].Name, "Profile 1")
-	c.Equal(response.Cursor, "next_cursor")
+	c.Equal(response.Profiles[0].Role, ProfileRoleOwner)
+	c.Equal(response.Cursor, "") // /profiles is not paginated
 }
 
 func TestProfilesListWithCursor(t *testing.T) {
@@ -48,7 +50,7 @@ func TestProfilesListWithCursor(t *testing.T) {
 		c.Equal(r.URL.Query().Get("cursor"), "page2_cursor")
 
 		w.WriteHeader(http.StatusOK)
-		resp := `{"data": [{"id": "def456", "fingerprint": "fp456", "name": "Profile 2"}], "meta": {"pagination": {"cursor": ""}}}`
+		resp := `{"data": [{"id": "def456", "fingerprint": "fp456", "role": "owner", "name": "Profile 2"}]}`
 		_, err := w.Write([]byte(resp))
 		c.NoErr(err)
 	}))
@@ -101,7 +103,7 @@ func TestProfilesListNilRequest(t *testing.T) {
 		c.Equal(r.URL.Path, "/profiles")
 
 		w.WriteHeader(http.StatusOK)
-		resp := `{"data": [], "meta": {"pagination": {"cursor": ""}}}`
+		resp := `{"data": []}`
 		_, err := w.Write([]byte(resp))
 		c.NoErr(err)
 	}))

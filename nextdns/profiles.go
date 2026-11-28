@@ -95,9 +95,10 @@ type newProfileResponse struct {
 //
 // Use Profile (with full details) for single-profile Get / Update calls.
 type ProfileSummary struct {
-	ID          string `json:"id"`
-	Fingerprint string `json:"fingerprint"`
-	Name        string `json:"name"`
+	ID          string      `json:"id"`
+	Fingerprint string      `json:"fingerprint"`
+	Name        string      `json:"name"`
+	Role        ProfileRole `json:"role"` // the caller's role on the profile
 }
 
 // profileResponse represents the response for the profile from the NextDNS API.
