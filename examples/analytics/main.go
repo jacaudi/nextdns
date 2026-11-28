@@ -42,7 +42,7 @@ func run(_ *slog.Logger) error {
 	}
 	fmt.Println("Status counts (last 24h):")
 	for _, e := range status.Data {
-		fmt.Printf("  %s — %d\n", e.ID, e.Queries)
+		fmt.Printf("  %s — %d\n", e.Status, e.Queries)
 	}
 
 	// Hourly status time series.
@@ -55,7 +55,7 @@ func run(_ *slog.Logger) error {
 	}
 	fmt.Printf("\nStatus series (%d buckets, %ds interval):\n", len(series.Series.Times), series.Series.Interval)
 	for _, e := range series.Data {
-		fmt.Printf("  %s: %v\n", e.ID, e.Queries)
+		fmt.Printf("  %s: %v\n", e.Status, e.Queries)
 	}
 	return nil
 }

@@ -1,10 +1,9 @@
 package nextdns
 
 import (
-	"cmp"
 	"context"
-	"encoding/json"
 	"fmt"
+	"maps"
 	"net/http"
 	"net/url"
 	"strconv"
@@ -31,104 +30,6 @@ type AnalyticsTimeSeriesOptions struct {
 	Partials  TimeSeriesPartials  // Which incomplete windows to keep
 }
 
-// AnalyticsEntry represents a single item in analytics responses.
-//
-// ID holds the row's key. Most families send it under their own name, which
-// the SDK copies into ID: status (status), domains (domain), queryTypes (the
-// numeric DNS type, e.g. "28"), ips (ip), destinations (country code, or
-// company for type=gafam). Reasons and devices send "id" directly.
-type AnalyticsEntry struct {
-	ID      string `json:"id"`
-	Name    string `json:"name,omitempty"`
-	Queries int    `json:"queries"`
-
-	// Root is the registrable domain of a domains row; the API omits it when
-	// the domain is itself a root.
-	Root string `json:"root,omitempty"`
-	// Tracker names the tracker a domains row belongs to, when known.
-	Tracker string `json:"tracker,omitempty"`
-}
-
-// AnalyticsTimeSeriesEntry has queries as an array for each time window.
-// ID is filled as described on AnalyticsEntry.
-type AnalyticsTimeSeriesEntry struct {
-	ID      string `json:"id"`
-	Name    string `json:"name,omitempty"`
-	Queries []int  `json:"queries"`
-}
-
-// analyticsRowKey holds the family-specific keys analytics rows send instead of "id".
-type analyticsRowKey struct {
-	Status  string          `json:"status"`
-	Domain  string          `json:"domain"`
-	Type    json.RawMessage `json:"type"` // an int for queryTypes; raw so no other shape can fail the decode
-	IP      string          `json:"ip"`
-	Code    string          `json:"code"`
-	Company string          `json:"company"`
-}
-
-func (k analyticsRowKey) id() string {
-	var typ string
-	if json.Unmarshal(k.Type, &typ) != nil { // not a JSON string, so a number (or absent)
-		typ = string(k.Type)
-	}
-	return cmp.Or(k.Status, k.Domain, typ, k.IP, k.Code, k.Company)
-}
-
-// analyticsRows and analyticsSeriesRows decode response rows and fill ID from
-// each family's key. The decoding lives on these unexported types, not on
-// AnalyticsEntry, so it never takes over a caller's struct that embeds an entry.
-type (
-	analyticsRows       []*AnalyticsEntry
-	analyticsSeriesRows []*AnalyticsTimeSeriesEntry
-)
-
-// UnmarshalJSON implements json.Unmarshaler.
-func (r *analyticsRows) UnmarshalJSON(b []byte) error {
-	var rows []*struct {
-		AnalyticsEntry
-		analyticsRowKey
-	}
-	if err := json.Unmarshal(b, &rows); err != nil {
-		return err
-	}
-	if rows == nil { // "data": null
-		*r = nil
-		return nil
-	}
-	*r = make(analyticsRows, len(rows))
-	for i, row := range rows {
-		if row != nil {
-			row.ID = cmp.Or(row.ID, row.id())
-			(*r)[i] = &row.AnalyticsEntry
-		}
-	}
-	return nil
-}
-
-// UnmarshalJSON implements json.Unmarshaler.
-func (r *analyticsSeriesRows) UnmarshalJSON(b []byte) error {
-	var rows []*struct {
-		AnalyticsTimeSeriesEntry
-		analyticsRowKey
-	}
-	if err := json.Unmarshal(b, &rows); err != nil {
-		return err
-	}
-	if rows == nil { // "data": null
-		*r = nil
-		return nil
-	}
-	*r = make(analyticsSeriesRows, len(rows))
-	for i, row := range rows {
-		if row != nil {
-			row.ID = cmp.Or(row.ID, row.id())
-			(*r)[i] = &row.AnalyticsTimeSeriesEntry
-		}
-	}
-	return nil
-}
-
 // AnalyticsPagination contains cursor for pagination.
 type AnalyticsPagination struct {
 	Cursor string `json:"cursor"`
@@ -140,47 +41,39 @@ type AnalyticsSeriesInfo struct {
 	Interval int      `json:"interval"`
 }
 
-// analyticsResponse is the internal response wrapper for standard analytics.
-type analyticsResponse struct {
-	Data analyticsRows `json:"data"`
-	Meta struct {
-		Pagination AnalyticsPagination `json:"pagination"`
-	} `json:"meta"`
+// AnalyticsResponse is one page of analytics rows of type T.
+type AnalyticsResponse[T any] struct {
+	Data       []*T
+	Pagination AnalyticsPagination
 }
 
-// analyticsTimeSeriesResponse is the internal response wrapper for time series analytics.
-type analyticsTimeSeriesResponse struct {
-	Data analyticsSeriesRows `json:"data"`
+// AnalyticsTimeSeriesResponse is one page of time-series analytics rows of
+// type T; each row's Queries has one count per window in Series.Times.
+type AnalyticsTimeSeriesResponse[T any] struct {
+	Data       []*T
+	Pagination AnalyticsPagination
+	Series     AnalyticsSeriesInfo
+}
+
+// analyticsBody is the wire shape of every analytics response.
+type analyticsBody[T any] struct {
+	Data []*T `json:"data"`
 	Meta struct {
 		Pagination AnalyticsPagination `json:"pagination"`
 		Series     AnalyticsSeriesInfo `json:"series"`
 	} `json:"meta"`
 }
 
-// Public response types returned to users
-
-// AnalyticsResponse contains analytics data with pagination info.
-type AnalyticsResponse struct {
-	Data       []*AnalyticsEntry
-	Pagination AnalyticsPagination
-}
-
-// AnalyticsTimeSeriesResponse contains time series analytics data.
-type AnalyticsTimeSeriesResponse struct {
-	Data       []*AnalyticsTimeSeriesEntry
-	Pagination AnalyticsPagination
-	Series     AnalyticsSeriesInfo
-}
-
 // Request types for analytics endpoints
 
-// GetAnalyticsRequest is used for status and devices endpoints.
+// GetAnalyticsRequest selects a profile and the options for one analytics page.
 type GetAnalyticsRequest struct {
 	ProfileID string
 	Options   *AnalyticsOptions
 }
 
-// GetAnalyticsTimeSeriesRequest is used for status and devices time series.
+// GetAnalyticsTimeSeriesRequest selects a profile and the options for one
+// time-series analytics page.
 type GetAnalyticsTimeSeriesRequest struct {
 	ProfileID string
 	Options   *AnalyticsTimeSeriesOptions
@@ -197,18 +90,105 @@ type GetAnalyticsDomainsRequest struct {
 	Reason string
 }
 
-// GetAnalyticsDestinationsRequest requires a type parameter.
-type GetAnalyticsDestinationsRequest struct {
-	ProfileID string
-	Options   *AnalyticsOptions
-	Type      DestinationType // Required: "countries" or "gafam"
+// AnalyticsStatusEntry is one row of the status analytics response.
+type AnalyticsStatusEntry struct {
+	Status  LogStatus `json:"status"`
+	Queries int       `json:"queries"`
 }
 
-// GetAnalyticsDestinationsTimeSeriesRequest requires a type parameter.
-type GetAnalyticsDestinationsTimeSeriesRequest struct {
-	ProfileID string
-	Options   *AnalyticsTimeSeriesOptions
-	Type      DestinationType
+// AnalyticsStatusTimeSeriesEntry is one row of the status;series response.
+type AnalyticsStatusTimeSeriesEntry struct {
+	Status  LogStatus `json:"status"`
+	Queries []int     `json:"queries"`
+}
+
+// AnalyticsDomainEntry is one row of the domains analytics response.
+type AnalyticsDomainEntry struct {
+	Domain string `json:"domain"`
+	// Root is the registrable domain; the API omits it when Domain is itself a root.
+	Root string `json:"root,omitempty"`
+	// Tracker names the tracker the domain belongs to, when known.
+	Tracker string `json:"tracker,omitempty"`
+	Queries int    `json:"queries"`
+}
+
+// AnalyticsReasonEntry is one row of the reasons analytics response.
+type AnalyticsReasonEntry struct {
+	ID      string `json:"id"`
+	Name    string `json:"name"`
+	Queries int    `json:"queries"`
+}
+
+// AnalyticsReasonTimeSeriesEntry is one row of the reasons;series response.
+type AnalyticsReasonTimeSeriesEntry struct {
+	ID      string `json:"id"`
+	Name    string `json:"name"`
+	Queries []int  `json:"queries"`
+}
+
+// AnalyticsQueryTypeEntry is one row of the queryTypes analytics response.
+type AnalyticsQueryTypeEntry struct {
+	Type    int    `json:"type"` // the numeric DNS type, e.g. 28
+	Name    string `json:"name"` // e.g. "AAAA"
+	Queries int    `json:"queries"`
+}
+
+// AnalyticsQueryTypeTimeSeriesEntry is one row of the queryTypes;series response.
+type AnalyticsQueryTypeTimeSeriesEntry struct {
+	Type    int    `json:"type"`
+	Name    string `json:"name"`
+	Queries []int  `json:"queries"`
+}
+
+// AnalyticsIPNetwork describes the network a client IP belongs to.
+type AnalyticsIPNetwork struct {
+	Cellular bool   `json:"cellular"`
+	VPN      bool   `json:"vpn"`
+	ISP      string `json:"isp"`
+	ASN      int    `json:"asn"`
+}
+
+// AnalyticsIPGeo is the location of a client IP.
+type AnalyticsIPGeo struct {
+	Latitude    float64 `json:"latitude"`
+	Longitude   float64 `json:"longitude"`
+	CountryCode string  `json:"countryCode"`
+	Country     string  `json:"country"`
+	City        string  `json:"city"`
+}
+
+// AnalyticsIPEntry is one row of the ips analytics response.
+type AnalyticsIPEntry struct {
+	IP      string              `json:"ip"`
+	Network *AnalyticsIPNetwork `json:"network,omitempty"`
+	Geo     *AnalyticsIPGeo     `json:"geo,omitempty"`
+	Queries int                 `json:"queries"`
+}
+
+// AnalyticsIPTimeSeriesEntry is one row of the ips;series response.
+type AnalyticsIPTimeSeriesEntry struct {
+	IP      string              `json:"ip"`
+	Network *AnalyticsIPNetwork `json:"network,omitempty"`
+	Geo     *AnalyticsIPGeo     `json:"geo,omitempty"`
+	Queries []int               `json:"queries"`
+}
+
+// AnalyticsDeviceEntry is one row of the devices analytics response.
+type AnalyticsDeviceEntry struct {
+	ID      string `json:"id"`
+	Name    string `json:"name"`
+	Model   string `json:"model,omitempty"`
+	LocalIP string `json:"localIp,omitempty"`
+	Queries int    `json:"queries"`
+}
+
+// AnalyticsDeviceTimeSeriesEntry is one row of the devices;series response.
+type AnalyticsDeviceTimeSeriesEntry struct {
+	ID      string `json:"id"`
+	Name    string `json:"name"`
+	Model   string `json:"model,omitempty"`
+	LocalIP string `json:"localIp,omitempty"`
+	Queries []int  `json:"queries"`
 }
 
 // AnalyticsDNSSECEntry is one row of the dnssec analytics response.
@@ -223,34 +203,6 @@ type AnalyticsDNSSECTimeSeriesEntry struct {
 	Queries   []int `json:"queries"`
 }
 
-type analyticsDNSSECResponse struct {
-	Data []*AnalyticsDNSSECEntry `json:"data"`
-	Meta struct {
-		Pagination AnalyticsPagination `json:"pagination"`
-	} `json:"meta"`
-}
-
-type analyticsDNSSECTimeSeriesResponse struct {
-	Data []*AnalyticsDNSSECTimeSeriesEntry `json:"data"`
-	Meta struct {
-		Pagination AnalyticsPagination `json:"pagination"`
-		Series     AnalyticsSeriesInfo `json:"series"`
-	} `json:"meta"`
-}
-
-// AnalyticsDNSSECResponse is the public response.
-type AnalyticsDNSSECResponse struct {
-	Data       []*AnalyticsDNSSECEntry
-	Pagination AnalyticsPagination
-}
-
-// AnalyticsDNSSECTimeSeriesResponse is the public time-series response.
-type AnalyticsDNSSECTimeSeriesResponse struct {
-	Data       []*AnalyticsDNSSECTimeSeriesEntry
-	Pagination AnalyticsPagination
-	Series     AnalyticsSeriesInfo
-}
-
 // AnalyticsEncryptionEntry is one row of the encryption analytics response.
 type AnalyticsEncryptionEntry struct {
 	Encrypted bool `json:"encrypted"`
@@ -261,34 +213,6 @@ type AnalyticsEncryptionEntry struct {
 type AnalyticsEncryptionTimeSeriesEntry struct {
 	Encrypted bool  `json:"encrypted"`
 	Queries   []int `json:"queries"`
-}
-
-type analyticsEncryptionResponse struct {
-	Data []*AnalyticsEncryptionEntry `json:"data"`
-	Meta struct {
-		Pagination AnalyticsPagination `json:"pagination"`
-	} `json:"meta"`
-}
-
-type analyticsEncryptionTimeSeriesResponse struct {
-	Data []*AnalyticsEncryptionTimeSeriesEntry `json:"data"`
-	Meta struct {
-		Pagination AnalyticsPagination `json:"pagination"`
-		Series     AnalyticsSeriesInfo `json:"series"`
-	} `json:"meta"`
-}
-
-// AnalyticsEncryptionResponse is the public response.
-type AnalyticsEncryptionResponse struct {
-	Data       []*AnalyticsEncryptionEntry
-	Pagination AnalyticsPagination
-}
-
-// AnalyticsEncryptionTimeSeriesResponse is the public time-series response.
-type AnalyticsEncryptionTimeSeriesResponse struct {
-	Data       []*AnalyticsEncryptionTimeSeriesEntry
-	Pagination AnalyticsPagination
-	Series     AnalyticsSeriesInfo
 }
 
 // AnalyticsIPVersionEntry is one row of the ipVersions analytics response.
@@ -303,34 +227,6 @@ type AnalyticsIPVersionTimeSeriesEntry struct {
 	Queries []int `json:"queries"`
 }
 
-type analyticsIPVersionResponse struct {
-	Data []*AnalyticsIPVersionEntry `json:"data"`
-	Meta struct {
-		Pagination AnalyticsPagination `json:"pagination"`
-	} `json:"meta"`
-}
-
-type analyticsIPVersionTimeSeriesResponse struct {
-	Data []*AnalyticsIPVersionTimeSeriesEntry `json:"data"`
-	Meta struct {
-		Pagination AnalyticsPagination `json:"pagination"`
-		Series     AnalyticsSeriesInfo `json:"series"`
-	} `json:"meta"`
-}
-
-// AnalyticsIPVersionResponse is the public response.
-type AnalyticsIPVersionResponse struct {
-	Data       []*AnalyticsIPVersionEntry
-	Pagination AnalyticsPagination
-}
-
-// AnalyticsIPVersionTimeSeriesResponse is the public time-series response.
-type AnalyticsIPVersionTimeSeriesResponse struct {
-	Data       []*AnalyticsIPVersionTimeSeriesEntry
-	Pagination AnalyticsPagination
-	Series     AnalyticsSeriesInfo
-}
-
 // AnalyticsProtocolEntry is one row of the protocols analytics response.
 type AnalyticsProtocolEntry struct {
 	Protocol DNSProtocol `json:"protocol"`
@@ -343,32 +239,33 @@ type AnalyticsProtocolTimeSeriesEntry struct {
 	Queries  []int       `json:"queries"`
 }
 
-type analyticsProtocolResponse struct {
-	Data []*AnalyticsProtocolEntry `json:"data"`
-	Meta struct {
-		Pagination AnalyticsPagination `json:"pagination"`
-	} `json:"meta"`
+// AnalyticsCountryEntry is one row of the destinations response for countries.
+type AnalyticsCountryEntry struct {
+	Code    string   `json:"code"` // ISO 3166-1 alpha-2
+	Name    string   `json:"name"`
+	Domains []string `json:"domains,omitempty"` // sample of domains resolved to the country
+	Queries int      `json:"queries"`
 }
 
-type analyticsProtocolTimeSeriesResponse struct {
-	Data []*AnalyticsProtocolTimeSeriesEntry `json:"data"`
-	Meta struct {
-		Pagination AnalyticsPagination `json:"pagination"`
-		Series     AnalyticsSeriesInfo `json:"series"`
-	} `json:"meta"`
+// AnalyticsCountryTimeSeriesEntry is one row of the destinations;series
+// response for countries.
+type AnalyticsCountryTimeSeriesEntry struct {
+	Code    string `json:"code"`
+	Name    string `json:"name"`
+	Queries []int  `json:"queries"`
 }
 
-// AnalyticsProtocolResponse is the public response.
-type AnalyticsProtocolResponse struct {
-	Data       []*AnalyticsProtocolEntry
-	Pagination AnalyticsPagination
+// AnalyticsCompanyEntry is one row of the destinations response for companies.
+type AnalyticsCompanyEntry struct {
+	Company string `json:"company"` // e.g. "google", or "others"
+	Queries int    `json:"queries"`
 }
 
-// AnalyticsProtocolTimeSeriesResponse is the public time-series response.
-type AnalyticsProtocolTimeSeriesResponse struct {
-	Data       []*AnalyticsProtocolTimeSeriesEntry
-	Pagination AnalyticsPagination
-	Series     AnalyticsSeriesInfo
+// AnalyticsCompanyTimeSeriesEntry is one row of the destinations;series
+// response for companies.
+type AnalyticsCompanyTimeSeriesEntry struct {
+	Company string `json:"company"`
+	Queries []int  `json:"queries"`
 }
 
 // AnalyticsService provides access to NextDNS analytics data.
@@ -425,63 +322,62 @@ func analyticsPath(profileID, endpoint string) string {
 	return fmt.Sprintf("%s/%s/%s", profileAPIPath(profileID), analyticsAPIPath, endpoint)
 }
 
-// GetStatus returns query counts by resolution status.
-func (s *AnalyticsService) GetStatus(ctx context.Context, request *GetAnalyticsRequest) (*AnalyticsResponse, error) { //nolint:tricorder // getter: the Analytics methods are renamed together in their own breaking change
-	if request == nil {
-		return nil, fmt.Errorf("analytics status: %w", errNilRequest)
+// fetch GETs one analytics endpoint and wraps any error with op.
+func (s *AnalyticsService) fetch[T any](ctx context.Context, op, profileID, endpoint string, query url.Values) (*analyticsBody[T], error) {
+	req, err := s.client.newRequest(http.MethodGet, analyticsPath(profileID, endpoint), query, nil)
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", op, err)
 	}
-	path := analyticsPath(request.ProfileID, "status")
+	var body analyticsBody[T]
+	if err := s.client.do(ctx, req, &body); err != nil {
+		return nil, fmt.Errorf("%s: %w", op, err)
+	}
+	return &body, nil
+}
+
+// list fetches one page of endpoint, with extra added to the query.
+func (s *AnalyticsService) list[T any](ctx context.Context, op, endpoint string, request *GetAnalyticsRequest, extra url.Values) (*AnalyticsResponse[T], error) {
+	if request == nil {
+		return nil, fmt.Errorf("%s: %w", op, errNilRequest)
+	}
 	query := buildAnalyticsQuery(request.Options)
-
-	req, err := s.client.newRequest(http.MethodGet, path, query, nil)
+	maps.Copy(query, extra)
+	body, err := s.fetch[T](ctx, op, request.ProfileID, endpoint, query)
 	if err != nil {
-		return nil, fmt.Errorf("analytics status: %w", err)
+		return nil, err
 	}
-
-	response := analyticsResponse{}
-	err = s.client.do(ctx, req, &response)
-	if err != nil {
-		return nil, fmt.Errorf("analytics status: %w", err)
-	}
-
-	return &AnalyticsResponse{
-		Data:       response.Data,
-		Pagination: response.Meta.Pagination,
-	}, nil
+	return &AnalyticsResponse[T]{Data: body.Data, Pagination: body.Meta.Pagination}, nil
 }
 
-// GetStatusSeries returns query counts by resolution status as time series.
-func (s *AnalyticsService) GetStatusSeries(ctx context.Context, request *GetAnalyticsTimeSeriesRequest) (*AnalyticsTimeSeriesResponse, error) { //nolint:tricorder // getter: the Analytics methods are renamed together in their own breaking change
+// series fetches one time-series page of endpoint, with extra added to the query.
+func (s *AnalyticsService) series[T any](ctx context.Context, op, endpoint string, request *GetAnalyticsTimeSeriesRequest, extra url.Values) (*AnalyticsTimeSeriesResponse[T], error) {
 	if request == nil {
-		return nil, fmt.Errorf("analytics status series: %w", errNilRequest)
+		return nil, fmt.Errorf("%s: %w", op, errNilRequest)
 	}
-	path := analyticsPath(request.ProfileID, "status;series")
 	query := buildTimeSeriesQuery(request.Options)
-
-	req, err := s.client.newRequest(http.MethodGet, path, query, nil)
+	maps.Copy(query, extra)
+	body, err := s.fetch[T](ctx, op, request.ProfileID, endpoint+";series", query)
 	if err != nil {
-		return nil, fmt.Errorf("analytics status series: %w", err)
+		return nil, err
 	}
-
-	response := analyticsTimeSeriesResponse{}
-	err = s.client.do(ctx, req, &response)
-	if err != nil {
-		return nil, fmt.Errorf("analytics status series: %w", err)
-	}
-
-	return &AnalyticsTimeSeriesResponse{
-		Data:       response.Data,
-		Pagination: response.Meta.Pagination,
-		Series:     response.Meta.Series,
-	}, nil
+	return &AnalyticsTimeSeriesResponse[T]{Data: body.Data, Pagination: body.Meta.Pagination, Series: body.Meta.Series}, nil
 }
 
-// GetDomains returns top queried domains.
-func (s *AnalyticsService) GetDomains(ctx context.Context, request *GetAnalyticsDomainsRequest) (*AnalyticsResponse, error) { //nolint:tricorder // getter: the Analytics methods are renamed together in their own breaking change
+// GetStatus returns query counts by resolution status (default, blocked, allowed).
+func (s *AnalyticsService) GetStatus(ctx context.Context, request *GetAnalyticsRequest) (*AnalyticsResponse[AnalyticsStatusEntry], error) { //nolint:tricorder // getter: the Analytics methods are renamed together in their own breaking change
+	return s.list[AnalyticsStatusEntry](ctx, "analytics status", "status", request, nil)
+}
+
+// GetStatusSeries returns query counts by resolution status (default, blocked, allowed), as a time series.
+func (s *AnalyticsService) GetStatusSeries(ctx context.Context, request *GetAnalyticsTimeSeriesRequest) (*AnalyticsTimeSeriesResponse[AnalyticsStatusTimeSeriesEntry], error) { //nolint:tricorder // getter: the Analytics methods are renamed together in their own breaking change
+	return s.series[AnalyticsStatusTimeSeriesEntry](ctx, "analytics status series", "status", request, nil)
+}
+
+// GetDomains returns the most queried domains.
+func (s *AnalyticsService) GetDomains(ctx context.Context, request *GetAnalyticsDomainsRequest) (*AnalyticsResponse[AnalyticsDomainEntry], error) { //nolint:tricorder // getter: the Analytics methods are renamed together in their own breaking change
 	if request == nil {
 		return nil, fmt.Errorf("analytics domains: %w", errNilRequest)
 	}
-	path := analyticsPath(request.ProfileID, "domains")
 	query := buildAnalyticsQuery(request.Options)
 	if len(request.Status) > 0 {
 		status := make([]string, len(request.Status))
@@ -497,484 +393,109 @@ func (s *AnalyticsService) GetDomains(ctx context.Context, request *GetAnalytics
 		query.Set("reason", request.Reason)
 	}
 
-	req, err := s.client.newRequest(http.MethodGet, path, query, nil)
+	body, err := s.fetch[AnalyticsDomainEntry](ctx, "analytics domains", request.ProfileID, "domains", query)
 	if err != nil {
-		return nil, fmt.Errorf("analytics domains: %w", err)
+		return nil, err
 	}
-
-	response := analyticsResponse{}
-	err = s.client.do(ctx, req, &response)
-	if err != nil {
-		return nil, fmt.Errorf("analytics domains: %w", err)
-	}
-
-	return &AnalyticsResponse{
-		Data:       response.Data,
-		Pagination: response.Meta.Pagination,
-	}, nil
+	return &AnalyticsResponse[AnalyticsDomainEntry]{Data: body.Data, Pagination: body.Meta.Pagination}, nil
 }
 
-// GetDevices returns connected devices and query distribution.
-func (s *AnalyticsService) GetDevices(ctx context.Context, request *GetAnalyticsRequest) (*AnalyticsResponse, error) { //nolint:tricorder // getter: the Analytics methods are renamed together in their own breaking change
-	if request == nil {
-		return nil, fmt.Errorf("analytics devices: %w", errNilRequest)
-	}
-	path := analyticsPath(request.ProfileID, "devices")
-	query := buildAnalyticsQuery(request.Options)
-
-	req, err := s.client.newRequest(http.MethodGet, path, query, nil)
-	if err != nil {
-		return nil, fmt.Errorf("analytics devices: %w", err)
-	}
-
-	response := analyticsResponse{}
-	err = s.client.do(ctx, req, &response)
-	if err != nil {
-		return nil, fmt.Errorf("analytics devices: %w", err)
-	}
-
-	return &AnalyticsResponse{
-		Data:       response.Data,
-		Pagination: response.Meta.Pagination,
-	}, nil
+// GetDevices returns query counts by device.
+func (s *AnalyticsService) GetDevices(ctx context.Context, request *GetAnalyticsRequest) (*AnalyticsResponse[AnalyticsDeviceEntry], error) { //nolint:tricorder // getter: the Analytics methods are renamed together in their own breaking change
+	return s.list[AnalyticsDeviceEntry](ctx, "analytics devices", "devices", request, nil)
 }
 
-// GetDevicesSeries returns connected devices and query distribution as time series.
-func (s *AnalyticsService) GetDevicesSeries(ctx context.Context, request *GetAnalyticsTimeSeriesRequest) (*AnalyticsTimeSeriesResponse, error) { //nolint:tricorder // getter: the Analytics methods are renamed together in their own breaking change
-	if request == nil {
-		return nil, fmt.Errorf("analytics devices series: %w", errNilRequest)
-	}
-	path := analyticsPath(request.ProfileID, "devices;series")
-	query := buildTimeSeriesQuery(request.Options)
-
-	req, err := s.client.newRequest(http.MethodGet, path, query, nil)
-	if err != nil {
-		return nil, fmt.Errorf("analytics devices series: %w", err)
-	}
-
-	response := analyticsTimeSeriesResponse{}
-	err = s.client.do(ctx, req, &response)
-	if err != nil {
-		return nil, fmt.Errorf("analytics devices series: %w", err)
-	}
-
-	return &AnalyticsTimeSeriesResponse{
-		Data:       response.Data,
-		Pagination: response.Meta.Pagination,
-		Series:     response.Meta.Series,
-	}, nil
+// GetDevicesSeries returns query counts by device, as a time series.
+func (s *AnalyticsService) GetDevicesSeries(ctx context.Context, request *GetAnalyticsTimeSeriesRequest) (*AnalyticsTimeSeriesResponse[AnalyticsDeviceTimeSeriesEntry], error) { //nolint:tricorder // getter: the Analytics methods are renamed together in their own breaking change
+	return s.series[AnalyticsDeviceTimeSeriesEntry](ctx, "analytics devices series", "devices", request, nil)
 }
 
-// GetDestinations returns queries by country or GAFAM company.
-func (s *AnalyticsService) GetDestinations(ctx context.Context, request *GetAnalyticsDestinationsRequest) (*AnalyticsResponse, error) { //nolint:tricorder // getter: the Analytics methods are renamed together in their own breaking change
-	if request == nil {
-		return nil, fmt.Errorf("analytics destinations: %w", errNilRequest)
-	}
-	path := analyticsPath(request.ProfileID, "destinations")
-	query := buildAnalyticsQuery(request.Options)
-	if request.Type != "" {
-		query.Set("type", string(request.Type))
-	}
-
-	req, err := s.client.newRequest(http.MethodGet, path, query, nil)
-	if err != nil {
-		return nil, fmt.Errorf("analytics destinations: %w", err)
-	}
-
-	response := analyticsResponse{}
-	err = s.client.do(ctx, req, &response)
-	if err != nil {
-		return nil, fmt.Errorf("analytics destinations: %w", err)
-	}
-
-	return &AnalyticsResponse{
-		Data:       response.Data,
-		Pagination: response.Meta.Pagination,
-	}, nil
+// GetQueryTypes returns query counts by DNS query type (A, AAAA, …).
+func (s *AnalyticsService) GetQueryTypes(ctx context.Context, request *GetAnalyticsRequest) (*AnalyticsResponse[AnalyticsQueryTypeEntry], error) { //nolint:tricorder // getter: the Analytics methods are renamed together in their own breaking change
+	return s.list[AnalyticsQueryTypeEntry](ctx, "analytics query types", "queryTypes", request, nil)
 }
 
-// GetDestinationsSeries returns queries by country or GAFAM company as time series.
-func (s *AnalyticsService) GetDestinationsSeries(ctx context.Context, request *GetAnalyticsDestinationsTimeSeriesRequest) (*AnalyticsTimeSeriesResponse, error) { //nolint:tricorder // getter: the Analytics methods are renamed together in their own breaking change
-	if request == nil {
-		return nil, fmt.Errorf("analytics destinations series: %w", errNilRequest)
-	}
-	path := analyticsPath(request.ProfileID, "destinations;series")
-	query := buildTimeSeriesQuery(request.Options)
-	if request.Type != "" {
-		query.Set("type", string(request.Type))
-	}
-
-	req, err := s.client.newRequest(http.MethodGet, path, query, nil)
-	if err != nil {
-		return nil, fmt.Errorf("analytics destinations series: %w", err)
-	}
-
-	response := analyticsTimeSeriesResponse{}
-	err = s.client.do(ctx, req, &response)
-	if err != nil {
-		return nil, fmt.Errorf("analytics destinations series: %w", err)
-	}
-
-	return &AnalyticsTimeSeriesResponse{
-		Data:       response.Data,
-		Pagination: response.Meta.Pagination,
-		Series:     response.Meta.Series,
-	}, nil
+// GetQueryTypesSeries returns query counts by DNS query type (A, AAAA, …), as a time series.
+func (s *AnalyticsService) GetQueryTypesSeries(ctx context.Context, request *GetAnalyticsTimeSeriesRequest) (*AnalyticsTimeSeriesResponse[AnalyticsQueryTypeTimeSeriesEntry], error) { //nolint:tricorder // getter: the Analytics methods are renamed together in their own breaking change
+	return s.series[AnalyticsQueryTypeTimeSeriesEntry](ctx, "analytics query types series", "queryTypes", request, nil)
 }
 
-// GetQueryTypes returns counts by DNS query type.
-func (s *AnalyticsService) GetQueryTypes(ctx context.Context, request *GetAnalyticsRequest) (*AnalyticsResponse, error) { //nolint:tricorder // getter: the Analytics methods are renamed together in their own breaking change
-	if request == nil {
-		return nil, fmt.Errorf("analytics query types: %w", errNilRequest)
-	}
-	path := analyticsPath(request.ProfileID, "queryTypes")
-	query := buildAnalyticsQuery(request.Options)
-
-	req, err := s.client.newRequest(http.MethodGet, path, query, nil)
-	if err != nil {
-		return nil, fmt.Errorf("analytics query types: %w", err)
-	}
-
-	response := analyticsResponse{}
-	err = s.client.do(ctx, req, &response)
-	if err != nil {
-		return nil, fmt.Errorf("analytics query types: %w", err)
-	}
-
-	return &AnalyticsResponse{
-		Data:       response.Data,
-		Pagination: response.Meta.Pagination,
-	}, nil
+// GetReasons returns query counts by block or allow reason (e.g. blocklist name).
+func (s *AnalyticsService) GetReasons(ctx context.Context, request *GetAnalyticsRequest) (*AnalyticsResponse[AnalyticsReasonEntry], error) { //nolint:tricorder // getter: the Analytics methods are renamed together in their own breaking change
+	return s.list[AnalyticsReasonEntry](ctx, "analytics reasons", "reasons", request, nil)
 }
 
-// GetQueryTypesSeries returns counts by DNS query type as a time series.
-func (s *AnalyticsService) GetQueryTypesSeries(ctx context.Context, request *GetAnalyticsTimeSeriesRequest) (*AnalyticsTimeSeriesResponse, error) { //nolint:tricorder // getter: the Analytics methods are renamed together in their own breaking change
-	if request == nil {
-		return nil, fmt.Errorf("analytics query types series: %w", errNilRequest)
-	}
-	path := analyticsPath(request.ProfileID, "queryTypes;series")
-	query := buildTimeSeriesQuery(request.Options)
-
-	req, err := s.client.newRequest(http.MethodGet, path, query, nil)
-	if err != nil {
-		return nil, fmt.Errorf("analytics query types series: %w", err)
-	}
-
-	response := analyticsTimeSeriesResponse{}
-	err = s.client.do(ctx, req, &response)
-	if err != nil {
-		return nil, fmt.Errorf("analytics query types series: %w", err)
-	}
-
-	return &AnalyticsTimeSeriesResponse{
-		Data:       response.Data,
-		Pagination: response.Meta.Pagination,
-		Series:     response.Meta.Series,
-	}, nil
+// GetReasonsSeries returns query counts by block or allow reason (e.g. blocklist name), as a time series.
+func (s *AnalyticsService) GetReasonsSeries(ctx context.Context, request *GetAnalyticsTimeSeriesRequest) (*AnalyticsTimeSeriesResponse[AnalyticsReasonTimeSeriesEntry], error) { //nolint:tricorder // getter: the Analytics methods are renamed together in their own breaking change
+	return s.series[AnalyticsReasonTimeSeriesEntry](ctx, "analytics reasons series", "reasons", request, nil)
 }
 
-// GetReasons returns counts by block reason.
-func (s *AnalyticsService) GetReasons(ctx context.Context, request *GetAnalyticsRequest) (*AnalyticsResponse, error) { //nolint:tricorder // getter: the Analytics methods are renamed together in their own breaking change
-	if request == nil {
-		return nil, fmt.Errorf("analytics reasons: %w", errNilRequest)
-	}
-	path := analyticsPath(request.ProfileID, "reasons")
-	query := buildAnalyticsQuery(request.Options)
-
-	req, err := s.client.newRequest(http.MethodGet, path, query, nil)
-	if err != nil {
-		return nil, fmt.Errorf("analytics reasons: %w", err)
-	}
-
-	response := analyticsResponse{}
-	err = s.client.do(ctx, req, &response)
-	if err != nil {
-		return nil, fmt.Errorf("analytics reasons: %w", err)
-	}
-
-	return &AnalyticsResponse{
-		Data:       response.Data,
-		Pagination: response.Meta.Pagination,
-	}, nil
+// GetIPs returns query counts by client IP.
+func (s *AnalyticsService) GetIPs(ctx context.Context, request *GetAnalyticsRequest) (*AnalyticsResponse[AnalyticsIPEntry], error) { //nolint:tricorder // getter: the Analytics methods are renamed together in their own breaking change
+	return s.list[AnalyticsIPEntry](ctx, "analytics ips", "ips", request, nil)
 }
 
-// GetReasonsSeries returns counts by block reason as a time series.
-func (s *AnalyticsService) GetReasonsSeries(ctx context.Context, request *GetAnalyticsTimeSeriesRequest) (*AnalyticsTimeSeriesResponse, error) { //nolint:tricorder // getter: the Analytics methods are renamed together in their own breaking change
-	if request == nil {
-		return nil, fmt.Errorf("analytics reasons series: %w", errNilRequest)
-	}
-	path := analyticsPath(request.ProfileID, "reasons;series")
-	query := buildTimeSeriesQuery(request.Options)
-
-	req, err := s.client.newRequest(http.MethodGet, path, query, nil)
-	if err != nil {
-		return nil, fmt.Errorf("analytics reasons series: %w", err)
-	}
-
-	response := analyticsTimeSeriesResponse{}
-	err = s.client.do(ctx, req, &response)
-	if err != nil {
-		return nil, fmt.Errorf("analytics reasons series: %w", err)
-	}
-
-	return &AnalyticsTimeSeriesResponse{
-		Data:       response.Data,
-		Pagination: response.Meta.Pagination,
-		Series:     response.Meta.Series,
-	}, nil
+// GetIPsSeries returns query counts by client IP, as a time series.
+func (s *AnalyticsService) GetIPsSeries(ctx context.Context, request *GetAnalyticsTimeSeriesRequest) (*AnalyticsTimeSeriesResponse[AnalyticsIPTimeSeriesEntry], error) { //nolint:tricorder // getter: the Analytics methods are renamed together in their own breaking change
+	return s.series[AnalyticsIPTimeSeriesEntry](ctx, "analytics ips series", "ips", request, nil)
 }
 
-// GetIPs returns counts by client IP.
-func (s *AnalyticsService) GetIPs(ctx context.Context, request *GetAnalyticsRequest) (*AnalyticsResponse, error) { //nolint:tricorder // getter: the Analytics methods are renamed together in their own breaking change
-	if request == nil {
-		return nil, fmt.Errorf("analytics ips: %w", errNilRequest)
-	}
-	path := analyticsPath(request.ProfileID, "ips")
-	query := buildAnalyticsQuery(request.Options)
-
-	req, err := s.client.newRequest(http.MethodGet, path, query, nil)
-	if err != nil {
-		return nil, fmt.Errorf("analytics ips: %w", err)
-	}
-
-	response := analyticsResponse{}
-	err = s.client.do(ctx, req, &response)
-	if err != nil {
-		return nil, fmt.Errorf("analytics ips: %w", err)
-	}
-
-	return &AnalyticsResponse{
-		Data:       response.Data,
-		Pagination: response.Meta.Pagination,
-	}, nil
+// GetDNSSEC returns query counts by DNSSEC validation.
+func (s *AnalyticsService) GetDNSSEC(ctx context.Context, request *GetAnalyticsRequest) (*AnalyticsResponse[AnalyticsDNSSECEntry], error) { //nolint:tricorder // getter: the Analytics methods are renamed together in their own breaking change
+	return s.list[AnalyticsDNSSECEntry](ctx, "analytics dnssec", "dnssec", request, nil)
 }
 
-// GetIPsSeries returns counts by client IP as a time series.
-func (s *AnalyticsService) GetIPsSeries(ctx context.Context, request *GetAnalyticsTimeSeriesRequest) (*AnalyticsTimeSeriesResponse, error) { //nolint:tricorder // getter: the Analytics methods are renamed together in their own breaking change
-	if request == nil {
-		return nil, fmt.Errorf("analytics ips series: %w", errNilRequest)
-	}
-	path := analyticsPath(request.ProfileID, "ips;series")
-	query := buildTimeSeriesQuery(request.Options)
-
-	req, err := s.client.newRequest(http.MethodGet, path, query, nil)
-	if err != nil {
-		return nil, fmt.Errorf("analytics ips series: %w", err)
-	}
-
-	response := analyticsTimeSeriesResponse{}
-	err = s.client.do(ctx, req, &response)
-	if err != nil {
-		return nil, fmt.Errorf("analytics ips series: %w", err)
-	}
-
-	return &AnalyticsTimeSeriesResponse{
-		Data:       response.Data,
-		Pagination: response.Meta.Pagination,
-		Series:     response.Meta.Series,
-	}, nil
+// GetDNSSECSeries returns query counts by DNSSEC validation, as a time series.
+func (s *AnalyticsService) GetDNSSECSeries(ctx context.Context, request *GetAnalyticsTimeSeriesRequest) (*AnalyticsTimeSeriesResponse[AnalyticsDNSSECTimeSeriesEntry], error) { //nolint:tricorder // getter: the Analytics methods are renamed together in their own breaking change
+	return s.series[AnalyticsDNSSECTimeSeriesEntry](ctx, "analytics dnssec series", "dnssec", request, nil)
 }
 
-// GetDNSSEC returns DNSSEC validation analytics.
-func (s *AnalyticsService) GetDNSSEC(ctx context.Context, request *GetAnalyticsRequest) (*AnalyticsDNSSECResponse, error) { //nolint:tricorder // getter: the Analytics methods are renamed together in their own breaking change
-	if request == nil {
-		return nil, fmt.Errorf("analytics dnssec: %w", errNilRequest)
-	}
-	path := analyticsPath(request.ProfileID, "dnssec")
-	query := buildAnalyticsQuery(request.Options)
-
-	req, err := s.client.newRequest(http.MethodGet, path, query, nil)
-	if err != nil {
-		return nil, fmt.Errorf("analytics dnssec: %w", err)
-	}
-
-	response := analyticsDNSSECResponse{}
-	err = s.client.do(ctx, req, &response)
-	if err != nil {
-		return nil, fmt.Errorf("analytics dnssec: %w", err)
-	}
-
-	return &AnalyticsDNSSECResponse{
-		Data:       response.Data,
-		Pagination: response.Meta.Pagination,
-	}, nil
+// GetEncryption returns query counts by whether the query was encrypted.
+func (s *AnalyticsService) GetEncryption(ctx context.Context, request *GetAnalyticsRequest) (*AnalyticsResponse[AnalyticsEncryptionEntry], error) { //nolint:tricorder // getter: the Analytics methods are renamed together in their own breaking change
+	return s.list[AnalyticsEncryptionEntry](ctx, "analytics encryption", "encryption", request, nil)
 }
 
-// GetDNSSECSeries returns DNSSEC validation analytics as a time series.
-func (s *AnalyticsService) GetDNSSECSeries(ctx context.Context, request *GetAnalyticsTimeSeriesRequest) (*AnalyticsDNSSECTimeSeriesResponse, error) { //nolint:tricorder // getter: the Analytics methods are renamed together in their own breaking change
-	if request == nil {
-		return nil, fmt.Errorf("analytics dnssec series: %w", errNilRequest)
-	}
-	path := analyticsPath(request.ProfileID, "dnssec;series")
-	query := buildTimeSeriesQuery(request.Options)
-
-	req, err := s.client.newRequest(http.MethodGet, path, query, nil)
-	if err != nil {
-		return nil, fmt.Errorf("analytics dnssec series: %w", err)
-	}
-
-	response := analyticsDNSSECTimeSeriesResponse{}
-	err = s.client.do(ctx, req, &response)
-	if err != nil {
-		return nil, fmt.Errorf("analytics dnssec series: %w", err)
-	}
-
-	return &AnalyticsDNSSECTimeSeriesResponse{
-		Data:       response.Data,
-		Pagination: response.Meta.Pagination,
-		Series:     response.Meta.Series,
-	}, nil
+// GetEncryptionSeries returns query counts by whether the query was encrypted, as a time series.
+func (s *AnalyticsService) GetEncryptionSeries(ctx context.Context, request *GetAnalyticsTimeSeriesRequest) (*AnalyticsTimeSeriesResponse[AnalyticsEncryptionTimeSeriesEntry], error) { //nolint:tricorder // getter: the Analytics methods are renamed together in their own breaking change
+	return s.series[AnalyticsEncryptionTimeSeriesEntry](ctx, "analytics encryption series", "encryption", request, nil)
 }
 
-// GetEncryption returns query encryption analytics.
-func (s *AnalyticsService) GetEncryption(ctx context.Context, request *GetAnalyticsRequest) (*AnalyticsEncryptionResponse, error) { //nolint:tricorder // getter: the Analytics methods are renamed together in their own breaking change
-	if request == nil {
-		return nil, fmt.Errorf("analytics encryption: %w", errNilRequest)
-	}
-	path := analyticsPath(request.ProfileID, "encryption")
-	query := buildAnalyticsQuery(request.Options)
-
-	req, err := s.client.newRequest(http.MethodGet, path, query, nil)
-	if err != nil {
-		return nil, fmt.Errorf("analytics encryption: %w", err)
-	}
-
-	response := analyticsEncryptionResponse{}
-	err = s.client.do(ctx, req, &response)
-	if err != nil {
-		return nil, fmt.Errorf("analytics encryption: %w", err)
-	}
-
-	return &AnalyticsEncryptionResponse{
-		Data:       response.Data,
-		Pagination: response.Meta.Pagination,
-	}, nil
+// GetIPVersions returns query counts by IP version (4 or 6).
+func (s *AnalyticsService) GetIPVersions(ctx context.Context, request *GetAnalyticsRequest) (*AnalyticsResponse[AnalyticsIPVersionEntry], error) { //nolint:tricorder // getter: the Analytics methods are renamed together in their own breaking change
+	return s.list[AnalyticsIPVersionEntry](ctx, "analytics ip versions", "ipVersions", request, nil)
 }
 
-// GetEncryptionSeries returns query encryption analytics as a time series.
-func (s *AnalyticsService) GetEncryptionSeries(ctx context.Context, request *GetAnalyticsTimeSeriesRequest) (*AnalyticsEncryptionTimeSeriesResponse, error) { //nolint:tricorder // getter: the Analytics methods are renamed together in their own breaking change
-	if request == nil {
-		return nil, fmt.Errorf("analytics encryption series: %w", errNilRequest)
-	}
-	path := analyticsPath(request.ProfileID, "encryption;series")
-	query := buildTimeSeriesQuery(request.Options)
-
-	req, err := s.client.newRequest(http.MethodGet, path, query, nil)
-	if err != nil {
-		return nil, fmt.Errorf("analytics encryption series: %w", err)
-	}
-
-	response := analyticsEncryptionTimeSeriesResponse{}
-	err = s.client.do(ctx, req, &response)
-	if err != nil {
-		return nil, fmt.Errorf("analytics encryption series: %w", err)
-	}
-
-	return &AnalyticsEncryptionTimeSeriesResponse{
-		Data:       response.Data,
-		Pagination: response.Meta.Pagination,
-		Series:     response.Meta.Series,
-	}, nil
+// GetIPVersionsSeries returns query counts by IP version (4 or 6), as a time series.
+func (s *AnalyticsService) GetIPVersionsSeries(ctx context.Context, request *GetAnalyticsTimeSeriesRequest) (*AnalyticsTimeSeriesResponse[AnalyticsIPVersionTimeSeriesEntry], error) { //nolint:tricorder // getter: the Analytics methods are renamed together in their own breaking change
+	return s.series[AnalyticsIPVersionTimeSeriesEntry](ctx, "analytics ip versions series", "ipVersions", request, nil)
 }
 
-// GetIPVersions returns IP-version analytics.
-func (s *AnalyticsService) GetIPVersions(ctx context.Context, request *GetAnalyticsRequest) (*AnalyticsIPVersionResponse, error) { //nolint:tricorder // getter: the Analytics methods are renamed together in their own breaking change
-	if request == nil {
-		return nil, fmt.Errorf("analytics ip versions: %w", errNilRequest)
-	}
-	path := analyticsPath(request.ProfileID, "ipVersions")
-	query := buildAnalyticsQuery(request.Options)
-
-	req, err := s.client.newRequest(http.MethodGet, path, query, nil)
-	if err != nil {
-		return nil, fmt.Errorf("analytics ip versions: %w", err)
-	}
-
-	response := analyticsIPVersionResponse{}
-	err = s.client.do(ctx, req, &response)
-	if err != nil {
-		return nil, fmt.Errorf("analytics ip versions: %w", err)
-	}
-
-	return &AnalyticsIPVersionResponse{
-		Data:       response.Data,
-		Pagination: response.Meta.Pagination,
-	}, nil
+// GetProtocols returns query counts by DNS protocol (DoH, DoT, DoQ, UDP, TCP).
+func (s *AnalyticsService) GetProtocols(ctx context.Context, request *GetAnalyticsRequest) (*AnalyticsResponse[AnalyticsProtocolEntry], error) { //nolint:tricorder // getter: the Analytics methods are renamed together in their own breaking change
+	return s.list[AnalyticsProtocolEntry](ctx, "analytics protocols", "protocols", request, nil)
 }
 
-// GetIPVersionsSeries returns IP-version analytics as a time series.
-func (s *AnalyticsService) GetIPVersionsSeries(ctx context.Context, request *GetAnalyticsTimeSeriesRequest) (*AnalyticsIPVersionTimeSeriesResponse, error) { //nolint:tricorder // getter: the Analytics methods are renamed together in their own breaking change
-	if request == nil {
-		return nil, fmt.Errorf("analytics ip versions series: %w", errNilRequest)
-	}
-	path := analyticsPath(request.ProfileID, "ipVersions;series")
-	query := buildTimeSeriesQuery(request.Options)
-
-	req, err := s.client.newRequest(http.MethodGet, path, query, nil)
-	if err != nil {
-		return nil, fmt.Errorf("analytics ip versions series: %w", err)
-	}
-
-	response := analyticsIPVersionTimeSeriesResponse{}
-	err = s.client.do(ctx, req, &response)
-	if err != nil {
-		return nil, fmt.Errorf("analytics ip versions series: %w", err)
-	}
-
-	return &AnalyticsIPVersionTimeSeriesResponse{
-		Data:       response.Data,
-		Pagination: response.Meta.Pagination,
-		Series:     response.Meta.Series,
-	}, nil
+// GetProtocolsSeries returns query counts by DNS protocol (DoH, DoT, DoQ, UDP, TCP), as a time series.
+func (s *AnalyticsService) GetProtocolsSeries(ctx context.Context, request *GetAnalyticsTimeSeriesRequest) (*AnalyticsTimeSeriesResponse[AnalyticsProtocolTimeSeriesEntry], error) { //nolint:tricorder // getter: the Analytics methods are renamed together in their own breaking change
+	return s.series[AnalyticsProtocolTimeSeriesEntry](ctx, "analytics protocols series", "protocols", request, nil)
 }
 
-// GetProtocols returns DNS protocol analytics.
-func (s *AnalyticsService) GetProtocols(ctx context.Context, request *GetAnalyticsRequest) (*AnalyticsProtocolResponse, error) { //nolint:tricorder // getter: the Analytics methods are renamed together in their own breaking change
-	if request == nil {
-		return nil, fmt.Errorf("analytics protocols: %w", errNilRequest)
-	}
-	path := analyticsPath(request.ProfileID, "protocols")
-	query := buildAnalyticsQuery(request.Options)
-
-	req, err := s.client.newRequest(http.MethodGet, path, query, nil)
-	if err != nil {
-		return nil, fmt.Errorf("analytics protocols: %w", err)
-	}
-
-	response := analyticsProtocolResponse{}
-	err = s.client.do(ctx, req, &response)
-	if err != nil {
-		return nil, fmt.Errorf("analytics protocols: %w", err)
-	}
-
-	return &AnalyticsProtocolResponse{
-		Data:       response.Data,
-		Pagination: response.Meta.Pagination,
-	}, nil
+// DestinationCountries returns query counts by the country the resolved domains are hosted in.
+func (s *AnalyticsService) DestinationCountries(ctx context.Context, request *GetAnalyticsRequest) (*AnalyticsResponse[AnalyticsCountryEntry], error) {
+	return s.list[AnalyticsCountryEntry](ctx, "analytics destination countries", "destinations", request, url.Values{"type": {"countries"}})
 }
 
-// GetProtocolsSeries returns DNS protocol analytics as a time series.
-func (s *AnalyticsService) GetProtocolsSeries(ctx context.Context, request *GetAnalyticsTimeSeriesRequest) (*AnalyticsProtocolTimeSeriesResponse, error) { //nolint:tricorder // getter: the Analytics methods are renamed together in their own breaking change
-	if request == nil {
-		return nil, fmt.Errorf("analytics protocols series: %w", errNilRequest)
-	}
-	path := analyticsPath(request.ProfileID, "protocols;series")
-	query := buildTimeSeriesQuery(request.Options)
+// DestinationCountriesSeries returns query counts by the country the resolved domains are hosted in, as a time series.
+func (s *AnalyticsService) DestinationCountriesSeries(ctx context.Context, request *GetAnalyticsTimeSeriesRequest) (*AnalyticsTimeSeriesResponse[AnalyticsCountryTimeSeriesEntry], error) {
+	return s.series[AnalyticsCountryTimeSeriesEntry](ctx, "analytics destination countries series", "destinations", request, url.Values{"type": {"countries"}})
+}
 
-	req, err := s.client.newRequest(http.MethodGet, path, query, nil)
-	if err != nil {
-		return nil, fmt.Errorf("analytics protocols series: %w", err)
-	}
+// DestinationCompanies returns query counts by the company (Google, Apple, Facebook, Amazon, Microsoft, or others) the resolved domains belong to.
+func (s *AnalyticsService) DestinationCompanies(ctx context.Context, request *GetAnalyticsRequest) (*AnalyticsResponse[AnalyticsCompanyEntry], error) {
+	return s.list[AnalyticsCompanyEntry](ctx, "analytics destination companies", "destinations", request, url.Values{"type": {"gafam"}})
+}
 
-	response := analyticsProtocolTimeSeriesResponse{}
-	err = s.client.do(ctx, req, &response)
-	if err != nil {
-		return nil, fmt.Errorf("analytics protocols series: %w", err)
-	}
-
-	return &AnalyticsProtocolTimeSeriesResponse{
-		Data:       response.Data,
-		Pagination: response.Meta.Pagination,
-		Series:     response.Meta.Series,
-	}, nil
+// DestinationCompaniesSeries returns query counts by the company (Google, Apple, Facebook, Amazon, Microsoft, or others) the resolved domains belong to, as a time series.
+func (s *AnalyticsService) DestinationCompaniesSeries(ctx context.Context, request *GetAnalyticsTimeSeriesRequest) (*AnalyticsTimeSeriesResponse[AnalyticsCompanyTimeSeriesEntry], error) {
+	return s.series[AnalyticsCompanyTimeSeriesEntry](ctx, "analytics destination companies series", "destinations", request, url.Values{"type": {"gafam"}})
 }
