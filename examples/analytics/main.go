@@ -33,7 +33,7 @@ func run(_ *slog.Logger) error {
 	ctx := context.Background()
 
 	// Past 24h status counts.
-	status, err := client.Analytics.GetStatus(ctx, &nextdns.GetAnalyticsRequest{
+	status, err := client.Analytics.Status(ctx, &nextdns.GetAnalyticsRequest{
 		ProfileID: profileID,
 		Options:   &nextdns.AnalyticsOptions{From: "-24h"},
 	})
@@ -46,7 +46,7 @@ func run(_ *slog.Logger) error {
 	}
 
 	// Hourly status time series.
-	series, err := client.Analytics.GetStatusSeries(ctx, &nextdns.GetAnalyticsTimeSeriesRequest{
+	series, err := client.Analytics.StatusSeries(ctx, &nextdns.GetAnalyticsTimeSeriesRequest{
 		ProfileID: profileID,
 		Options:   &nextdns.AnalyticsTimeSeriesOptions{From: "-24h", Interval: "1h"},
 	})

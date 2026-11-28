@@ -1,10 +1,10 @@
 package nextdns
 
 import (
-	"context"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"reflect"
 	"strings"
 	"testing"
 	"time"
@@ -12,7 +12,7 @@ import (
 	"github.com/matryer/is"
 )
 
-func TestAnalyticsGetStatusWithOptions(t *testing.T) {
+func TestAnalyticsStatusWithOptions(t *testing.T) {
 	c := is.New(t)
 
 	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -31,8 +31,8 @@ func TestAnalyticsGetStatusWithOptions(t *testing.T) {
 	client, err := New("k", WithBaseURL(ts.URL))
 	c.NoErr(err)
 
-	ctx := context.Background()
-	_, err = client.Analytics.GetStatus(ctx, &GetAnalyticsRequest{
+	ctx := t.Context()
+	_, err = client.Analytics.Status(ctx, &GetAnalyticsRequest{
 		ProfileID: "abc123",
 		Options: &AnalyticsOptions{
 			From:  "-7d",
@@ -43,7 +43,7 @@ func TestAnalyticsGetStatusWithOptions(t *testing.T) {
 	c.NoErr(err)
 }
 
-func TestAnalyticsGetDomains(t *testing.T) {
+func TestAnalyticsDomains(t *testing.T) {
 	c := is.New(t)
 
 	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -68,8 +68,8 @@ func TestAnalyticsGetDomains(t *testing.T) {
 	client, err := New("k", WithBaseURL(ts.URL))
 	c.NoErr(err)
 
-	ctx := context.Background()
-	resp, err := client.Analytics.GetDomains(ctx, &GetAnalyticsDomainsRequest{
+	ctx := t.Context()
+	resp, err := client.Analytics.Domains(ctx, &GetAnalyticsDomainsRequest{
 		ProfileID: "abc123",
 		Status:    []LogStatus{StatusBlocked},
 		Root:      true,
@@ -84,7 +84,7 @@ func TestAnalyticsGetDomains(t *testing.T) {
 	c.Equal(resp.Data[2].Tracker, "facebook")
 }
 
-func TestAnalyticsGetIPsWithLimit(t *testing.T) {
+func TestAnalyticsIPsWithLimit(t *testing.T) {
 	c := is.New(t)
 
 	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -97,14 +97,14 @@ func TestAnalyticsGetIPsWithLimit(t *testing.T) {
 	defer ts.Close()
 
 	client, _ := New("k", WithBaseURL(ts.URL))
-	_, err := client.Analytics.GetIPs(context.Background(), &GetAnalyticsRequest{
+	_, err := client.Analytics.IPs(t.Context(), &GetAnalyticsRequest{
 		ProfileID: "abc123",
 		Options:   &AnalyticsOptions{Limit: 50},
 	})
 	c.NoErr(err)
 }
 
-func TestAnalyticsGetDomainsReasonFilter(t *testing.T) {
+func TestAnalyticsDomainsReasonFilter(t *testing.T) {
 	c := is.New(t)
 
 	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -121,7 +121,7 @@ func TestAnalyticsGetDomainsReasonFilter(t *testing.T) {
 	client, err := New("k", WithBaseURL(ts.URL))
 	c.NoErr(err)
 
-	resp, err := client.Analytics.GetDomains(context.Background(), &GetAnalyticsDomainsRequest{
+	resp, err := client.Analytics.Domains(t.Context(), &GetAnalyticsDomainsRequest{
 		ProfileID: "abc123",
 		Status:    []LogStatus{StatusBlocked},
 		Reason:    "blocklist:nextdns-recommended",
@@ -150,7 +150,7 @@ func TestAnalyticsSeriesQuery(t *testing.T) {
 	client, err := New("k", WithBaseURL(ts.URL))
 	c.NoErr(err)
 
-	_, err = client.Analytics.GetStatusSeries(t.Context(), &GetAnalyticsTimeSeriesRequest{
+	_, err = client.Analytics.StatusSeries(t.Context(), &GetAnalyticsTimeSeriesRequest{
 		ProfileID: "abc123",
 		Options: &AnalyticsTimeSeriesOptions{
 			From:      TimeAgo(7 * 24 * time.Hour),
@@ -188,7 +188,7 @@ func TestAnalyticsDomainsStatusList(t *testing.T) {
 			client, err := New("k", WithBaseURL(ts.URL))
 			c.NoErr(err)
 
-			_, err = client.Analytics.GetDomains(t.Context(), &GetAnalyticsDomainsRequest{ProfileID: "abc123", Status: tt.status})
+			_, err = client.Analytics.Domains(t.Context(), &GetAnalyticsDomainsRequest{ProfileID: "abc123", Status: tt.status})
 			c.NoErr(err)
 		})
 	}
@@ -208,8 +208,6 @@ func checkSeries(c *is.I, s AnalyticsSeriesInfo) {
 }
 
 func TestAnalyticsRowsDecode(t *testing.T) {
-	req := &GetAnalyticsRequest{ProfileID: "abc123"}
-	sreq := &GetAnalyticsTimeSeriesRequest{ProfileID: "abc123"}
 	ip := AnalyticsIPEntry{
 		IP:      "192.0.2.1",
 		Network: &AnalyticsIPNetwork{ISP: "Example ISP", ASN: 64500},
@@ -219,150 +217,48 @@ func TestAnalyticsRowsDecode(t *testing.T) {
 	const ipRow = `{"ip":"192.0.2.1","network":{"cellular":false,"vpn":false,"isp":"Example ISP","asn":64500},"geo":{"latitude":48.9,"longitude":2.7,"countryCode":"FR","country":"France","city":"Paris"},"queries":%s}`
 
 	tests := []struct {
-		name, path, typ, row string
-		check                func(ctx context.Context, c *is.I, a *AnalyticsService)
+		name, method, path, typ, row string
+		want                         any // the decoded row
 	}{
-		{"status", "status", "", `{"status":"default","queries":120}`, func(ctx context.Context, c *is.I, a *AnalyticsService) {
-			r, err := a.GetStatus(ctx, req)
-			c.NoErr(err)
-			c.Equal(firstRow(c, r.Data), AnalyticsStatusEntry{Status: StatusDefault, Queries: 120})
-		}},
-		{"status_series", "status;series", "", `{"status":"default","queries":[1,2]}`, func(ctx context.Context, c *is.I, a *AnalyticsService) {
-			r, err := a.GetStatusSeries(ctx, sreq)
-			c.NoErr(err)
-			c.Equal(firstRow(c, r.Data), AnalyticsStatusTimeSeriesEntry{Status: StatusDefault, Queries: []int{1, 2}})
-			checkSeries(c, r.Series)
-		}},
-		{"domains", "domains", "", `{"domain":"app.example.com","root":"example.com","tracker":"example-tracker","queries":9}`, func(ctx context.Context, c *is.I, a *AnalyticsService) {
-			r, err := a.GetDomains(ctx, &GetAnalyticsDomainsRequest{ProfileID: "abc123"})
-			c.NoErr(err)
-			c.Equal(firstRow(c, r.Data), AnalyticsDomainEntry{Domain: "app.example.com", Root: "example.com", Tracker: "example-tracker", Queries: 9})
-		}},
-		{"reasons", "reasons", "", `{"id":"blocklist:nextdns-recommended","name":"NextDNS Ads & Trackers Blocklist","queries":7}`, func(ctx context.Context, c *is.I, a *AnalyticsService) {
-			r, err := a.GetReasons(ctx, req)
-			c.NoErr(err)
-			c.Equal(firstRow(c, r.Data), AnalyticsReasonEntry{ID: "blocklist:nextdns-recommended", Name: "NextDNS Ads & Trackers Blocklist", Queries: 7})
-		}},
-		{"reasons_series", "reasons;series", "", `{"id":"blocklist:nextdns-recommended","name":"NextDNS Ads & Trackers Blocklist","queries":[1,2]}`, func(ctx context.Context, c *is.I, a *AnalyticsService) {
-			r, err := a.GetReasonsSeries(ctx, sreq)
-			c.NoErr(err)
-			c.Equal(firstRow(c, r.Data), AnalyticsReasonTimeSeriesEntry{ID: "blocklist:nextdns-recommended", Name: "NextDNS Ads & Trackers Blocklist", Queries: []int{1, 2}})
-			checkSeries(c, r.Series)
-		}},
-		{"query_types", "queryTypes", "", `{"type":28,"name":"AAAA","queries":50}`, func(ctx context.Context, c *is.I, a *AnalyticsService) {
-			r, err := a.GetQueryTypes(ctx, req)
-			c.NoErr(err)
-			c.Equal(firstRow(c, r.Data), AnalyticsQueryTypeEntry{Type: 28, Name: "AAAA", Queries: 50})
-		}},
-		{"query_types_series", "queryTypes;series", "", `{"type":28,"name":"AAAA","queries":[1,2]}`, func(ctx context.Context, c *is.I, a *AnalyticsService) {
-			r, err := a.GetQueryTypesSeries(ctx, sreq)
-			c.NoErr(err)
-			c.Equal(firstRow(c, r.Data), AnalyticsQueryTypeTimeSeriesEntry{Type: 28, Name: "AAAA", Queries: []int{1, 2}})
-			checkSeries(c, r.Series)
-		}},
+		{"status", "Status", "status", "", `{"status":"default","queries":120}`, AnalyticsStatusEntry{Status: StatusDefault, Queries: 120}},
+		{"status_series", "StatusSeries", "status;series", "", `{"status":"default","queries":[1,2]}`, AnalyticsStatusTimeSeriesEntry{Status: StatusDefault, Queries: []int{1, 2}}},
+		{"domains", "Domains", "domains", "", `{"domain":"app.example.com","root":"example.com","tracker":"example-tracker","queries":9}`, AnalyticsDomainEntry{Domain: "app.example.com", Root: "example.com", Tracker: "example-tracker", Queries: 9}},
+		{"reasons", "Reasons", "reasons", "", `{"id":"blocklist:nextdns-recommended","name":"NextDNS Ads & Trackers Blocklist","queries":7}`, AnalyticsReasonEntry{ID: "blocklist:nextdns-recommended", Name: "NextDNS Ads & Trackers Blocklist", Queries: 7}},
+		{"reasons_series", "ReasonsSeries", "reasons;series", "", `{"id":"blocklist:nextdns-recommended","name":"NextDNS Ads & Trackers Blocklist","queries":[1,2]}`, AnalyticsReasonTimeSeriesEntry{ID: "blocklist:nextdns-recommended", Name: "NextDNS Ads & Trackers Blocklist", Queries: []int{1, 2}}},
+		{"query_types", "QueryTypes", "queryTypes", "", `{"type":28,"name":"AAAA","queries":50}`, AnalyticsQueryTypeEntry{Type: 28, Name: "AAAA", Queries: 50}},
+		{"query_types_series", "QueryTypesSeries", "queryTypes;series", "", `{"type":28,"name":"AAAA","queries":[1,2]}`, AnalyticsQueryTypeTimeSeriesEntry{Type: 28, Name: "AAAA", Queries: []int{1, 2}}},
 		// docs-only shape
-		{"ips", "ips", "", fmt.Sprintf(ipRow, "3"), func(ctx context.Context, c *is.I, a *AnalyticsService) {
-			r, err := a.GetIPs(ctx, req)
-			c.NoErr(err)
-			c.Equal(firstRow(c, r.Data), ip)
-		}},
+		{"ips", "IPs", "ips", "", fmt.Sprintf(ipRow, "3"), ip},
 		// docs-only shape
-		{"ips_series", "ips;series", "", fmt.Sprintf(ipRow, "[1,2]"), func(ctx context.Context, c *is.I, a *AnalyticsService) {
-			r, err := a.GetIPsSeries(ctx, sreq)
-			c.NoErr(err)
-			c.Equal(firstRow(c, r.Data), AnalyticsIPTimeSeriesEntry{IP: ip.IP, Network: ip.Network, Geo: ip.Geo, Queries: []int{1, 2}})
-			checkSeries(c, r.Series)
-		}},
+		{"ips_series", "IPsSeries", "ips;series", "", fmt.Sprintf(ipRow, "[1,2]"), AnalyticsIPTimeSeriesEntry{IP: ip.IP, Network: ip.Network, Geo: ip.Geo, Queries: []int{1, 2}}},
 		// docs-only shape: model, localIp
-		{"devices", "devices", "", `{"id":"8TD1G","name":"Laptop","model":"MacBook Pro","localIp":"192.168.0.11","queries":3}`, func(ctx context.Context, c *is.I, a *AnalyticsService) {
-			r, err := a.GetDevices(ctx, req)
-			c.NoErr(err)
-			c.Equal(firstRow(c, r.Data), AnalyticsDeviceEntry{ID: "8TD1G", Name: "Laptop", Model: "MacBook Pro", LocalIP: "192.168.0.11", Queries: 3})
-		}},
+		{"devices", "Devices", "devices", "", `{"id":"8TD1G","name":"Laptop","model":"MacBook Pro","localIp":"192.168.0.11","queries":3}`, AnalyticsDeviceEntry{ID: "8TD1G", Name: "Laptop", Model: "MacBook Pro", LocalIP: "192.168.0.11", Queries: 3}},
 		// docs-only shape: model, localIp
-		{"devices_series", "devices;series", "", `{"id":"8TD1G","name":"Laptop","model":"MacBook Pro","localIp":"192.168.0.11","queries":[1,2]}`, func(ctx context.Context, c *is.I, a *AnalyticsService) {
-			r, err := a.GetDevicesSeries(ctx, sreq)
-			c.NoErr(err)
-			c.Equal(firstRow(c, r.Data), AnalyticsDeviceTimeSeriesEntry{ID: "8TD1G", Name: "Laptop", Model: "MacBook Pro", LocalIP: "192.168.0.11", Queries: []int{1, 2}})
-			checkSeries(c, r.Series)
-		}},
-		{"protocols", "protocols", "", `{"protocol":"DNS-over-HTTPS","queries":10}`, func(ctx context.Context, c *is.I, a *AnalyticsService) {
-			r, err := a.GetProtocols(ctx, req)
-			c.NoErr(err)
-			c.Equal(firstRow(c, r.Data), AnalyticsProtocolEntry{Protocol: ProtocolDoH, Queries: 10})
-		}},
-		{"protocols_series", "protocols;series", "", `{"protocol":"DNS-over-HTTPS","queries":[1,2]}`, func(ctx context.Context, c *is.I, a *AnalyticsService) {
-			r, err := a.GetProtocolsSeries(ctx, sreq)
-			c.NoErr(err)
-			c.Equal(firstRow(c, r.Data), AnalyticsProtocolTimeSeriesEntry{Protocol: ProtocolDoH, Queries: []int{1, 2}})
-			checkSeries(c, r.Series)
-		}},
-		{"dnssec", "dnssec", "", `{"validated":true,"queries":4}`, func(ctx context.Context, c *is.I, a *AnalyticsService) {
-			r, err := a.GetDNSSEC(ctx, req)
-			c.NoErr(err)
-			c.Equal(firstRow(c, r.Data), AnalyticsDNSSECEntry{Validated: true, Queries: 4})
-		}},
-		{"dnssec_series", "dnssec;series", "", `{"validated":true,"queries":[1,2]}`, func(ctx context.Context, c *is.I, a *AnalyticsService) {
-			r, err := a.GetDNSSECSeries(ctx, sreq)
-			c.NoErr(err)
-			c.Equal(firstRow(c, r.Data), AnalyticsDNSSECTimeSeriesEntry{Validated: true, Queries: []int{1, 2}})
-			checkSeries(c, r.Series)
-		}},
-		{"encryption", "encryption", "", `{"encrypted":true,"queries":4}`, func(ctx context.Context, c *is.I, a *AnalyticsService) {
-			r, err := a.GetEncryption(ctx, req)
-			c.NoErr(err)
-			c.Equal(firstRow(c, r.Data), AnalyticsEncryptionEntry{Encrypted: true, Queries: 4})
-		}},
-		{"encryption_series", "encryption;series", "", `{"encrypted":true,"queries":[1,2]}`, func(ctx context.Context, c *is.I, a *AnalyticsService) {
-			r, err := a.GetEncryptionSeries(ctx, sreq)
-			c.NoErr(err)
-			c.Equal(firstRow(c, r.Data), AnalyticsEncryptionTimeSeriesEntry{Encrypted: true, Queries: []int{1, 2}})
-			checkSeries(c, r.Series)
-		}},
+		{"devices_series", "DevicesSeries", "devices;series", "", `{"id":"8TD1G","name":"Laptop","model":"MacBook Pro","localIp":"192.168.0.11","queries":[1,2]}`, AnalyticsDeviceTimeSeriesEntry{ID: "8TD1G", Name: "Laptop", Model: "MacBook Pro", LocalIP: "192.168.0.11", Queries: []int{1, 2}}},
+		{"protocols", "Protocols", "protocols", "", `{"protocol":"DNS-over-HTTPS","queries":10}`, AnalyticsProtocolEntry{Protocol: ProtocolDoH, Queries: 10}},
+		{"protocols_series", "ProtocolsSeries", "protocols;series", "", `{"protocol":"DNS-over-HTTPS","queries":[1,2]}`, AnalyticsProtocolTimeSeriesEntry{Protocol: ProtocolDoH, Queries: []int{1, 2}}},
+		{"dnssec", "DNSSEC", "dnssec", "", `{"validated":true,"queries":4}`, AnalyticsDNSSECEntry{Validated: true, Queries: 4}},
+		{"dnssec_series", "DNSSECSeries", "dnssec;series", "", `{"validated":true,"queries":[1,2]}`, AnalyticsDNSSECTimeSeriesEntry{Validated: true, Queries: []int{1, 2}}},
+		{"encryption", "Encryption", "encryption", "", `{"encrypted":true,"queries":4}`, AnalyticsEncryptionEntry{Encrypted: true, Queries: 4}},
+		{"encryption_series", "EncryptionSeries", "encryption;series", "", `{"encrypted":true,"queries":[1,2]}`, AnalyticsEncryptionTimeSeriesEntry{Encrypted: true, Queries: []int{1, 2}}},
 		// docs-only shape
-		{"ip_versions", "ipVersions", "", `{"version":6,"queries":5}`, func(ctx context.Context, c *is.I, a *AnalyticsService) {
-			r, err := a.GetIPVersions(ctx, req)
-			c.NoErr(err)
-			c.Equal(firstRow(c, r.Data), AnalyticsIPVersionEntry{Version: 6, Queries: 5})
-		}},
+		{"ip_versions", "IPVersions", "ipVersions", "", `{"version":6,"queries":5}`, AnalyticsIPVersionEntry{Version: 6, Queries: 5}},
 		// docs-only shape
-		{"ip_versions_series", "ipVersions;series", "", `{"version":6,"queries":[1,2]}`, func(ctx context.Context, c *is.I, a *AnalyticsService) {
-			r, err := a.GetIPVersionsSeries(ctx, sreq)
-			c.NoErr(err)
-			c.Equal(firstRow(c, r.Data), AnalyticsIPVersionTimeSeriesEntry{Version: 6, Queries: []int{1, 2}})
-			checkSeries(c, r.Series)
-		}},
-		{"destination_countries", "destinations", "countries", `{"code":"US","name":"United States","domains":["example.com"],"queries":12}`, func(ctx context.Context, c *is.I, a *AnalyticsService) {
-			r, err := a.DestinationCountries(ctx, req)
-			c.NoErr(err)
-			c.Equal(firstRow(c, r.Data), AnalyticsCountryEntry{Code: "US", Name: "United States", Domains: []string{"example.com"}, Queries: 12})
-		}},
-		{"destination_countries_series", "destinations;series", "countries", `{"code":"US","name":"United States","queries":[1,2]}`, func(ctx context.Context, c *is.I, a *AnalyticsService) {
-			r, err := a.DestinationCountriesSeries(ctx, sreq)
-			c.NoErr(err)
-			c.Equal(firstRow(c, r.Data), AnalyticsCountryTimeSeriesEntry{Code: "US", Name: "United States", Queries: []int{1, 2}})
-			checkSeries(c, r.Series)
-		}},
-		{"destination_companies", "destinations", "gafam", `{"company":"google","queries":5}`, func(ctx context.Context, c *is.I, a *AnalyticsService) {
-			r, err := a.DestinationCompanies(ctx, req)
-			c.NoErr(err)
-			c.Equal(firstRow(c, r.Data), AnalyticsCompanyEntry{Company: "google", Queries: 5})
-		}},
-		{"destination_companies_series", "destinations;series", "gafam", `{"company":"google","queries":[1,2]}`, func(ctx context.Context, c *is.I, a *AnalyticsService) {
-			r, err := a.DestinationCompaniesSeries(ctx, sreq)
-			c.NoErr(err)
-			c.Equal(firstRow(c, r.Data), AnalyticsCompanyTimeSeriesEntry{Company: "google", Queries: []int{1, 2}})
-			checkSeries(c, r.Series)
-		}},
+		{"ip_versions_series", "IPVersionsSeries", "ipVersions;series", "", `{"version":6,"queries":[1,2]}`, AnalyticsIPVersionTimeSeriesEntry{Version: 6, Queries: []int{1, 2}}},
+		{"destination_countries", "DestinationCountries", "destinations", "countries", `{"code":"US","name":"United States","domains":["example.com"],"queries":12}`, AnalyticsCountryEntry{Code: "US", Name: "United States", Domains: []string{"example.com"}, Queries: 12}},
+		{"destination_countries_series", "DestinationCountriesSeries", "destinations;series", "countries", `{"code":"US","name":"United States","queries":[1,2]}`, AnalyticsCountryTimeSeriesEntry{Code: "US", Name: "United States", Queries: []int{1, 2}}},
+		{"destination_companies", "DestinationCompanies", "destinations", "gafam", `{"company":"google","queries":5}`, AnalyticsCompanyEntry{Company: "google", Queries: 5}},
+		{"destination_companies_series", "DestinationCompaniesSeries", "destinations;series", "gafam", `{"company":"google","queries":[1,2]}`, AnalyticsCompanyTimeSeriesEntry{Company: "google", Queries: []int{1, 2}}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			c := is.New(t)
+			series := strings.HasSuffix(tt.path, ";series")
 			ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 				c.Equal(r.URL.Path, "/profiles/abc123/analytics/"+tt.path)
 				c.Equal(r.URL.Query().Get("type"), tt.typ)
 				meta := `"pagination":{"cursor":null}`
-				if strings.HasSuffix(tt.path, ";series") {
+				if series {
 					meta += `,"series":{"times":["2026-11-27T00:00:00.000Z","2026-11-28T00:00:00.000Z"],"interval":86400}`
 				}
 				_, err := w.Write([]byte(`{"data":[` + tt.row + `],"meta":{` + meta + `}}`))
@@ -372,7 +268,24 @@ func TestAnalyticsRowsDecode(t *testing.T) {
 
 			client, err := New("k", WithBaseURL(ts.URL))
 			c.NoErr(err)
-			tt.check(t.Context(), c, client.Analytics)
+			m := reflect.ValueOf(client.Analytics).MethodByName(tt.method)
+			c.True(m.IsValid())
+			req := reflect.New(m.Type().In(1).Elem())
+			req.Elem().FieldByName("ProfileID").SetString("abc123")
+
+			out := m.Call([]reflect.Value{reflect.ValueOf(t.Context()), req})
+			c.True(out[1].IsNil()) // no error
+			resp := out[0].Elem()
+			data := resp.FieldByName("Data")
+			c.Equal(data.Len(), 1)
+			c.Equal(data.Index(0).Elem().Interface(), tt.want)
+			info := resp.FieldByName("Series")
+			c.Equal(info.IsValid(), series)
+			if series {
+				got, ok := reflect.TypeAssert[AnalyticsSeriesInfo](info)
+				c.True(ok)
+				checkSeries(c, got)
+			}
 		})
 	}
 }
@@ -401,7 +314,7 @@ func TestAnalyticsRowsDecodeOptionalKeysAbsent(t *testing.T) {
 	c.NoErr(err)
 	ctx := t.Context()
 
-	domains, err := client.Analytics.GetDomains(ctx, &GetAnalyticsDomainsRequest{ProfileID: "abc123"})
+	domains, err := client.Analytics.Domains(ctx, &GetAnalyticsDomainsRequest{ProfileID: "abc123"})
 	c.NoErr(err)
 	c.Equal(firstRow(c, domains.Data), AnalyticsDomainEntry{Domain: "example.org", Queries: 4}) // no root, no tracker
 	c.Equal(domains.Pagination.Cursor, "")                                                      // "cursor": null
@@ -414,7 +327,7 @@ func TestAnalyticsRowsDecodeOptionalKeysAbsent(t *testing.T) {
 	c.NoErr(err)
 	c.Equal(firstRow(c, series.Data), AnalyticsCountryTimeSeriesEntry{Code: "US", Name: "United States", Queries: []int{1, 2}})
 
-	status, err := client.Analytics.GetStatus(ctx, &GetAnalyticsRequest{ProfileID: "abc123"})
+	status, err := client.Analytics.Status(ctx, &GetAnalyticsRequest{ProfileID: "abc123"})
 	c.NoErr(err)
 	c.Equal(len(status.Data), 0) // "data": []
 }
