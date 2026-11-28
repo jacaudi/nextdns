@@ -13,8 +13,7 @@ func TestSetupLinkedIP(t *testing.T) {
 
 	linked, err := client.SetupLinkedIP.Get(t.Context(), &GetSetupLinkedIPRequest{ProfileID: "abc123"})
 	c.NoErr(err)
-	c.True(linked.DDNS == nil)
-	c.Equal(linked.IP, "")
+	c.True(reflect.DeepEqual(linked, &SetupLinkedIP{Servers: []string{"192.0.2.10"}, UpdateToken: "token0"}))
 
 	update := func() *SetupLinkedIP {
 		return &SetupLinkedIP{Servers: []string{"192.0.2.10"}, IP: "192.0.2.1", DDNS: new("home.example.com"), UpdateToken: "token0"}
