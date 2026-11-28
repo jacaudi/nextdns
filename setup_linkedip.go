@@ -9,12 +9,23 @@ import (
 // setupLinkedIPAPIPath is the HTTP path for the setup linked IP API.
 const setupLinkedIPAPIPath = "setup/linkedip"
 
-// SetupLinkedIP represents the linked IP configuration settings for a NextDNS profile.
+// SetupLinkedIP represents the linked IP configuration settings for a NextDNS
+// profile. Only DDNS is writable; Update never sends the other fields.
 type SetupLinkedIP struct {
-	Servers     []string `json:"servers"`
-	IP          string   `json:"ip"`
-	DDNS        string   `json:"ddns"`
-	UpdateToken string   `json:"updateToken"`
+	Servers []string `json:"servers,omitempty"`
+	IP      string   `json:"ip,omitempty"`
+	// DDNS is the hostname whose address is linked; nil means none. Whether
+	// the API clears it when sent empty is unverified.
+	DDNS        *string `json:"ddns,omitempty"`
+	UpdateToken string  `json:"updateToken,omitempty"`
+}
+
+// forWrite returns a copy of l holding only DDNS.
+func (l *SetupLinkedIP) forWrite() *SetupLinkedIP {
+	if l == nil {
+		return nil
+	}
+	return &SetupLinkedIP{DDNS: l.DDNS}
 }
 
 // GetSetupLinkedIPRequest encapsulates the request for getting the setup linked ip settings of a profile.
@@ -64,7 +75,7 @@ func (s *SetupLinkedIPService) Update(ctx context.Context, request *UpdateSetupL
 		return fmt.Errorf("update setup linked ip: %w", errNilRequest)
 	}
 	path := fmt.Sprintf("%s/%s", profileAPIPath(request.ProfileID), setupLinkedIPAPIPath)
-	req, err := s.client.newRequest(http.MethodPatch, path, nil, request.SetupLinkedIP)
+	req, err := s.client.newRequest(http.MethodPatch, path, nil, request.SetupLinkedIP.forWrite())
 	if err != nil {
 		return fmt.Errorf("update setup linked ip: %w", err)
 	}

@@ -11,7 +11,7 @@ const settingsBlockPageAPIPath = "settings/blockPage"
 
 // SettingsBlockPage represents the settings block page of a profile.
 type SettingsBlockPage struct {
-	Enabled bool `json:"enabled"`
+	Enabled *bool `json:"enabled,omitempty"`
 }
 
 // GetSettingsBlockPageRequest encapsulates the request for getting the settings block page of a profile.

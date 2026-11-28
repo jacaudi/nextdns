@@ -6,41 +6,11 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"reflect"
 	"testing"
 
 	"github.com/matryer/is"
 )
-
-func TestDenylistCreate(t *testing.T) {
-	c := is.New(t)
-
-	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
-		w.WriteHeader(http.StatusNoContent)
-		_, err := w.Write([]byte(""))
-		c.NoErr(err)
-	}))
-
-	client, err := New("k", WithBaseURL(ts.URL))
-	c.NoErr(err)
-
-	ctx := context.Background()
-	request := &CreateDenylistRequest{
-		ProfileID: "abc123",
-		Denylist: []*DenylistEntry{
-			{
-				ID:     "whatsapp.net",
-				Active: true,
-			},
-			{
-				ID:     "apple.com",
-				Active: false,
-			},
-		},
-	}
-	err = client.Denylist.Create(ctx, request)
-
-	c.NoErr(err)
-}
 
 func TestDenylistGet(t *testing.T) {
 	c := is.New(t)
@@ -63,41 +33,16 @@ func TestDenylistGet(t *testing.T) {
 	want := []*DenylistEntry{
 		{
 			ID:     "whatsapp.net",
-			Active: true,
+			Active: new(true),
 		},
 		{
 			ID:     "apple.com",
-			Active: false,
+			Active: new(false),
 		},
 	}
 
 	c.NoErr(err)
 	c.Equal(list, want)
-}
-
-func TestDenylistUpdate(t *testing.T) {
-	c := is.New(t)
-
-	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
-		w.WriteHeader(http.StatusNoContent)
-		_, err := w.Write([]byte(""))
-		c.NoErr(err)
-	}))
-
-	client, err := New("k", WithBaseURL(ts.URL))
-	c.NoErr(err)
-
-	ctx := context.Background()
-	request := &UpdateDenylistRequest{
-		ProfileID: "abc123",
-		ID:        "apple.com",
-		Denylist: &DenylistEntry{
-			Active: true,
-		},
-	}
-	err = client.Denylist.Update(ctx, request)
-
-	c.NoErr(err)
 }
 
 func TestDenylistDelete(t *testing.T) {
@@ -162,4 +107,34 @@ func TestDenylistAdd(t *testing.T) {
 	})
 
 	c.NoErr(err)
+}
+
+func TestDenylistWrites(t *testing.T) {
+	t.Run("create", func(t *testing.T) {
+		c := is.New(t)
+		client, got := recordServer(t, "")
+		entries := func() []*DenylistEntry { return []*DenylistEntry{{ID: "zip"}} }
+		e := entries()
+
+		err := client.Denylist.Create(t.Context(), &CreateDenylistRequest{ProfileID: "abc123", Denylist: e})
+		c.NoErr(err)
+		c.Equal(got.method, "PUT")
+		c.Equal(got.path, "/profiles/abc123/denylist")
+		c.Equal(decodeJSON(t, got.body), decodeJSON(t, `[{"id":"zip"}]`))
+		c.True(reflect.DeepEqual(e, entries()))
+	})
+
+	t.Run("update", func(t *testing.T) {
+		c := is.New(t)
+		client, got := recordServer(t, "")
+		entry := func() *DenylistEntry { return &DenylistEntry{ID: "zip", Active: new(false)} }
+		e := entry()
+
+		err := client.Denylist.Update(t.Context(), &UpdateDenylistRequest{ProfileID: "abc123", ID: "zip", Denylist: e})
+		c.NoErr(err)
+		c.Equal(got.method, "PATCH")
+		c.Equal(got.path, "/profiles/abc123/denylist/zip")
+		c.Equal(decodeJSON(t, got.body), decodeJSON(t, `{"active":false}`))
+		c.True(reflect.DeepEqual(e, entry()))
+	})
 }

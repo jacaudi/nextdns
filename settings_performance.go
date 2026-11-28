@@ -9,11 +9,12 @@ import (
 // settingsPerformanceAPIPath is the HTTP path for the settings performance API.
 const settingsPerformanceAPIPath = "settings/performance"
 
-// SettingsPerformance represents the settings performance of a profile.
+// SettingsPerformance represents the settings performance of a profile. A
+// nil field is not sent, so Update keeps the server's value.
 type SettingsPerformance struct {
-	ECS             bool `json:"ecs"`
-	CacheBoost      bool `json:"cacheBoost"`
-	CNAMEFlattening bool `json:"cnameFlattening"`
+	ECS             *bool `json:"ecs,omitempty"`
+	CacheBoost      *bool `json:"cacheBoost,omitempty"`
+	CNAMEFlattening *bool `json:"cnameFlattening,omitempty"`
 }
 
 // GetSettingsPerformanceRequest encapsulates the request for getting the settings performance of a profile.

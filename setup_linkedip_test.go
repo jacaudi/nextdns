@@ -1,77 +1,29 @@
 package nextdns
 
 import (
-	"context"
-	"net/http"
-	"net/http/httptest"
+	"reflect"
 	"testing"
 
 	"github.com/matryer/is"
 )
 
-func TestSetupLinkedIpGet(t *testing.T) {
+func TestSetupLinkedIP(t *testing.T) {
 	c := is.New(t)
+	client, got := recordServer(t, `{"data":{"servers":["192.0.2.10"],"ip":null,"ddns":null,"updateToken":"token0"}}`)
 
-	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
-		w.WriteHeader(http.StatusOK)
-		out := `
-{
-	"data": {
-		"servers": [
-			"1.1.1.1",
-			"2.2.2.2"
-		],
-		"ip": "1.2.3.4",
-		"ddns": null,
-		"updateToken": "fobar"
+	linked, err := client.SetupLinkedIP.Get(t.Context(), &GetSetupLinkedIPRequest{ProfileID: "abc123"})
+	c.NoErr(err)
+	c.True(linked.DDNS == nil)
+	c.Equal(linked.IP, "")
+
+	update := func() *SetupLinkedIP {
+		return &SetupLinkedIP{Servers: []string{"192.0.2.10"}, IP: "192.0.2.1", DDNS: new("home.example.com"), UpdateToken: "token0"}
 	}
-}`
-		_, err := w.Write([]byte(out))
-		c.NoErr(err)
-	}))
-
-	client, err := New("k", WithBaseURL(ts.URL))
+	u := update()
+	err = client.SetupLinkedIP.Update(t.Context(), &UpdateSetupLinkedIPRequest{ProfileID: "abc123", SetupLinkedIP: u})
 	c.NoErr(err)
-
-	ctx := context.Background()
-
-	get, err := client.SetupLinkedIP.Get(ctx, &GetSetupLinkedIPRequest{
-		ProfileID: "abc123",
-	})
-	want := &SetupLinkedIP{
-		Servers: []string{
-			"1.1.1.1",
-			"2.2.2.2",
-		},
-		IP:          "1.2.3.4",
-		DDNS:        "",
-		UpdateToken: "fobar",
-	}
-
-	c.NoErr(err)
-	c.Equal(get, want)
-}
-
-func TestSetupLinkedIpUpdate(t *testing.T) {
-	c := is.New(t)
-
-	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
-		w.WriteHeader(http.StatusNoContent)
-		_, err := w.Write([]byte(""))
-		c.NoErr(err)
-	}))
-
-	client, err := New("k", WithBaseURL(ts.URL))
-	c.NoErr(err)
-
-	ctx := context.Background()
-	request := &UpdateSetupLinkedIPRequest{
-		ProfileID: "abc123",
-		SetupLinkedIP: &SetupLinkedIP{
-			DDNS: "foobar.no-ip.org",
-		},
-	}
-	err = client.SetupLinkedIP.Update(ctx, request)
-
-	c.NoErr(err)
+	c.Equal(got.method, "PATCH")
+	c.Equal(got.path, "/profiles/abc123/setup/linkedip")
+	c.Equal(decodeJSON(t, got.body), decodeJSON(t, `{"ddns":"home.example.com"}`))
+	c.True(reflect.DeepEqual(u, update()))
 }

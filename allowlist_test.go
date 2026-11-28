@@ -4,41 +4,11 @@ import (
 	"context"
 	"net/http"
 	"net/http/httptest"
+	"reflect"
 	"testing"
 
 	"github.com/matryer/is"
 )
-
-func TestAllowlistCreate(t *testing.T) {
-	c := is.New(t)
-
-	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
-		w.WriteHeader(http.StatusNoContent)
-		_, err := w.Write([]byte(""))
-		c.NoErr(err)
-	}))
-
-	client, err := New("k", WithBaseURL(ts.URL))
-	c.NoErr(err)
-
-	ctx := context.Background()
-	request := &CreateAllowlistRequest{
-		ProfileID: "abc123",
-		Allowlist: []*AllowlistEntry{
-			{
-				ID:     "duckduckgo.com",
-				Active: true,
-			},
-			{
-				ID:     "google.com",
-				Active: false,
-			},
-		},
-	}
-	err = client.Allowlist.Create(ctx, request)
-
-	c.NoErr(err)
-}
 
 func TestAllowlistGet(t *testing.T) {
 	c := is.New(t)
@@ -61,41 +31,16 @@ func TestAllowlistGet(t *testing.T) {
 	want := []*AllowlistEntry{
 		{
 			ID:     "google.com",
-			Active: false,
+			Active: new(false),
 		},
 		{
 			ID:     "duckduckgo.com",
-			Active: true,
+			Active: new(true),
 		},
 	}
 
 	c.NoErr(err)
 	c.Equal(list, want)
-}
-
-func TestAllowlistUpdate(t *testing.T) {
-	c := is.New(t)
-
-	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
-		w.WriteHeader(http.StatusNoContent)
-		_, err := w.Write([]byte(""))
-		c.NoErr(err)
-	}))
-
-	client, err := New("k", WithBaseURL(ts.URL))
-	c.NoErr(err)
-
-	ctx := context.Background()
-	request := &UpdateAllowlistRequest{
-		ProfileID: "abc123",
-		ID:        "duckduckgo.com",
-		Allowlist: &AllowlistEntry{
-			Active: true,
-		},
-	}
-	err = client.Allowlist.Update(ctx, request)
-
-	c.NoErr(err)
 }
 
 func TestAllowlistDelete(t *testing.T) {
@@ -150,4 +95,34 @@ func TestAllowlistAdd(t *testing.T) {
 	})
 
 	c.NoErr(err)
+}
+
+func TestAllowlistWrites(t *testing.T) {
+	t.Run("create", func(t *testing.T) {
+		c := is.New(t)
+		client, got := recordServer(t, "")
+		entries := func() []*AllowlistEntry { return []*AllowlistEntry{{ID: "zip"}} }
+		e := entries()
+
+		err := client.Allowlist.Create(t.Context(), &CreateAllowlistRequest{ProfileID: "abc123", Allowlist: e})
+		c.NoErr(err)
+		c.Equal(got.method, "PUT")
+		c.Equal(got.path, "/profiles/abc123/allowlist")
+		c.Equal(decodeJSON(t, got.body), decodeJSON(t, `[{"id":"zip"}]`))
+		c.True(reflect.DeepEqual(e, entries()))
+	})
+
+	t.Run("update", func(t *testing.T) {
+		c := is.New(t)
+		client, got := recordServer(t, "")
+		entry := func() *AllowlistEntry { return &AllowlistEntry{ID: "zip", Active: new(false)} }
+		e := entry()
+
+		err := client.Allowlist.Update(t.Context(), &UpdateAllowlistRequest{ProfileID: "abc123", ID: "zip", Allowlist: e})
+		c.NoErr(err)
+		c.Equal(got.method, "PATCH")
+		c.Equal(got.path, "/profiles/abc123/allowlist/zip")
+		c.Equal(decodeJSON(t, got.body), decodeJSON(t, `{"active":false}`))
+		c.True(reflect.DeepEqual(e, entry()))
+	})
 }

@@ -467,7 +467,7 @@ func TestHandleResponseTreats2xxAsErrorOnlyWithTopLevelErrors(t *testing.T) {
 				return
 			}
 			c.NoErr(err)
-			c.Equal(profile.Name, "errors")
+			c.Equal(*profile.Name, "errors")
 		})
 	}
 }
