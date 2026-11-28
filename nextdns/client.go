@@ -326,7 +326,7 @@ func (c *Client) handleResponse(res *http.Response, v interface{}) error {
 
 	// If the response is not a 200, then we need to handle the error.
 	// TODO(jacaudi): Report the behavior to NextDNS, but there are errors that return HTTP 200 ("duplicate" case). See https://github.com/jacaudi/nextdns-go/issues/8
-	if res.StatusCode >= http.StatusBadRequest || strings.Contains(string(out), "\"errors\"") {
+	if res.StatusCode >= http.StatusBadRequest || hasTopLevelErrors(out) {
 		return c.errorFromBytes(res.StatusCode, out)
 	}
 
@@ -360,6 +360,15 @@ func (c *Client) handleResponse(res *http.Response, v interface{}) error {
 	return nil
 }
 
+// hasTopLevelErrors reports whether a body carries a non-empty top-level
+// "errors" array; a key or value named "errors" deeper in the body does not count.
+func hasTopLevelErrors(body []byte) bool {
+	var probe struct {
+		Errors []json.RawMessage `json:"errors"`
+	}
+	return json.Unmarshal(body, &probe) == nil && len(probe.Errors) > 0
+}
+
 // parseErrorResponse reads an *http.Response whose body is expected to be a
 // NextDNS error payload, attempts to decode the JSON into *Error, and returns
 // the typed error (falling back to a generic status-code error if the body is
@@ -371,7 +380,7 @@ func (c *Client) handleResponse(res *http.Response, v interface{}) error {
 // goes through errorFromBytes directly because it has already read the body.
 //
 // Note: does NOT assume res.StatusCode >= 400. handleResponse also routes 200
-// responses whose body contains "\"errors\"" through here (see the NextDNS
+// responses whose body has a top-level "errors" array through here (see the NextDNS
 // "duplicate" quirk), and callers that detect a failure by content-type or
 // other heuristic may legitimately invoke this on a 2xx status.
 func (c *Client) parseErrorResponse(res *http.Response) error {
@@ -388,10 +397,12 @@ func (c *Client) parseErrorResponse(res *http.Response) error {
 //
 // Behavior:
 //   - 5xx: short-circuit to ErrorTypeServiceError without decoding the body.
-//   - Otherwise: decode body as *ErrorResponse. JSON syntax errors return
-//     ErrorTypeMalformed; other Unmarshal errors surface unwrapped.
 //   - Status → ErrorType mapping: 403 → Authentication, 404 → NotFound,
-//     everything else → Request.
+//     everything else → Request. The status decides, so a non-JSON body
+//     (the API sends text/plain "Forbidden") keeps its meaning.
+//   - Otherwise: decode body as *ErrorResponse. A JSON syntax error keeps the
+//     status type for 403/404 and returns ErrorTypeMalformed otherwise;
+//     other Unmarshal errors surface unwrapped.
 //
 // The meta map carries the raw body and status text (and, on syntax error,
 // the json.SyntaxError text) to aid debugging.
@@ -410,24 +421,6 @@ func (c *Client) errorFromBytes(statusCode int, body []byte) error {
 		}
 	}
 
-	// Tries to handle the error response body from the NextDNS API,
-	// encapsulated in a client error.
-	errorRes := &ErrorResponse{}
-	err := json.Unmarshal(body, errorRes)
-	if err != nil {
-		var jsonErr *json.SyntaxError
-		if errors.As(err, &jsonErr) {
-			meta["err"] = jsonErr.Error()
-			return &Error{
-				Type:    ErrorTypeMalformed,
-				Message: errMalformedErrorBody,
-				Errors:  nil,
-				Meta:    meta,
-			}
-		}
-		return err
-	}
-
 	// Sets custom error messages for the client based on the HTTP status code.
 	var errType ErrorType
 
@@ -438,6 +431,27 @@ func (c *Client) errorFromBytes(statusCode int, body []byte) error {
 		errType = ErrorTypeNotFound
 	default:
 		errType = ErrorTypeRequest
+	}
+
+	// Tries to handle the error response body from the NextDNS API,
+	// encapsulated in a client error.
+	errorRes := &ErrorResponse{}
+	err := json.Unmarshal(body, errorRes)
+	if err != nil {
+		var jsonErr *json.SyntaxError
+		if errors.As(err, &jsonErr) {
+			meta["err"] = jsonErr.Error()
+			if errType == ErrorTypeRequest {
+				errType = ErrorTypeMalformed
+			}
+			return &Error{
+				Type:    errType,
+				Message: errMalformedErrorBody,
+				Errors:  nil,
+				Meta:    meta,
+			}
+		}
+		return err
 	}
 
 	// Returns the error response from the NextDNS API encapsulated in a client error.
