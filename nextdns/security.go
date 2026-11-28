@@ -29,9 +29,11 @@ type Security struct {
 	DDNS    bool `json:"ddns"`
 	Parking bool `json:"parking"`
 	// Deprecated: use Settings.Csam; this legacy alias reads and writes the
-	// same value. A request that sends both with different values gets 400
-	// conflictingCsamValues, so when you set Settings.Csam in a profile
-	// Create or Update, set this field to the same value.
+	// same value. It is a plain bool, so every Security.Update, and every
+	// profile Create or Update that includes Security, sends it: set it to
+	// the CSAM state you want, or the write switches CSAM blocking off. A
+	// request that also sends Settings.Csam with a different value gets 400
+	// conflictingCsamValues.
 	Csam bool `json:"csam"`
 	// Deprecated: manual TLD blocking is deprecated and its catalog frozen;
 	// block a TLD with a Denylist entry instead. The API lists here the

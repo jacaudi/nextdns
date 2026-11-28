@@ -89,6 +89,8 @@ client.SecurityTlds.Add(ctx, &nextdns.AddSecurityTldsRequest{
 })
 ```
 
+`SecurityTlds` is deprecated since v0.15.0 (the API deprecated manual TLD blocking); block a TLD with a `Denylist` entry instead.
+
 ## 7. HTTP client default changed
 
 The default `*http.Client` now has:
@@ -117,6 +119,6 @@ These are additive — no v0 code breaks:
 - `Logs.Download`, `Logs.DownloadURL`, `Logs.Stream` (with `LogEntry.ID` for SSE event tracking and `io.EOF` signalling a clean end of stream).
 - 7 new analytics endpoint families.
 - `Delete` on parental-control services and categories.
-- `WithRateLimitObserver`.
+- `WithRateLimitObserver` (deprecated since v0.15.0: NextDNS sends no rate-limit headers).
 
 See [CHANGELOG.md](../CHANGELOG.md) for the complete list (written by release-please in each release PR, for releases after v0.14.1); earlier releases are listed on [GitHub Releases](https://github.com/jacaudi/nextdns-go/releases).
