@@ -31,3 +31,7 @@
 
 # Git worktrees
 .worktrees/
+
+# Built linters and Task checksums (task gcl:build)
+/bin/
+/.task/
