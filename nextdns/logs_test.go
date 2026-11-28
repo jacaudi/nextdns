@@ -234,7 +234,8 @@ func TestLogsDownloadURL(t *testing.T) {
 		c.Equal(r.URL.Query().Get("redirect"), "0")
 
 		w.WriteHeader(http.StatusOK)
-		_, _ = w.Write([]byte(`{"url": "https://files.nextdns.io/abc.csv"}`))
+		// Live shape: the URL is wrapped in "data" like every other response.
+		_, _ = w.Write([]byte(`{"data":{"url":"https://api.nextdns.io/logs/abc123/token"}}`))
 	}))
 	defer ts.Close()
 
@@ -243,7 +244,7 @@ func TestLogsDownloadURL(t *testing.T) {
 
 	resp, err := client.Logs.DownloadURL(context.Background(), &DownloadLogsRequest{ProfileID: "abc123"})
 	c.NoErr(err)
-	c.Equal(resp.URL, "https://files.nextdns.io/abc.csv")
+	c.Equal(resp.URL, "https://api.nextdns.io/logs/abc123/token")
 }
 
 func TestLogsStream(t *testing.T) {
