@@ -1,7 +1,6 @@
-// Deprecated: use github.com/jacaudi/nextdns
-module github.com/jacaudi/nextdns-go
+module github.com/jacaudi/nextdns
 
-go 1.23
+go 1.27.0
 
 toolchain go1.27.4
 

@@ -19,7 +19,7 @@ import (
 	"os/signal"
 	"syscall"
 
-	"github.com/jacaudi/nextdns-go/nextdns"
+	"github.com/jacaudi/nextdns"
 )
 
 func main() {
