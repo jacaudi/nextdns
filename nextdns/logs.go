@@ -293,13 +293,15 @@ func (s *logsService) DownloadURL(ctx context.Context, request *DownloadLogsRequ
 		return nil, fmt.Errorf("error creating request to get logs download URL: %w", err)
 	}
 
-	response := DownloadLogsURLResponse{}
+	var response struct {
+		Data DownloadLogsURLResponse `json:"data"`
+	}
 	err = s.client.do(ctx, req, &response)
 	if err != nil {
 		return nil, fmt.Errorf("error making request to get logs download URL: %w", err)
 	}
 
-	return &response, nil
+	return &response.Data, nil
 }
 
 // Stream consumes the SSE event stream from /logs/stream.
