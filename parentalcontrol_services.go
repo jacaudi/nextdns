@@ -68,17 +68,7 @@ func (s *ParentalControlServicesService) Create(ctx context.Context, request *Cr
 		return fmt.Errorf("create parental control services: %w", errNilRequest)
 	}
 	path := fmt.Sprintf("%s/%s", profileAPIPath(request.ProfileID), parentalControlServicesAPIPath)
-	req, err := s.client.newRequest(ctx, http.MethodPut, path, nil, writeForms(request.ParentalControlServices, (*ParentalControlServiceEntry).forWrite))
-	if err != nil {
-		return fmt.Errorf("create parental control services: %w", err)
-	}
-
-	err = s.client.do(req, &parentalControlServicesResponse{})
-	if err != nil {
-		return fmt.Errorf("create parental control services: %w", err)
-	}
-
-	return nil
+	return s.client.call(ctx, "create parental control services", apiRequest{method: http.MethodPut, path: path, body: writeForms(request.ParentalControlServices, (*ParentalControlServiceEntry).forWrite)}, &parentalControlServicesResponse{})
 }
 
 // List returns a parental control services list.
@@ -87,15 +77,9 @@ func (s *ParentalControlServicesService) List(ctx context.Context, request *List
 		return nil, fmt.Errorf("list parental control services: %w", errNilRequest)
 	}
 	path := fmt.Sprintf("%s/%s", profileAPIPath(request.ProfileID), parentalControlServicesAPIPath)
-	req, err := s.client.newRequest(ctx, http.MethodGet, path, nil, nil)
-	if err != nil {
-		return nil, fmt.Errorf("list parental control services: %w", err)
-	}
-
 	var response parentalControlServicesResponse
-	err = s.client.do(req, &response)
-	if err != nil {
-		return nil, fmt.Errorf("list parental control services: %w", err)
+	if err := s.client.call(ctx, "list parental control services", apiRequest{method: http.MethodGet, path: path}, &response); err != nil {
+		return nil, err
 	}
 
 	return response.ParentalControlServices, nil
@@ -111,17 +95,7 @@ func (s *ParentalControlServicesService) Update(ctx context.Context, request *Up
 	if body != nil {
 		body.ID = "" // the path carries it
 	}
-	req, err := s.client.newRequest(ctx, http.MethodPatch, path, nil, body)
-	if err != nil {
-		return fmt.Errorf("update parental control services: %w", err)
-	}
-
-	err = s.client.do(req, nil)
-	if err != nil {
-		return fmt.Errorf("update parental control services: %w", err)
-	}
-
-	return nil
+	return s.client.call(ctx, "update parental control services", apiRequest{method: http.MethodPatch, path: path, body: body}, nil)
 }
 
 // Delete removes a single parental control service entry.
@@ -130,17 +104,7 @@ func (s *ParentalControlServicesService) Delete(ctx context.Context, request *De
 		return fmt.Errorf("delete parental control services: %w", errNilRequest)
 	}
 	path := fmt.Sprintf("%s/%s", profileAPIPath(request.ProfileID), parentalControlServicesIDAPIPath(request.ID))
-	req, err := s.client.newRequest(ctx, http.MethodDelete, path, nil, nil)
-	if err != nil {
-		return fmt.Errorf("delete parental control services: %w", err)
-	}
-
-	err = s.client.do(req, nil)
-	if err != nil {
-		return fmt.Errorf("delete parental control services: %w", err)
-	}
-
-	return nil
+	return s.client.call(ctx, "delete parental control services", apiRequest{method: http.MethodDelete, path: path}, nil)
 }
 
 // parentalControlServicesIDAPIPath returns the HTTP path for the parental control services API.

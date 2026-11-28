@@ -65,15 +65,9 @@ func (s *RewritesService) Create(ctx context.Context, request *CreateRewritesReq
 	}
 	path := fmt.Sprintf("%s/%s", profileAPIPath(request.ProfileID), rewritesAPIPath)
 
-	req, err := s.client.newRequest(ctx, http.MethodPost, path, nil, request.Rewrites.forWrite())
-	if err != nil {
-		return "", fmt.Errorf("create rewrites: %w", err)
-	}
-
 	response := &createRewritesResponse{}
-	err = s.client.do(req, &response)
-	if err != nil {
-		return "", fmt.Errorf("create rewrites: %w", err)
+	if err := s.client.call(ctx, "create rewrites", apiRequest{method: http.MethodPost, path: path, body: request.Rewrites.forWrite()}, &response); err != nil {
+		return "", err
 	}
 
 	return response.Rewrites.ID, nil
@@ -85,15 +79,9 @@ func (s *RewritesService) List(ctx context.Context, request *ListRewritesRequest
 		return nil, fmt.Errorf("list rewrites: %w", errNilRequest)
 	}
 	path := fmt.Sprintf("%s/%s", profileAPIPath(request.ProfileID), rewritesAPIPath)
-	req, err := s.client.newRequest(ctx, http.MethodGet, path, nil, nil)
-	if err != nil {
-		return nil, fmt.Errorf("list rewrites: %w", err)
-	}
-
 	var response rewritesResponse
-	err = s.client.do(req, &response)
-	if err != nil {
-		return nil, fmt.Errorf("list rewrites: %w", err)
+	if err := s.client.call(ctx, "list rewrites", apiRequest{method: http.MethodGet, path: path}, &response); err != nil {
+		return nil, err
 	}
 
 	return response.Rewrites, nil
@@ -105,17 +93,7 @@ func (s *RewritesService) Delete(ctx context.Context, request *DeleteRewritesReq
 		return fmt.Errorf("delete rewrites: %w", errNilRequest)
 	}
 	path := fmt.Sprintf("%s/%s", profileAPIPath(request.ProfileID), rewritesIDAPIPath(request.ID))
-	req, err := s.client.newRequest(ctx, http.MethodDelete, path, nil, nil)
-	if err != nil {
-		return fmt.Errorf("delete rewrites: %w", err)
-	}
-
-	err = s.client.do(req, nil)
-	if err != nil {
-		return fmt.Errorf("delete rewrites: %w", err)
-	}
-
-	return err
+	return s.client.call(ctx, "delete rewrites", apiRequest{method: http.MethodDelete, path: path}, nil)
 }
 
 // rewritesIDAPIPath returns the HTTP path for the rewrites API.

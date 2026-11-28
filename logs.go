@@ -177,15 +177,9 @@ func (s *LogsService) Get(ctx context.Context, request *GetLogsRequest) (*LogsRe
 	path := logsPath(request.ProfileID)
 	query := buildLogsQuery(request.Options)
 
-	req, err := s.client.newRequest(ctx, http.MethodGet, path, query, nil)
-	if err != nil {
-		return nil, fmt.Errorf("get logs: %w", err)
-	}
-
 	var response logsResponse
-	err = s.client.do(req, &response)
-	if err != nil {
-		return nil, fmt.Errorf("get logs: %w", err)
+	if err := s.client.call(ctx, "get logs", apiRequest{method: http.MethodGet, path: path, query: query}, &response); err != nil {
+		return nil, err
 	}
 
 	return &LogsResponse{
@@ -202,17 +196,7 @@ func (s *LogsService) Clear(ctx context.Context, request *ClearLogsRequest) erro
 	}
 	path := logsPath(request.ProfileID)
 
-	req, err := s.client.newRequest(ctx, http.MethodDelete, path, nil, nil)
-	if err != nil {
-		return fmt.Errorf("clear logs: %w", err)
-	}
-
-	err = s.client.do(req, nil)
-	if err != nil {
-		return fmt.Errorf("clear logs: %w", err)
-	}
-
-	return nil
+	return s.client.call(ctx, "clear logs", apiRequest{method: http.MethodDelete, path: path}, nil)
 }
 
 // Download fetches the CSV log archive, following the 302 redirect.
@@ -261,17 +245,13 @@ func (s *LogsService) DownloadURL(ctx context.Context, request *DownloadLogsRequ
 	query := url.Values{}
 	query.Set("redirect", "0")
 
-	req, err := s.client.newRequest(ctx, http.MethodGet, path, query, nil)
-	if err != nil {
-		return nil, fmt.Errorf("get logs download url: %w", err)
-	}
-
 	var response struct {
 		Data DownloadLogsURLResponse `json:"data"`
 	}
-	err = s.client.send(req, &response, false) // the body's URL carries the download token
-	if err != nil {
-		return nil, fmt.Errorf("get logs download url: %w", err)
+	// redactResponse: the body's URL carries the download token.
+	r := apiRequest{method: http.MethodGet, path: path, query: query, redactResponse: true}
+	if err := s.client.call(ctx, "get logs download url", r, &response); err != nil {
+		return nil, err
 	}
 
 	return &response.Data, nil
