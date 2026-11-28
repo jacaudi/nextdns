@@ -15,6 +15,9 @@ type Privacy struct {
 	Natives           []*PrivacyNatives    `json:"natives,omitempty"`
 	DisguisedTrackers bool                 `json:"disguisedTrackers"`
 	AllowAffiliate    bool                 `json:"allowAffiliate"`
+	// RotatingAdDomains is returned by the API but not yet in its docs. nil
+	// leaves the setting unchanged on Update.
+	RotatingAdDomains *bool `json:"rotatingAdDomains,omitempty"`
 }
 
 // UpdatePrivacyRequest encapsulates the request for updating the privacy settings of a profile.
