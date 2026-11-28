@@ -428,3 +428,74 @@ func TestDeleteSendsContentType(t *testing.T) {
 	c.NoErr(err)
 	c.Equal(seenCT, "application/json")
 }
+
+// handleResponse classifies errors by HTTP status first, so a non-JSON error
+// body (the API sends text/plain "Forbidden" for endpoints an API key cannot
+// use) keeps its auth / not-found meaning.
+func TestHandleResponseClassifiesNonJSONErrorsByStatus(t *testing.T) {
+	tests := []struct {
+		name   string
+		status int
+		check  func(error) bool
+	}{
+		{"403 text/plain is an auth error", http.StatusForbidden, IsAuthError},
+		{"404 text/plain is not found", http.StatusNotFound, IsNotFound},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			c := is.New(t)
+
+			ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+				w.Header().Set("Content-Type", "text/plain")
+				w.WriteHeader(tt.status)
+				_, _ = w.Write([]byte(http.StatusText(tt.status)))
+			}))
+			defer ts.Close()
+
+			client, err := New(WithBaseURL(ts.URL))
+			c.NoErr(err)
+
+			_, err = client.Profiles.Get(context.Background(), &GetProfileRequest{ProfileID: "abc"})
+			c.True(tt.check(err))
+
+			var apiErr *Error
+			c.True(errors.As(err, &apiErr))
+			c.True(apiErr.Meta["err"] != "") // the decode failure is still recorded
+		})
+	}
+}
+
+// A 2xx body is an error only when it has a top-level "errors" key (the API
+// answers some duplicates with 200 and an errors array).
+func TestHandleResponseTreats2xxAsErrorOnlyWithTopLevelErrors(t *testing.T) {
+	tests := []struct {
+		name    string
+		body    string
+		wantErr bool
+	}{
+		{"top-level errors", `{"errors":[{"code":"duplicate"}]}`, true},
+		{"errors only as a value", `{"data":{"id":"abc","name":"errors","fingerprint":"fp1"}}`, false},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			c := is.New(t)
+
+			ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+				w.WriteHeader(http.StatusOK)
+				_, _ = w.Write([]byte(tt.body))
+			}))
+			defer ts.Close()
+
+			client, err := New(WithBaseURL(ts.URL))
+			c.NoErr(err)
+
+			profile, err := client.Profiles.Get(context.Background(), &GetProfileRequest{ProfileID: "abc"})
+			if tt.wantErr {
+				c.True(IsDuplicateError(err))
+				return
+			}
+			c.NoErr(err)
+			c.Equal(profile.Name, "errors")
+		})
+	}
+}
