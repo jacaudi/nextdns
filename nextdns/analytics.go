@@ -58,45 +58,73 @@ type AnalyticsTimeSeriesEntry struct {
 
 // analyticsRowKey holds the family-specific keys analytics rows send instead of "id".
 type analyticsRowKey struct {
-	Status  string      `json:"status"`
-	Domain  string      `json:"domain"`
-	Type    json.Number `json:"type"`
-	IP      string      `json:"ip"`
-	Code    string      `json:"code"`
-	Company string      `json:"company"`
+	Status  string          `json:"status"`
+	Domain  string          `json:"domain"`
+	Type    json.RawMessage `json:"type"` // an int for queryTypes; raw so no other shape can fail the decode
+	IP      string          `json:"ip"`
+	Code    string          `json:"code"`
+	Company string          `json:"company"`
 }
 
 func (k analyticsRowKey) id() string {
-	return cmp.Or(k.Status, k.Domain, k.Type.String(), k.IP, k.Code, k.Company)
+	var typ string
+	if json.Unmarshal(k.Type, &typ) != nil { // not a JSON string, so a number (or absent)
+		typ = string(k.Type)
+	}
+	return cmp.Or(k.Status, k.Domain, typ, k.IP, k.Code, k.Company)
 }
 
-// UnmarshalJSON decodes a row and fills ID from the family's own key.
-func (e *AnalyticsEntry) UnmarshalJSON(b []byte) error {
-	type entry AnalyticsEntry // drops this method, so the decode below does not recurse
-	var row struct {
-		entry
+// analyticsRows and analyticsSeriesRows decode response rows and fill ID from
+// each family's key. The decoding lives on these unexported types, not on
+// AnalyticsEntry, so it never takes over a caller's struct that embeds an entry.
+type (
+	analyticsRows       []*AnalyticsEntry
+	analyticsSeriesRows []*AnalyticsTimeSeriesEntry
+)
+
+// UnmarshalJSON implements json.Unmarshaler.
+func (r *analyticsRows) UnmarshalJSON(b []byte) error {
+	var rows []*struct {
+		AnalyticsEntry
 		analyticsRowKey
 	}
-	if err := json.Unmarshal(b, &row); err != nil {
+	if err := json.Unmarshal(b, &rows); err != nil {
 		return err
 	}
-	*e = AnalyticsEntry(row.entry)
-	e.ID = cmp.Or(e.ID, row.id())
+	if rows == nil { // "data": null
+		*r = nil
+		return nil
+	}
+	*r = make(analyticsRows, len(rows))
+	for i, row := range rows {
+		if row != nil {
+			row.ID = cmp.Or(row.ID, row.id())
+			(*r)[i] = &row.AnalyticsEntry
+		}
+	}
 	return nil
 }
 
-// UnmarshalJSON decodes a row and fills ID from the family's own key.
-func (e *AnalyticsTimeSeriesEntry) UnmarshalJSON(b []byte) error {
-	type entry AnalyticsTimeSeriesEntry // drops this method, so the decode below does not recurse
-	var row struct {
-		entry
+// UnmarshalJSON implements json.Unmarshaler.
+func (r *analyticsSeriesRows) UnmarshalJSON(b []byte) error {
+	var rows []*struct {
+		AnalyticsTimeSeriesEntry
 		analyticsRowKey
 	}
-	if err := json.Unmarshal(b, &row); err != nil {
+	if err := json.Unmarshal(b, &rows); err != nil {
 		return err
 	}
-	*e = AnalyticsTimeSeriesEntry(row.entry)
-	e.ID = cmp.Or(e.ID, row.id())
+	if rows == nil { // "data": null
+		*r = nil
+		return nil
+	}
+	*r = make(analyticsSeriesRows, len(rows))
+	for i, row := range rows {
+		if row != nil {
+			row.ID = cmp.Or(row.ID, row.id())
+			(*r)[i] = &row.AnalyticsTimeSeriesEntry
+		}
+	}
 	return nil
 }
 
@@ -113,7 +141,7 @@ type AnalyticsSeriesInfo struct {
 
 // analyticsResponse is the internal response wrapper for standard analytics.
 type analyticsResponse struct {
-	Data []*AnalyticsEntry `json:"data"`
+	Data analyticsRows `json:"data"`
 	Meta struct {
 		Pagination AnalyticsPagination `json:"pagination"`
 	} `json:"meta"`
@@ -121,7 +149,7 @@ type analyticsResponse struct {
 
 // analyticsTimeSeriesResponse is the internal response wrapper for time series analytics.
 type analyticsTimeSeriesResponse struct {
-	Data []*AnalyticsTimeSeriesEntry `json:"data"`
+	Data analyticsSeriesRows `json:"data"`
 	Meta struct {
 		Pagination AnalyticsPagination `json:"pagination"`
 		Series     AnalyticsSeriesInfo `json:"series"`
