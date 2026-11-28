@@ -11,18 +11,14 @@ import (
 	"github.com/matryer/is"
 )
 
-func TestProfilesList(t *testing.T) {
+func TestProfilesListSendsNoQuery(t *testing.T) {
 	c := is.New(t)
 
 	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		c.Equal(r.Method, "GET")
 		c.Equal(r.URL.Path, "/profiles")
-		c.Equal(r.URL.Query().Get("cursor"), "")
-
-		w.WriteHeader(http.StatusOK)
-		// Live shape: each entry carries role, and there is no meta key.
-		resp := `{"data": [{"id": "abc123", "fingerprint": "fp123", "role": "owner", "name": "Profile 1"}]}`
-		_, err := w.Write([]byte(resp))
+		c.Equal(r.URL.RawQuery, "")
+		_, err := w.Write([]byte(`{"data":[{"id":"abc123","fingerprint":"fp0","role":"owner","name":"Home"}]}`))
 		c.NoErr(err)
 	}))
 	defer ts.Close()
@@ -30,44 +26,10 @@ func TestProfilesList(t *testing.T) {
 	client, err := New("k", WithBaseURL(ts.URL))
 	c.NoErr(err)
 
-	ctx := context.Background()
-	response, err := client.Profiles.List(ctx, &ListProfileRequest{})
-
+	response, err := client.Profiles.List(t.Context(), &ListProfileRequest{})
 	c.NoErr(err)
 	c.Equal(len(response.Profiles), 1)
-	c.Equal(response.Profiles[0].ID, "abc123")
-	c.Equal(response.Profiles[0].Name, "Profile 1")
-	c.Equal(response.Profiles[0].Role, ProfileRoleOwner)
-	c.Equal(response.Cursor, "") // /profiles is not paginated
-}
-
-func TestProfilesListWithCursor(t *testing.T) {
-	c := is.New(t)
-
-	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		c.Equal(r.Method, "GET")
-		c.Equal(r.URL.Path, "/profiles")
-		c.Equal(r.URL.Query().Get("cursor"), "page2_cursor")
-
-		w.WriteHeader(http.StatusOK)
-		resp := `{"data": [{"id": "def456", "fingerprint": "fp456", "role": "owner", "name": "Profile 2"}]}`
-		_, err := w.Write([]byte(resp))
-		c.NoErr(err)
-	}))
-	defer ts.Close()
-
-	client, err := New("k", WithBaseURL(ts.URL))
-	c.NoErr(err)
-
-	ctx := context.Background()
-	response, err := client.Profiles.List(ctx, &ListProfileRequest{
-		Cursor: "page2_cursor",
-	})
-
-	c.NoErr(err)
-	c.Equal(len(response.Profiles), 1)
-	c.Equal(response.Profiles[0].ID, "def456")
-	c.Equal(response.Cursor, "") // Empty cursor means no more pages
+	c.Equal(*response.Profiles[0], ProfileSummary{ID: "abc123", Fingerprint: "fp0", Name: "Home", Role: ProfileRoleOwner})
 }
 
 func TestProfilesGet(t *testing.T) {
@@ -117,7 +79,6 @@ func TestProfilesListNilRequest(t *testing.T) {
 
 	c.NoErr(err)
 	c.Equal(len(response.Profiles), 0)
-	c.Equal(response.Cursor, "")
 }
 
 func TestProfilesGetReturnsID(t *testing.T) {
