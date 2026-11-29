@@ -35,14 +35,14 @@ type ParentalControlRecreation struct {
 // ParentalControl represents the parental control settings of a profile. A
 // nil field is not sent, so Update keeps the server's value.
 type ParentalControl struct {
-	// Services replaces the whole list when sent; use ParentalControlServices
-	// to change one entry. A nil or empty slice is not
-	// sent, so it cannot clear the list; remove entries through Client.ParentalControlServices.
-	Services []*ParentalControlServiceEntry `json:"services,omitempty"`
+	// Services replaces the whole list when sent; use ParentalControlServices to
+	// change one entry. A nil slice is not sent; a non-nil empty slice is sent
+	// as [] and clears the list.
+	Services []*ParentalControlServiceEntry `json:"services,omitzero"`
 	// Categories replaces the whole list when sent; use
-	// ParentalControlCategories to change one entry. A nil or empty slice is not
-	// sent, so it cannot clear the list; remove entries through Client.ParentalControlCategories.
-	Categories            []*ParentalControlCategoryEntry `json:"categories,omitempty"`
+	// ParentalControlCategories to change one entry. A nil slice is not sent; a
+	// non-nil empty slice is sent as [] and clears the list.
+	Categories            []*ParentalControlCategoryEntry `json:"categories,omitzero"`
 	Recreation            *ParentalControlRecreation      `json:"recreation,omitempty"`
 	SafeSearch            *bool                           `json:"safeSearch,omitempty"`
 	YoutubeRestrictedMode *bool                           `json:"youtubeRestrictedMode,omitempty"`

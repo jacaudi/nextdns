@@ -116,7 +116,7 @@ JSON keys are unchanged. A renamed type keeps its other fields and methods under
 
 ## 6. Pointer fields and `new(v)`
 
-Every writable scalar in a request body is a pointer with `omitempty` (`*bool`, `*string`, typed-enum pointers); nested structs and slices are pointers or slices. Write values with Go's `new(expr)`:
+Every writable scalar in a request body is a pointer with `omitempty` (`*bool`, `*string`, typed-enum pointers); nested structs are pointers, and list slices use `omitzero` (section 7). Write values with Go's `new(expr)`:
 
 ```go
 err := client.Security.Update(ctx, &nextdns.UpdateSecurityRequest{
@@ -130,7 +130,7 @@ Read with a nil check: `if s.NRD != nil && *s.NRD { … }`. IDs stay plain `stri
 ## 7. Create and update semantics
 
 - An omitted (nil) field is not sent. On `Update` the server keeps its value; on `Create` it applies its default. v0 sent unset `bool`s as `false`, which switched protections off.
-- A slice inside an object update (`Profile.Denylist`, `Allowlist`) replaces the whole list. Change one entry through `Client.Denylist` or `Client.Allowlist`. A nil or empty slice is not sent, so it cannot clear the list; remove entries through the child service (`Client.Denylist`, `Client.Allowlist`; for `Privacy.Blocklists`/`Natives` and `ParentalControl.Services`/`Categories`, `Client.PrivacyBlocklists`, `Client.PrivacyNatives`, `Client.ParentalControlServices`, `Client.ParentalControlCategories`).
+- A slice inside an object update or create (`Profile.Denylist`/`Allowlist`, `CreateProfileRequest.Denylist`/`Allowlist`, `Privacy.Blocklists`/`Natives`, `ParentalControl.Services`/`Categories`) replaces the whole list. A nil slice is not sent, so the server keeps the list; a non-nil empty slice (`[]*nextdns.DenylistEntry{}`) is sent as `[]` and clears it. Change one entry through the child service (`Client.Denylist`, `Client.Allowlist`, `Client.PrivacyBlocklists`, `Client.PrivacyNatives`, `Client.ParentalControlServices`, `Client.ParentalControlCategories`).
 - `Profile.Rewrites` is read-only on `Update` and is never sent: the API rejects rewrites in a profile body (`400 extraneous`, pointer `/rewrites`). `CreateProfileRequest` has no `Rewrites` field. Add and delete rewrites through `Client.Rewrites`.
 - Read-only fields (for example `Profile.ID`, `Fingerprint`, `Rewrites` and `Setup`, every `PrivacyBlocklist` field but `ID`, `ParentalControlServiceEntry.Website`, `Rewrite.ID` and `Type`, every `SetupLinkedIP` field but `DDNS`) are never sent, so a Get → change → Update round trip works. Your value is never modified.
 
