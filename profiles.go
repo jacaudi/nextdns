@@ -177,7 +177,7 @@ func (s *ProfilesService) Get(ctx context.Context, request *GetProfileRequest) (
 	}
 	path := profileAPIPath(request.ProfileID)
 	var response profileResponse
-	if err := s.client.call(ctx, "get profile", apiRequest{method: http.MethodGet, path: path}, &response); err != nil {
+	if err := s.client.call(ctx, "get profile", apiRequest{method: http.MethodGet, path: path, redactResponse: true}, &response); err != nil {
 		return nil, err
 	}
 
