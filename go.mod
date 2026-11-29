@@ -1,3 +1,4 @@
+// Deprecated: use github.com/jacaudi/nextdns
 module github.com/jacaudi/nextdns-go
 
 go 1.23
