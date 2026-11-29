@@ -164,7 +164,7 @@ for _, e := range res.Data { fmt.Println(e.Code, e.Queries) }
 - Errors no longer contain a `*url.Error` (its text carried the full URL). Replace `errors.As(err, &urlErr)` with `errors.As(err, &netErr)` on a `net.Error`, or `errors.Is(err, context.DeadlineExceeded)`; the inner error is still in the chain.
 - Branch with the sentinels: `errors.Is(err, nextdns.ErrNotFound)` (404), `ErrUnauthorized` (403), `ErrDuplicate` (an error detail with code `duplicate`). `IsNotFound`, `IsAuthError`, `IsDuplicateError` and `HasErrorCode` remain.
 - `ErrorResponse.Errors` is `[]ErrorDetail` (was an anonymous struct); each `ErrorDetail.Source` has `Parameter` and `Pointer` (a JSON pointer into the request body).
-- A nil request or an empty, `.` or `..` ID returns an error wrapping `ErrInvalidRequest`. A nil context returns an error instead of panicking.
+- A nil request or an empty, `.` or `..` ID returns an error wrapping `ErrInvalidRequest`. The part of an ID before its first `;` counts, so `;x` and `..;x` are rejected too. A nil context returns an error instead of panicking.
 
 ## 11. `Logs.Stream` end
 
