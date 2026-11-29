@@ -8,7 +8,6 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"reflect"
-	"slices"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -170,9 +169,15 @@ func TestEveryMethodEscapesPathIDs(t *testing.T) {
 			c := is.New(t)
 			got, ok := path.Load().(string)
 			c.True(ok)
-			c.True(strings.HasPrefix(got, "/profiles/%C3%BC%2F..%2F..%2Fx")) // the profile ID stays in one escaped segment
-			segs := strings.Split(got, "/")
-			c.True(!slices.Contains(segs, ".") && !slices.Contains(segs, "..") && !slices.Contains(segs, "x")) // no ID escaped its segment
+			id, _, _ := strings.Cut(strings.TrimPrefix(got, "/profiles/"), "/")
+			c.Equal(id, "%C3%BC%2F..%2F..%2Fx") // the profile ID stays in one escaped segment
+			var escaped []string
+			for seg := range strings.SplitSeq(got, "/") {
+				if seg == "." || seg == ".." || seg == "x" {
+					escaped = append(escaped, seg)
+				}
+			}
+			c.Equal(escaped, []string(nil)) // no ID escaped its segment
 		})
 	}
 }
@@ -262,8 +267,9 @@ func TestRequestErrorNamesMethodAndPath(t *testing.T) {
 		c.NoErr(err)
 
 		_, err = client.Denylist.List(t.Context(), &ListDenylistRequest{ProfileID: "a/b"})
-		c.True(strings.Contains(err.Error(), "/profiles/a%2Fb/")) //nolint:tricorder // errstrcmp: the escaped path in the text is the contract
-		c.True(!strings.Contains(err.Error(), "/profiles/a/b/"))  //nolint:tricorder // errstrcmp: the unescaped path's absence is the contract
+		_, path, _ := strings.Cut(err.Error(), "GET ")
+		path, _, _ = strings.Cut(path, ":")
+		c.Equal(path, "/profiles/a%2Fb/denylist")
 	})
 }
 
