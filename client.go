@@ -166,7 +166,9 @@ func WithBaseURL(baseURL string) ClientOption {
 // debug records at slog.LevelDebug. When unset, the SDK emits nothing.
 //
 // The SDK logs at Debug only, never at Info or above; the caller's handler
-// level decides whether the records are kept.
+// level decides whether the records are kept. Response bodies are logged,
+// except those carrying a secret (the logs download URL, the linked-IP
+// update token), which are logged as "****".
 func WithLogger(logger *slog.Logger) ClientOption {
 	return func(c *Client) error {
 		c.debugLogger = logger
@@ -271,7 +273,8 @@ func New(apiKey Secret, opts ...ClientOption) (*Client, error) {
 }
 
 // apiRequest is one API call: its method, path, optional query and body,
-// and whether the debug log must redact the response body (it carries a secret).
+// and whether the response body must be redacted from the debug log and
+// from errors (it carries a secret, such as the linked-IP update token).
 type apiRequest struct {
 	method, path   string
 	query          url.Values
@@ -292,7 +295,7 @@ func (c *Client) call(ctx context.Context, op string, r apiRequest, out any) err
 }
 
 // send executes req and decodes the response into v; logBody controls
-// whether the debug log records the response body.
+// whether the debug log and a decode error's Meta record the response body.
 func (c *Client) send(req *http.Request, v any, logBody bool) error {
 	res, err := c.client.Do(req)
 	if err != nil {
@@ -352,8 +355,11 @@ func (c *Client) handleResponse(res *http.Response, v any, logBody bool) error {
 
 	// Sets some default additional informations that can be used by the client to debug the error.
 	meta := map[string]string{
-		"body":        string(out),
+		"body":        redacted,
 		"http_status": http.StatusText(res.StatusCode),
+	}
+	if logBody {
+		meta["body"] = string(out)
 	}
 
 	// Decodes the response body into the provided object.
