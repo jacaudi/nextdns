@@ -16,12 +16,12 @@ type CreateProfileRequest struct {
 	Security        *Security        `json:"security,omitempty"`
 	Privacy         *Privacy         `json:"privacy,omitempty"`
 	ParentalControl *ParentalControl `json:"parentalControl,omitempty"`
-	// Denylist replaces the whole list when sent. A nil or empty slice is not
-	// sent, so it cannot clear the list; remove entries through Client.Denylist.
-	Denylist []*DenylistEntry `json:"denylist,omitempty"`
-	// Allowlist replaces the whole list when sent. A nil or empty slice is not
-	// sent, so it cannot clear the list; remove entries through Client.Allowlist.
-	Allowlist []*AllowlistEntry `json:"allowlist,omitempty"`
+	// Denylist replaces the whole list when sent. A nil slice is not sent; a
+	// non-nil empty slice is sent as [] and clears the list.
+	Denylist []*DenylistEntry `json:"denylist,omitzero"`
+	// Allowlist replaces the whole list when sent. A nil slice is not sent; a
+	// non-nil empty slice is sent as [] and clears the list.
+	Allowlist []*AllowlistEntry `json:"allowlist,omitzero"`
 	Settings  *Settings         `json:"settings,omitempty"`
 }
 
@@ -66,14 +66,14 @@ type Profile struct {
 	Security        *Security        `json:"security,omitempty"`
 	Privacy         *Privacy         `json:"privacy,omitempty"`
 	ParentalControl *ParentalControl `json:"parentalControl,omitempty"`
-	// Denylist replaces the whole list when sent; use Client.Denylist to
-	// change one entry. A nil or empty slice is not
-	// sent, so it cannot clear the list; remove entries through Client.Denylist.
-	Denylist []*DenylistEntry `json:"denylist,omitempty"`
+	// Denylist replaces the whole list when sent; use Client.Denylist to change
+	// one entry. A nil slice is not sent; a non-nil empty slice is sent as []
+	// and clears the list.
+	Denylist []*DenylistEntry `json:"denylist,omitzero"`
 	// Allowlist replaces the whole list when sent; use Client.Allowlist to
-	// change one entry. A nil or empty slice is not
-	// sent, so it cannot clear the list; remove entries through Client.Allowlist.
-	Allowlist []*AllowlistEntry `json:"allowlist,omitempty"`
+	// change one entry. A nil slice is not sent; a non-nil empty slice is sent
+	// as [] and clears the list.
+	Allowlist []*AllowlistEntry `json:"allowlist,omitzero"`
 	Settings  *Settings         `json:"settings,omitempty"`
 	// Rewrites is read-only on Update: the API rejects rewrites in a profile
 	// body, so they are never sent. Change them through Client.Rewrites.

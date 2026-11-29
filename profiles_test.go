@@ -316,3 +316,86 @@ func TestProfileCreateRejectsMissingID(t *testing.T) {
 		})
 	}
 }
+
+// TestObjectWriteSendsEmptyListToClear checks that a nil list is not sent and
+// a non-nil empty list is sent as [], which the API reads as "clear the list".
+// The empty lists are made with a capacity so the nil-slice lint keeps them.
+func TestObjectWriteSendsEmptyListToClear(t *testing.T) {
+	tests := []struct {
+		name            string
+		service, method string
+		req             any
+		want            string
+	}{
+		{"profile_denylist_empty", "Profiles", "Update", &UpdateProfileRequest{ProfileID: "abc123", Profile: &Profile{Denylist: make([]*DenylistEntry, 0, 1)}}, `{"denylist":[]}`},
+		{"profile_denylist_nil", "Profiles", "Update", &UpdateProfileRequest{ProfileID: "abc123", Profile: &Profile{}}, `{}`},
+		{"create_allowlist_empty", "Profiles", "Create", &CreateProfileRequest{Allowlist: make([]*AllowlistEntry, 0, 1)}, `{"allowlist":[]}`},
+		{"privacy_blocklists_empty", "Privacy", "Update", &UpdatePrivacyRequest{ProfileID: "abc123", Privacy: &Privacy{Blocklists: make([]*PrivacyBlocklist, 0, 1)}}, `{"blocklists":[]}`},
+		{"privacy_blocklists_nil", "Privacy", "Update", &UpdatePrivacyRequest{ProfileID: "abc123", Privacy: &Privacy{}}, `{}`},
+		{"parental_control_services_empty", "ParentalControl", "Update", &UpdateParentalControlRequest{ProfileID: "abc123", ParentalControl: &ParentalControl{Services: make([]*ParentalControlServiceEntry, 0, 1)}}, `{"services":[]}`},
+		{"parental_control_services_nil", "ParentalControl", "Update", &UpdateParentalControlRequest{ProfileID: "abc123", ParentalControl: &ParentalControl{}}, `{}`},
+		{"profile_allowlist_empty", "Profiles", "Update", &UpdateProfileRequest{ProfileID: "abc123", Profile: &Profile{Allowlist: make([]*AllowlistEntry, 0, 1)}}, `{"allowlist":[]}`},
+		{"profile_allowlist_nil", "Profiles", "Update", &UpdateProfileRequest{ProfileID: "abc123", Profile: &Profile{Allowlist: nil}}, `{}`},
+		{"create_denylist_empty", "Profiles", "Create", &CreateProfileRequest{Denylist: make([]*DenylistEntry, 0, 1)}, `{"denylist":[]}`},
+		{"create_denylist_nil", "Profiles", "Create", &CreateProfileRequest{Denylist: nil}, `{}`},
+		{"privacy_natives_empty", "Privacy", "Update", &UpdatePrivacyRequest{ProfileID: "abc123", Privacy: &Privacy{Natives: make([]*PrivacyNative, 0, 1)}}, `{"natives":[]}`},
+		{"privacy_natives_nil", "Privacy", "Update", &UpdatePrivacyRequest{ProfileID: "abc123", Privacy: &Privacy{Natives: nil}}, `{}`},
+		{"parental_control_categories_empty", "ParentalControl", "Update", &UpdateParentalControlRequest{ProfileID: "abc123", ParentalControl: &ParentalControl{Categories: make([]*ParentalControlCategoryEntry, 0, 1)}}, `{"categories":[]}`},
+		{"parental_control_categories_nil", "ParentalControl", "Update", &UpdateParentalControlRequest{ProfileID: "abc123", ParentalControl: &ParentalControl{Categories: nil}}, `{}`},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			c := is.New(t)
+			client, got := recordServer(t, "")
+			m := reflect.ValueOf(client).Elem().FieldByName(tt.service).MethodByName(tt.method)
+			c.True(m.IsValid())
+
+			_ = callErr(t, m, reflect.ValueOf(tt.req)) // Create's empty 204 reply has no ID; only the body matters
+
+			c.Equal(decodeJSON(t, got.body), decodeJSON(t, tt.want))
+		})
+	}
+}
+
+// probeProfileFixture is the live GET /profiles/{id} body from the pre-build
+// probe (docs/review/2026-11-28-v1-prebuild-probe/out/27_GET__profiles_b43a3a.body),
+// with placeholder values: same keys, same empty arrays.
+const probeProfileFixture = `{"data":{"id":"abc123","fingerprint":"fp0","name":"probe","setup":{"ipv4":[],"ipv6":["2001:db8::1","2001:db8::2"],"linkedIp":{"servers":["192.0.2.10","192.0.2.11"],"ip":null,"ddns":null,"updateToken":"token0"},"dnscrypt":"sdns://x"},"security":{"threatIntelligenceFeeds":false,"aiThreatDetection":false,"googleSafeBrowsing":false,"cryptojacking":false,"dnsRebinding":false,"idnHomographs":false,"typosquatting":false,"dga":false,"nrd":false,"newlyActiveDomains":false,"algorithmicallyGeneratedDomains":false,"freeHostingDomains":false,"ddns":false,"tunnelingEndpoints":false,"dataDropServices":false,"residentialHosting":false,"untrustedCertificates":false,"fastFluxNetworks":false,"dnsDataExfiltration":false,"dnsPayloadDelivery":false,"decentralizedWebGateways":false,"highRiskTlds":false,"parking":false,"csam":false,"tlds":[]},"privacy":{"disguisedTrackers":false,"rotatingAdDomains":false,"allowAffiliate":false,"blocklists":[],"natives":[]},"parentalControl":{"safeSearch":false,"youtubeRestrictedMode":false,"blockBypass":false,"services":[{"id":"tiktok","website":"https://www.tiktok.com","recreation":false,"active":true}],"categories":[{"id":"gambling","recreation":false,"active":true}],"recreation":{"times":{},"timezone":null}},"settings":{"logs":{"enabled":false,"drop":{"ip":false,"domain":false},"retention":7776000,"location":"ch"},"blockPage":{"enabled":false},"performance":{"ecs":false,"cacheBoost":false,"cnameFlattening":false},"bav":false,"web3":false,"csam":false},"denylist":[{"id":"c3.example","active":true}],"allowlist":[{"id":"post.example","active":true},{"id":"put.example","active":true}],"rewrites":[]}}`
+
+// TestProfileRoundTripSendsLiveEmptyLists checks a Get → Update round trip of
+// the live profile shape: its empty lists go back as [], rewrites never do.
+func TestProfileRoundTripSendsLiveEmptyLists(t *testing.T) {
+	c := is.New(t)
+	client, got := recordServer(t, probeProfileFixture)
+	get := func() *Profile {
+		p, err := client.Profiles.Get(t.Context(), &GetProfileRequest{ProfileID: "abc123"})
+		c.NoErr(err)
+		return p
+	}
+	p := get()
+
+	c.NoErr(client.Profiles.Update(t.Context(), &UpdateProfileRequest{ProfileID: "abc123", Profile: p}))
+
+	var body map[string]any
+	c.NoErr(json.Unmarshal(got.body, &body))
+	_, ok := body["rewrites"]
+	c.True(!ok) // the API rejects rewrites in a profile body
+	privacy, _ := body["privacy"].(map[string]any)
+	parental, _ := body["parentalControl"].(map[string]any)
+	lists := map[string]any{
+		"denylist":                   body["denylist"],
+		"allowlist":                  body["allowlist"],
+		"privacy.blocklists":         privacy["blocklists"],
+		"privacy.natives":            privacy["natives"],
+		"parentalControl.services":   parental["services"],
+		"parentalControl.categories": parental["categories"],
+	}
+	c.Equal(lists, decodeJSON(t, `{
+		"denylist":[{"id":"c3.example","active":true}],
+		"allowlist":[{"id":"post.example","active":true},{"id":"put.example","active":true}],
+		"privacy.blocklists":[],
+		"privacy.natives":[],
+		"parentalControl.services":[{"id":"tiktok","recreation":false,"active":true}],
+		"parentalControl.categories":[{"id":"gambling","recreation":false,"active":true}]}`))
+	c.True(reflect.DeepEqual(p, get()))
+}
