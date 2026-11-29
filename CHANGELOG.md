@@ -1,5 +1,107 @@
 # Changelog
 
+## [1.0.0](https://github.com/jacaudi/nextdns/compare/v0.15.1...v1.0.0) (2026-11-29)
+
+
+### ⚠ BREAKING CHANGES
+
+* PrivacyBlocklistsService.Update, PrivacyNativesService.Update and SecurityTldsService.Update are removed, with their request types UpdatePrivacyBlocklistsRequest, UpdatePrivacyNativesRequest and UpdateSecurityTldsRequest, and the Active fields of AddPrivacyBlocklistsRequest, AddPrivacyNativesRequest and AddSecurityTldsRequest. Use Delete to remove an entry and Add to restore it.
+* CreateProfileRequest.Rewrites is removed and Profiles.Update no longer sends Profile.Rewrites; the API rejects rewrites in a profile body. Use Client.Rewrites.Create.
+* the writable fields of Settings, SettingsLogs, SettingsLogsDrop, SettingsBlockPage, SettingsPerformance, SetupLinkedIP, DenylistEntry, AllowlistEntry, Rewrite, Profile and CreateProfileRequest are pointers; omitted fields keep the server's value or default. Read-only profile fields (id, fingerprint, setup, linked-IP servers/ip/updateToken, rewrite id/type, blocklist and service metadata) are never sent. UpdateProfileRequest.MarshalJSON is removed.
+* Denylist is renamed DenylistEntry, Allowlist AllowlistEntry and Rewrites Rewrite; Setup.Ipv4, Ipv6 and Dnscrypt are renamed IPv4, IPv6 and DNSCrypt; SetupLinkedIP.Ddns is renamed DDNS; SettingsPerformance.Ecs and CnameFlattening are renamed ECS and CNAMEFlattening; Settings.Csam is renamed CSAM.
+* SettingsLogs.Location is a LogLocation (LogLocationUS, LogLocationEU, LogLocationCH) instead of a string.
+* /profiles is not paginated; ListProfileRequest.Cursor and ListProfilesResponse.Cursor are removed.
+* fields are pointers; omitted fields keep the server's value instead of being sent as `false`; read-only blocklist and service fields are never sent. `Security`, `Privacy`, `ParentalControl`, `ParentalControlRecreation`, `ParentalControlRecreationInterval`, `ParentalControlServiceEntry` and `ParentalControlCategoryEntry` scalars become `*bool`/`*string`; `PrivacyBlocklist.Name`/`Website` become `*string` (the API sends null); `ParentalControlServiceEntry` gains the read-only `Website`. `SecurityTLDsService` and `Client.SecurityTLDs` carry the updated deprecation note.
+* GC8 renames, JSON keys unchanged:
+    - `Security.AiThreatDetection` → `AIThreatDetection`, `Security.Nrd` → `NRD`, `Security.HighRiskTlds` → `HighRiskTLDs`
+    - `SecurityTlds` → `SecurityTLD`; `CreateSecurityTldsRequest`, `ListSecurityTldsRequest`, `AddSecurityTldsRequest`, `UpdateSecurityTldsRequest`, `DeleteSecurityTldsRequest` → `…SecurityTLDsRequest`; field `CreateSecurityTLDsRequest.SecurityTlds` → `SecurityTLDs`; field `TldID` → `TLDID`
+    - `PrivacyBlocklists` → `PrivacyBlocklist`, `PrivacyNatives` → `PrivacyNative`
+    - `ParentalControlServices` → `ParentalControlServiceEntry`, `ParentalControlCategories` → `ParentalControlCategoryEntry`
+* `IdnHomographs`, `Typosquatting` and `Dga` are ignored by the API; `Csam` is replaced by `Settings.Csam` (renamed `CSAM` in a later commit); `Tlds` is removed (block TLDs with the Denylist).
+* a clean server close no longer yields (nil, io.EOF); the iteration simply ends. Code that waited for io.EOF still compiles, so check it: an errors.Is(err, io.EOF) branch never runs now. A cancelled context yields exactly one error matching ctx.Err().
+* the AnalyticsService methods lose their Get prefix: GetStatus → Status, GetStatusSeries → StatusSeries, GetDomains → Domains, GetDevices → Devices, GetDevicesSeries → DevicesSeries, GetQueryTypes → QueryTypes, GetQueryTypesSeries → QueryTypesSeries, GetReasons → Reasons, GetReasonsSeries → ReasonsSeries, GetIPs → IPs, GetIPsSeries → IPsSeries, GetDNSSEC → DNSSEC, GetDNSSECSeries → DNSSECSeries, GetEncryption → Encryption, GetEncryptionSeries → EncryptionSeries, GetIPVersions → IPVersions, GetIPVersionsSeries → IPVersionsSeries, GetProtocols → Protocols, GetProtocolsSeries → ProtocolsSeries.
+* AnalyticsEntry, AnalyticsTimeSeriesEntry, the per-family Analytics…Response and Analytics…TimeSeriesResponse types and DestinationType (with its constants) are removed. Responses are AnalyticsResponse[T] / AnalyticsTimeSeriesResponse[T] of per-family entries (AnalyticsStatusEntry, AnalyticsDomainEntry, …) carrying the keys the API sends. GetDestinations and GetDestinationsSeries, with GetAnalyticsDestinationsRequest and GetAnalyticsDestinationsTimeSeriesRequest, are replaced by DestinationCountries(Series) and DestinationCompanies(Series), which take GetAnalyticsRequest / GetAnalyticsTimeSeriesRequest.
+* Analytics.GetDomainsSeries and GetAnalyticsDomainsTimeSeriesRequest are removed; the API answers 404 for domains;series. Use the domains endpoint without a series.
+* AnalyticsOptions.From/To and LogsQueryOptions.From/To are TimeRef (build with TimeNow, TimeAgo, TimeRFC3339 or TimeUnix); AnalyticsTimeSeriesOptions.Interval, Alignment and Partials are the typed TimeSeriesInterval, TimeSeriesAlignment and TimeSeriesPartials; the GetAnalyticsDomainsRequest Status filter is []LogStatus, sent as one comma-joined status value.
+* error text reads "<operation>: <METHOD> <path>: …", e.g. "list allowlist: GET /profiles/abc/allowlist: …"; the "error making a request to …" wording is gone.
+* Client.SecurityTlds is Client.SecurityTLDs and its type is SecurityTLDsService.
+* the XxxService interfaces and NewXxxService constructors are removed; Client fields are *XxxService. Declare your own narrow interface for fakes.
+* error text now carries "<METHOD> <path>: " and never the request URL; match errors with errors.Is or errors.As, not by text.
+* ErrorResponse.Errors is []ErrorDetail; use errors.Is with ErrNotFound, ErrUnauthorized or ErrDuplicate.
+* RateLimit and WithRateLimitObserver are removed; NextDNS sends no X-RateLimit headers.
+* WithAPIKey is removed; call New(apiKey, opts...). New returns ErrEmptyAPIToken for an empty key.
+* the import path is now github.com/jacaudi/nextdns (package nextdns at the module root); Go 1.27 or newer is required.
+
+### Features
+
+* add error sentinels and name the error detail type ([d115fed](https://github.com/jacaudi/nextdns/commit/d115fed8e79c958b2507402376883cfcb6383f42))
+* drop the Get prefix from analytics methods ([6dc1489](https://github.com/jacaudi/nextdns/commit/6dc1489aca09385acbfdcb1aaa96e40786a73fe0))
+* end Logs.Stream by returning instead of yielding io.EOF ([2c22e42](https://github.com/jacaudi/nextdns/commit/2c22e427a73654b343dfcce10d08a26f34f537b6))
+* give each analytics family its own row type and split Destinations ([9e6b28a](https://github.com/jacaudi/nextdns/commit/9e6b28a791f3cd70466ce5c0fedfa4b28c4e240c))
+* move the module to github.com/jacaudi/nextdns with the package at the root ([bb2898f](https://github.com/jacaudi/nextdns/commit/bb2898f348ab9483e2ddf04f75060909e24a86fc))
+* name service errors after their operation ([15e28ed](https://github.com/jacaudi/nextdns/commit/15e28edba9392ba27a427e4b6d59356c78ed1805))
+* name the method and path in request errors ([077ae68](https://github.com/jacaudi/nextdns/commit/077ae680a1fc67a3c4e9feda04eb39f4e340b382))
+* remove GetDomainsSeries ([8018afe](https://github.com/jacaudi/nextdns/commit/8018afe9c5348f0fcf5808ec8235b5d645f5bf54))
+* remove the child updates the API does not support ([d094a54](https://github.com/jacaudi/nextdns/commit/d094a540331d879db838726ed7d1d6d501ceee61))
+* remove the deprecated security fields ([c595aeb](https://github.com/jacaudi/nextdns/commit/c595aeb455e889c627bbe4306ce4ebc7299f56bd))
+* remove the profile list cursor ([e27a3c7](https://github.com/jacaudi/nextdns/commit/e27a3c7b1b8808681065d44ef3671ae27aa9ed3d))
+* remove WithRateLimitObserver ([a945624](https://github.com/jacaudi/nextdns/commit/a945624eed64e4b5220fb89c34c2e7a93b8b9cb4))
+* rename SecurityTlds to SecurityTLDs ([797f7ea](https://github.com/jacaudi/nextdns/commit/797f7eae558e56a8140dcb09e958a28d7a02d521))
+* rename the list, rewrite, setup and settings types ([016db33](https://github.com/jacaudi/nextdns/commit/016db33eb719503c91d321b6621c3670cbb2d2ef))
+* rename the security, privacy and parental-control types ([91f1267](https://github.com/jacaudi/nextdns/commit/91f12679f083b6adda4fac12bd0e50cd5592715e))
+* replace the service interfaces with concrete service types ([5b57f03](https://github.com/jacaudi/nextdns/commit/5b57f038d28ddef4e7307bf2becf1a96798a2d0f))
+* send jacaudi-nextdns/&lt;version&gt; as the User-Agent ([0c9781c](https://github.com/jacaudi/nextdns/commit/0c9781c375d20e47fa3276f3c1b86cdf5e515694))
+* send only the security, privacy and parental-control fields the caller sets ([c6d8499](https://github.com/jacaudi/nextdns/commit/c6d84992e424688b15100c083a11ec5440c3f9dc))
+* send only the settings, setup, list and profile fields the caller sets ([c2f3d68](https://github.com/jacaudi/nextdns/commit/c2f3d68ab79c1327c7270a9094e4422df4bb839f))
+* take the API key as New's first argument ([3423bc5](https://github.com/jacaudi/nextdns/commit/3423bc555fa403eab2ed74b8e6204875496002b5))
+* type SettingsLogs.Location as LogLocation ([436f7e2](https://github.com/jacaudi/nextdns/commit/436f7e242ce1a094d76c7e7ab04532b47a44979b))
+* type the analytics and logs time options ([4fbae29](https://github.com/jacaudi/nextdns/commit/4fbae29d0432cfb43496bc91027dd91533115301))
+
+
+### Bug Fixes
+
+* cap each SSE event's joined data at 1 MiB ([04cb59a](https://github.com/jacaudi/nextdns/commit/04cb59a8132115bc95ba4db5ea9872417359f175))
+* **examples:** quote log domains so control bytes are escaped ([66b19ca](https://github.com/jacaudi/nextdns/commit/66b19ca8fae627ac76cb5ec98dde841297f6b5a8))
+* keep log download tokens out of errors and debug logs ([93e510f](https://github.com/jacaudi/nextdns/commit/93e510fd4ca577bfd6743a18c3d20294bea7c774))
+* redact secrets in slog and the auth transport, and dial with a 5 s timeout ([bdc3b95](https://github.com/jacaudi/nextdns/commit/bdc3b95fc668157ff403cdf1770069aa2da98b0e))
+* redact the linked-IP update token in debug logs and errors ([10a4b3b](https://github.com/jacaudi/nextdns/commit/10a4b3bee6b6e58d6af6718406d704473d08bf0f))
+* reject a path ID that is empty before its first semicolon ([0ef2f42](https://github.com/jacaudi/nextdns/commit/0ef2f42512c3f2061b174be9627db2d00539dbab))
+* report dev for a devel dependency in the User-Agent ([399f30c](https://github.com/jacaudi/nextdns/commit/399f30c2155293ed205ec1e5558210e517d910ec))
+* return a malformed error when a profile create response has no id ([e430fa9](https://github.com/jacaudi/nextdns/commit/e430fa9321e292d554b14eaf0058bd792851f30e))
+* return a malformed error when a rewrite create response has no data ([6ba996f](https://github.com/jacaudi/nextdns/commit/6ba996fcf052fa7e71dec577bac52ad676a53282))
+* send an empty list as [] so an object update can clear it ([34ec89d](https://github.com/jacaudi/nextdns/commit/34ec89d6b9bfbbdcc311a9ac296eb987d1429ab4))
+* send the API key only over the base URL's scheme ([90f01f2](https://github.com/jacaudi/nextdns/commit/90f01f2c4c95b35209db393807fc1ab900173f4c))
+* stop sending an empty recreation schedule in profile writes ([154f1b6](https://github.com/jacaudi/nextdns/commit/154f1b6961cc00a19c219f22f16ae9b649a68fe9))
+* stop sending rewrites in profile writes ([cc99a61](https://github.com/jacaudi/nextdns/commit/cc99a611cc36553a855a9a42b7f6e66164a85e1b))
+
+
+### Refactors
+
+* drop the redundant request context copy in send ([e09e2f2](https://github.com/jacaudi/nextdns/commit/e09e2f24ee3cea3645d9f3bf8d46b3922d04b6b2))
+* fix the go-tricorder findings ([49bf51f](https://github.com/jacaudi/nextdns/commit/49bf51f2b65f278d1facc5dce96fe4910a667831))
+* send every service request through one helper ([369b4ca](https://github.com/jacaudi/nextdns/commit/369b4caf064e69abd599e9f4bfc1f15e5b07fef2))
+
+
+### Documentation
+
+* add the current copyright holder to the license ([4e0b370](https://github.com/jacaudi/nextdns/commit/4e0b3708761e96e4476c49523246237f539d431b))
+* **design:** nextdns v1.0.0 design ([dbf66a0](https://github.com/jacaudi/nextdns/commit/dbf66a0d3b15b44869e53e9720c94a05eb94ba0b))
+* **design:** record the v1 decisions as built ([31d1bec](https://github.com/jacaudi/nextdns/commit/31d1bec4ddbd07d796c528c462bd619000d4fbe5))
+* drop history and private references from godoc ([3f271ab](https://github.com/jacaudi/nextdns/commit/3f271ab56b2a7095031a1c316a288be37840f5f8))
+* **examples:** build the examples inside the main module and run them through run() ([17a7384](https://github.com/jacaudi/nextdns/commit/17a73845ed4e1a7cdf8c823fd3e6716da7e5ae20))
+* **examples:** run each example through run() error ([3fc0ab3](https://github.com/jacaudi/nextdns/commit/3fc0ab32a11da0b93a3e83d4806446b068390776))
+* point repository links at github.com/jacaudi/nextdns ([eabec2a](https://github.com/jacaudi/nextdns/commit/eabec2a7d949536386e89e4f91b9f7e64024b614))
+* record the live-confirmed recreation reset and acceptance results ([5424a5b](https://github.com/jacaudi/nextdns/commit/5424a5bb13e6bbd4036aeefe6071ffa77db1fa75))
+* rewrite the v0.x to v1 migration guide ([7a1f7c6](https://github.com/jacaudi/nextdns/commit/7a1f7c6bd6d971539ade24a90518b85fdc01250a))
+* say an ID empty before its first semicolon is rejected ([4ea9644](https://github.com/jacaudi/nextdns/commit/4ea96448969ad23ea7118b294035e341c5c85afb))
+* say empty slices are not sent and fix the migrating enum row ([5ef11dc](https://github.com/jacaudi/nextdns/commit/5ef11dce0993d923e8cf00c47ec962d704a9b74b))
+* update the README, contributing guide and workflow for v1 ([052b895](https://github.com/jacaudi/nextdns/commit/052b89567aa1b3f4f10a1f19b89705fd900c652e))
+
+
+### Miscellaneous Chores
+
+* update the agent notes for v1 ([2089430](https://github.com/jacaudi/nextdns/commit/2089430b9a3a977e20ebb3dc07a67462b02ae599))
+
 ## [0.15.1](https://github.com/jacaudi/nextdns-go/compare/v0.15.0...v0.15.1) (2026-11-29)
 
 
