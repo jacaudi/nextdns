@@ -1,6 +1,6 @@
 # nextdns — Agent Notes
 
-The public Go SDK for the NextDNS API, module `github.com/jacaudi/nextdns` (the GitHub repo is still `jacaudi/nextdns-go` until the rename).
+The public Go SDK for the NextDNS API, module `github.com/jacaudi/nextdns`, GitHub repo `jacaudi/nextdns` (renamed from `jacaudi/nextdns-go`; GitHub redirects the old URL).
 
 ## Layout
 

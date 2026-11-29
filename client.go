@@ -344,7 +344,7 @@ func (c *Client) handleResponse(res *http.Response, v any, logBody bool) error {
 	}
 
 	// If the response is not a 200, then we need to handle the error.
-	// TODO(jacaudi): Report the behavior to NextDNS, but there are errors that return HTTP 200 ("duplicate" case). See https://github.com/jacaudi/nextdns-go/issues/8
+	// TODO(jacaudi): Report the behavior to NextDNS, but there are errors that return HTTP 200 ("duplicate" case). See https://github.com/jacaudi/nextdns/issues/8
 	if res.StatusCode >= http.StatusBadRequest || hasTopLevelErrors(out) {
 		return c.errorFromBytes(res.StatusCode, out)
 	}
