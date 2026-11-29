@@ -50,33 +50,6 @@ func TestSecurityTLDsCreate(t *testing.T) {
 	c.True(reflect.DeepEqual(request.SecurityTLDs, tlds()))
 }
 
-func TestSecurityTLDsUpdate(t *testing.T) {
-	c := is.New(t)
-
-	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		c.Equal(r.Method, "PATCH")
-		c.Equal(r.URL.Path, "/profiles/abc123/security/tlds/xyz")
-
-		w.WriteHeader(http.StatusOK)
-		resp := `{"data": {}}`
-		_, err := w.Write([]byte(resp))
-		c.NoErr(err)
-	}))
-	defer ts.Close()
-
-	client, err := New("k", WithBaseURL(ts.URL))
-	c.NoErr(err)
-
-	ctx := t.Context()
-	err = client.SecurityTLDs.Update(ctx, &UpdateSecurityTLDsRequest{
-		ProfileID: "abc123",
-		TLDID:     "xyz",
-		Active:    new(false),
-	})
-
-	c.NoErr(err)
-}
-
 func TestSecurityTLDsDelete(t *testing.T) {
 	c := is.New(t)
 

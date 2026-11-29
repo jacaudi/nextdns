@@ -34,14 +34,6 @@ type ListPrivacyNativesRequest struct {
 type AddPrivacyNativesRequest struct {
 	ProfileID string `json:"-"`
 	ID        string `json:"id"`
-	Active    *bool  `json:"active,omitempty"`
-}
-
-// UpdatePrivacyNativesRequest encapsulates the request for updating a privacy native.
-type UpdatePrivacyNativesRequest struct {
-	ProfileID string
-	NativeID  string
-	Active    *bool `json:"active,omitempty"`
 }
 
 // DeletePrivacyNativesRequest encapsulates the request for deleting a privacy native.
@@ -90,20 +82,6 @@ func (s *PrivacyNativesService) Add(ctx context.Context, request *AddPrivacyNati
 	}
 	path := fmt.Sprintf("%s/%s", profileAPIPath(request.ProfileID), privacyNativesAPIPath)
 	return s.client.call(ctx, "add privacy natives", apiRequest{method: http.MethodPost, path: path, body: request}, nil)
-}
-
-// Update modifies a single native tracking protection entry.
-func (s *PrivacyNativesService) Update(ctx context.Context, request *UpdatePrivacyNativesRequest) error {
-	if request == nil {
-		return fmt.Errorf("update privacy natives: %w", errNilRequest)
-	}
-	path := fmt.Sprintf("%s/%s", profileAPIPath(request.ProfileID), privacyNativesIDAPIPath(request.NativeID))
-	body := struct {
-		Active *bool `json:"active,omitempty"`
-	}{
-		Active: request.Active,
-	}
-	return s.client.call(ctx, "update privacy natives", apiRequest{method: http.MethodPatch, path: path, body: body}, nil)
 }
 
 // Delete removes a single native tracking protection.

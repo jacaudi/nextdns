@@ -318,3 +318,29 @@ func TestEveryServiceErrorNamesOperationOnce(t *testing.T) {
 		})
 	}
 }
+
+// TestNoChildUpdateWithoutAPISupport checks that the services whose entries
+// the API cannot PATCH (it answers notFound, and the entries have no active
+// key) expose no Update and take no Active on Add.
+func TestNoChildUpdateWithoutAPISupport(t *testing.T) {
+	for _, typ := range []reflect.Type{
+		reflect.TypeFor[*PrivacyBlocklistsService](),
+		reflect.TypeFor[*PrivacyNativesService](),
+		reflect.TypeFor[*SecurityTLDsService](),
+	} {
+		t.Run(typ.String(), func(t *testing.T) {
+			_, ok := typ.MethodByName("Update")
+			is.New(t).True(!ok) // the API has no PATCH for these entries
+		})
+	}
+	for _, typ := range []reflect.Type{
+		reflect.TypeFor[AddPrivacyBlocklistsRequest](),
+		reflect.TypeFor[AddPrivacyNativesRequest](),
+		reflect.TypeFor[AddSecurityTLDsRequest](),
+	} {
+		t.Run(typ.String(), func(t *testing.T) {
+			_, ok := typ.FieldByName("Active")
+			is.New(t).True(!ok) // the entries have no active key
+		})
+	}
+}

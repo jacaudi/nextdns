@@ -34,14 +34,6 @@ type ListSecurityTLDsRequest struct {
 type AddSecurityTLDsRequest struct {
 	ProfileID string `json:"-"`
 	ID        string `json:"id"`
-	Active    *bool  `json:"active,omitempty"`
-}
-
-// UpdateSecurityTLDsRequest encapsulates the request for updating a security TLD.
-type UpdateSecurityTLDsRequest struct {
-	ProfileID string
-	TLDID     string
-	Active    *bool `json:"active,omitempty"`
 }
 
 // DeleteSecurityTLDsRequest encapsulates the request for deleting a security TLD.
@@ -92,20 +84,6 @@ func (s *SecurityTLDsService) Add(ctx context.Context, request *AddSecurityTLDsR
 	}
 	path := fmt.Sprintf("%s/%s", profileAPIPath(request.ProfileID), securityTldsAPIPath)
 	return s.client.call(ctx, "add security tlds", apiRequest{method: http.MethodPost, path: path, body: request}, nil)
-}
-
-// Update modifies a single TLD entry.
-func (s *SecurityTLDsService) Update(ctx context.Context, request *UpdateSecurityTLDsRequest) error {
-	if request == nil {
-		return fmt.Errorf("update security tlds: %w", errNilRequest)
-	}
-	path := fmt.Sprintf("%s/%s", profileAPIPath(request.ProfileID), securityTldsIDAPIPath(request.TLDID))
-	body := struct {
-		Active *bool `json:"active,omitempty"`
-	}{
-		Active: request.Active,
-	}
-	return s.client.call(ctx, "update security tlds", apiRequest{method: http.MethodPatch, path: path, body: body}, nil)
 }
 
 // Delete removes a single TLD from the blocked list.

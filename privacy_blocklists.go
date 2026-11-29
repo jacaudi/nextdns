@@ -49,14 +49,6 @@ type ListPrivacyBlocklistsRequest struct {
 type AddPrivacyBlocklistsRequest struct {
 	ProfileID string `json:"-"`
 	ID        string `json:"id"`
-	Active    *bool  `json:"active,omitempty"`
-}
-
-// UpdatePrivacyBlocklistsRequest encapsulates the request for updating a privacy blocklist.
-type UpdatePrivacyBlocklistsRequest struct {
-	ProfileID   string
-	BlocklistID string
-	Active      *bool `json:"active,omitempty"`
 }
 
 // DeletePrivacyBlocklistsRequest encapsulates the request for deleting a privacy blocklist.
@@ -105,20 +97,6 @@ func (s *PrivacyBlocklistsService) Add(ctx context.Context, request *AddPrivacyB
 	}
 	path := fmt.Sprintf("%s/%s", profileAPIPath(request.ProfileID), privacyBlocklistsAPIPath)
 	return s.client.call(ctx, "add privacy blocklists", apiRequest{method: http.MethodPost, path: path, body: request}, nil)
-}
-
-// Update modifies a single blocklist entry.
-func (s *PrivacyBlocklistsService) Update(ctx context.Context, request *UpdatePrivacyBlocklistsRequest) error {
-	if request == nil {
-		return fmt.Errorf("update privacy blocklists: %w", errNilRequest)
-	}
-	path := fmt.Sprintf("%s/%s", profileAPIPath(request.ProfileID), privacyBlocklistsIDAPIPath(request.BlocklistID))
-	body := struct {
-		Active *bool `json:"active,omitempty"`
-	}{
-		Active: request.Active,
-	}
-	return s.client.call(ctx, "update privacy blocklists", apiRequest{method: http.MethodPatch, path: path, body: body}, nil)
 }
 
 // Delete removes a single blocklist from the privacy settings.
