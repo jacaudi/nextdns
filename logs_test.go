@@ -666,6 +666,8 @@ func TestReadSSE(t *testing.T) {
 		{"unterminated_event_dropped", "data: 1\n", 0, nil, nil},
 		{"emit_stops", "data: 1\n\ndata: 2\n\n", 1, []sseEvent{{"", "1"}}, nil},
 		{"line_too_long", "data: " + strings.Repeat("x", 1<<20) + "\n\n", 0, nil, bufio.ErrTooLong},
+		{"event_data_too_long", strings.Repeat("data: "+strings.Repeat("x", 1<<19)+"\n", 3), 0, nil, bufio.ErrTooLong}, // each line fits; the event does not
+		{"event_data_at_limit", strings.Repeat("data: "+strings.Repeat("x", 1<<19-1)+"\n", 2) + "\n", 0, []sseEvent{{"", strings.Repeat("x", 1<<19-1) + "\n" + strings.Repeat("x", 1<<19-1)}}, nil},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

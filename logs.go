@@ -292,8 +292,8 @@ func streamTransport(rt http.RoundTripper) http.RoundTripper {
 // LogEntry.ID) and pass it via StreamLogsRequest.LastID on the next
 // call to resume from the last seen event.
 //
-// Line size limit: the SSE parser caps each line at 1 MiB. A longer line,
-// such as a data: line with a larger payload, triggers bufio.ErrTooLong,
+// Size limit: the SSE parser caps each line, and each event's joined data,
+// at 1 MiB. A larger line or event triggers bufio.ErrTooLong,
 // which is yielded as the terminal error and ends the stream. The limit is not configurable; callers needing a larger
 // ceiling must use their own SSE reader.
 func (s *LogsService) Stream(ctx context.Context, request *StreamLogsRequest) iter.Seq2[*LogEntry, error] {
@@ -376,11 +376,12 @@ func (s *LogsService) Stream(ctx context.Context, request *StreamLogsRequest) it
 // event's id and data, until r ends or emit returns false. Multi-line data is
 // joined with "\n"; an id is kept for later events until the next id line;
 // comments and other fields are ignored; an event without data, or one not
-// ended by a blank line, is not emitted. A line over 1 MiB fails with
-// bufio.ErrTooLong.
+// ended by a blank line, is not emitted. A line, or an event's joined data,
+// over 1 MiB fails with bufio.ErrTooLong.
 func readSSE(r io.Reader, emit func(id, data string) bool) error {
+	const maxSize = 1024 * 1024
 	scanner := bufio.NewScanner(r)
-	scanner.Buffer(make([]byte, 0, 64*1024), 1024*1024)
+	scanner.Buffer(make([]byte, 0, 64*1024), maxSize)
 	var id string
 	var data strings.Builder
 	for scanner.Scan() {
@@ -390,6 +391,9 @@ func readSSE(r io.Reader, emit func(id, data string) bool) error {
 				data.WriteByte('\n')
 			}
 			data.WriteString(strings.TrimPrefix(v, " ")) // one optional space per the SSE spec
+			if data.Len() > maxSize {
+				return bufio.ErrTooLong
+			}
 		} else if v, ok := strings.CutPrefix(line, "id:"); ok {
 			id = strings.TrimPrefix(v, " ")
 		} else if line == "" && data.Len() > 0 {
