@@ -201,4 +201,4 @@ v0.14.0 also broke these; each row gives the v1 form.
 | `string`/`int` enum fields | typed: `LogStatus`, `SortOrder`, `DNSProtocol`, `LogRetention`; a `string` variable needs a conversion, and a pointer field (for example `SettingsLogs.Retention *LogRetention`) takes `new(nextdns.Retention1d)` (section 6) |
 | default client from `cleanhttp` | 30 s overall timeout, TLS 1.3 minimum; pass your own via `WithHTTPClient` |
 
-Details: the 0.14.0 BREAKING CHANGES in [CHANGELOG.md](../CHANGELOG.md) and [GitHub Releases](https://github.com/jacaudi/nextdns-go/releases).
+Details: the 0.14.0 BREAKING CHANGES in [CHANGELOG.md](../CHANGELOG.md) and [GitHub Releases](https://github.com/jacaudi/nextdns/releases).

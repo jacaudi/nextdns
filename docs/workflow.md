@@ -206,9 +206,9 @@ Merge the release PR → ci → release-please tags vX.Y.Z + GitHub Release ✓
 
 ## Viewing Releases
 
-- **GitHub Releases**: https://github.com/jacaudi/nextdns-go/releases
+- **GitHub Releases**: https://github.com/jacaudi/nextdns/releases
 - **pkg.go.dev**: https://pkg.go.dev/github.com/jacaudi/nextdns (auto-indexed)
-- **Tags**: https://github.com/jacaudi/nextdns-go/tags
+- **Tags**: https://github.com/jacaudi/nextdns/tags
 
 ## Troubleshooting
 
