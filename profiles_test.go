@@ -399,3 +399,33 @@ func TestProfileRoundTripSendsLiveEmptyLists(t *testing.T) {
 		"parentalControl.categories":[{"id":"gambling","recreation":false,"active":true}]}`))
 	c.True(reflect.DeepEqual(p, get()))
 }
+
+// TestProfileRoundTripOmitsEmptyRecreation checks a Get → Update round trip of
+// the live shape with per-entry recreation set: the empty schedule the GET
+// carries is not sent back (in live acceptance testing an update carrying one
+// reset the per-entry flags; most likely cause, unconfirmed), and the services
+// and categories keep recreation:true.
+func TestProfileRoundTripOmitsEmptyRecreation(t *testing.T) {
+	c := is.New(t)
+	client, got := recordServer(t, strings.ReplaceAll(probeProfileFixture, `"recreation":false`, `"recreation":true`))
+	get := func() *Profile {
+		p, err := client.Profiles.Get(t.Context(), &GetProfileRequest{ProfileID: "abc123"})
+		c.NoErr(err)
+		p.Name = new("renamed")
+		return p
+	}
+	p := get()
+
+	c.NoErr(client.Profiles.Update(t.Context(), &UpdateProfileRequest{ProfileID: "abc123", Profile: p}))
+
+	var body struct {
+		ParentalControl map[string]json.RawMessage `json:"parentalControl"`
+	}
+	c.NoErr(json.Unmarshal(got.body, &body))
+	_, ok := body.ParentalControl["recreation"]
+	c.True(!ok) // an empty schedule is not sent
+	c.Equal(decodeJSON(t, body.ParentalControl["services"]), decodeJSON(t, `[{"id":"tiktok","recreation":true,"active":true}]`))
+	c.Equal(decodeJSON(t, body.ParentalControl["categories"]), decodeJSON(t, `[{"id":"gambling","recreation":true,"active":true}]`))
+	c.True(p.ParentalControl.Recreation != nil) // the caller's value is unchanged
+	c.True(reflect.DeepEqual(p, get()))
+}
