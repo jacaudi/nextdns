@@ -2,12 +2,14 @@ package nextdns
 
 import (
 	"encoding/json"
+	"errors"
 	"io"
 	"maps"
 	"net/http"
 	"net/http/httptest"
 	"reflect"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/matryer/is"
@@ -261,6 +263,35 @@ func TestProfileCreateSendsOnlySetFields(t *testing.T) {
 			c.Equal(id, "abc123")
 			c.Equal(decodeJSON(t, body), decodeJSON(t, tt.want))
 			c.True(reflect.DeepEqual(tt.request, tests()[i].request))
+		})
+	}
+}
+
+func TestProfileCreateRejectsMissingID(t *testing.T) {
+	tests := []struct {
+		name string
+		body string
+	}{
+		{"bare_null", `null`},
+		{"null_data", `{"data":null}`},
+		{"empty_id", `{"data":{}}`},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			c := is.New(t)
+			ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+				_, _ = w.Write([]byte(tt.body))
+			}))
+			t.Cleanup(ts.Close)
+			client, err := New("k", WithBaseURL(ts.URL))
+			c.NoErr(err)
+
+			id, err := client.Profiles.Create(t.Context(), &CreateProfileRequest{Name: new("x")})
+			c.Equal(id, "")
+			apiErr, ok := errors.AsType[*Error](err)
+			c.True(ok)
+			c.Equal(apiErr.Type, ErrorTypeMalformed)
+			c.True(strings.HasPrefix(err.Error(), "create profile: ")) //nolint:tricorder // errstrcmp: the operation prefix is the contract
 		})
 	}
 }

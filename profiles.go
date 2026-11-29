@@ -153,9 +153,12 @@ func (s *ProfilesService) Create(ctx context.Context, request *CreateProfileRequ
 	if request == nil {
 		return "", fmt.Errorf("create profile: %w", errNilRequest)
 	}
-	response := &newProfileResponse{}
+	var response newProfileResponse
 	if err := s.client.call(ctx, "create profile", apiRequest{method: http.MethodPost, path: profilesAPIPath, body: request.forWrite()}, &response); err != nil {
 		return "", err
+	}
+	if response.Profile.ID == "" { // a success response must carry the created profile's ID
+		return "", fmt.Errorf("create profile: %w", &Error{Type: ErrorTypeMalformed, Message: errMalformedError})
 	}
 
 	return response.Profile.ID, nil
