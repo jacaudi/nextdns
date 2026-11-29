@@ -1,4 +1,4 @@
-package nextdns //nolint:dupl // one concrete service per endpoint; the design keeps this duplication (YAGNI over a generic list service)
+package nextdns //nolint:dupl // shares its shape with privacy_natives.go by coincidence; this suppression goes when the deprecated SecurityTLDsService is removed
 
 import (
 	"context"
