@@ -2,6 +2,7 @@ package nextdns
 
 import (
 	"context"
+	"errors"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -84,6 +85,37 @@ func TestRewrites(t *testing.T) {
 			}
 			c.True(reflect.DeepEqual(result, tt.want))
 			c.True(reflect.DeepEqual(tt.in, tests()[i].in))
+		})
+	}
+}
+
+func TestRewritesCreateRequiresData(t *testing.T) {
+	tests := []struct {
+		name   string
+		status int
+		body   string
+	}{
+		{"null_data", http.StatusOK, `{"data":null}`},
+		{"no_data", http.StatusOK, `{}`},
+		{"bare_null", http.StatusOK, `null`},
+		{"no_content", http.StatusNoContent, ""},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			c := is.New(t)
+			ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+				w.WriteHeader(tt.status)
+				_, _ = w.Write([]byte(tt.body))
+			}))
+			t.Cleanup(ts.Close)
+			client, err := New("k", WithBaseURL(ts.URL))
+			c.NoErr(err)
+
+			id, err := client.Rewrites.Create(t.Context(), &CreateRewritesRequest{ProfileID: "abc123", Rewrites: &Rewrite{Name: new("a.example.com"), Content: new("192.0.2.1")}})
+			c.Equal(id, "")
+			apiErr, ok := errors.AsType[*Error](err)
+			c.True(ok)
+			c.Equal(apiErr.Type, ErrorTypeMalformed)
 		})
 	}
 }
