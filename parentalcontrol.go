@@ -44,9 +44,9 @@ type ParentalControl struct {
 	// non-nil empty slice is sent as [] and clears the list.
 	Categories []*ParentalControlCategoryEntry `json:"categories,omitzero"`
 	// Recreation is the recreation schedule. An empty schedule (no day
-	// interval and no Timezone, as a Get returns) is not sent: in live
-	// acceptance testing a whole-profile update carrying one reset the
-	// per-entry recreation flags (most likely cause; unconfirmed).
+	// interval and no Timezone, as a Get returns) is not sent: in a PATCH it
+	// resets every service and category recreation flag, while flags re-sent
+	// in Services and Categories are kept (live acceptance, 2026-11-29).
 	Recreation            *ParentalControlRecreation `json:"recreation,omitempty"`
 	SafeSearch            *bool                      `json:"safeSearch,omitempty"`
 	YoutubeRestrictedMode *bool                      `json:"youtubeRestrictedMode,omitempty"`
@@ -62,7 +62,7 @@ func (p *ParentalControl) forWrite() *ParentalControl {
 	w := *p
 	w.Services = writeForms(p.Services, (*ParentalControlServiceEntry).forWrite)
 	if r := p.Recreation; r != nil && r.Timezone == nil && (r.Times == nil || *r.Times == (ParentalControlRecreationTimes{})) {
-		w.Recreation = nil // an empty schedule most likely resets the per-entry recreation flags (unconfirmed)
+		w.Recreation = nil // an empty schedule resets every service and category recreation flag (live acceptance, 2026-11-29)
 	}
 	return &w
 }

@@ -402,9 +402,9 @@ func TestProfileRoundTripSendsLiveEmptyLists(t *testing.T) {
 
 // TestProfileRoundTripOmitsEmptyRecreation checks a Get → Update round trip of
 // the live shape with per-entry recreation set: the empty schedule the GET
-// carries is not sent back (in live acceptance testing an update carrying one
-// reset the per-entry flags; most likely cause, unconfirmed), and the services
-// and categories keep recreation:true.
+// carries is not sent back (in a PATCH it resets every service and category
+// recreation flag; live acceptance, 2026-11-29), and the services and
+// categories keep recreation:true.
 func TestProfileRoundTripOmitsEmptyRecreation(t *testing.T) {
 	c := is.New(t)
 	client, got := recordServer(t, strings.ReplaceAll(probeProfileFixture, `"recreation":false`, `"recreation":true`))
