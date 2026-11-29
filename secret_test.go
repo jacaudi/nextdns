@@ -72,7 +72,7 @@ func TestSecretFormatRedactsAllVerbs(t *testing.T) {
 	// is NOT regression protection. If Go's fmt package ever routes %p through
 	// Formatter, this test will fail and force a re-evaluation of the
 	// Format method and the doc comment in secret.go.
-	c.True(strings.Contains(fmt.Sprintf("%p", s), "supersecret"))
+	c.Equal(fmt.Sprintf("%p", s), "%!p(nextdns.Secret=supersecret)")
 
 	// An error message built with %v must not leak.
 	msg := fmt.Sprintf("api key invalid: %v", s)
