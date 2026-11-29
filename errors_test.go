@@ -265,9 +265,7 @@ func errorFrom(t *testing.T, status int, contentType, body string) error {
 	}))
 	t.Cleanup(ts.Close)
 	client, err := New("k", WithBaseURL(ts.URL))
-	if err != nil {
-		t.Fatal(err)
-	}
+	is.New(t).NoErr(err)
 	_, err = client.Profiles.Get(t.Context(), &GetProfileRequest{ProfileID: "abc123"})
 	return err
 }
