@@ -1,4 +1,4 @@
-package nextdns //nolint:dupl // one concrete service per endpoint; the design keeps this duplication (YAGNI over a generic list service)
+package nextdns //nolint:dupl // shares its shape with security_tlds.go by coincidence; separate endpoints, no shared helper
 
 import (
 	"context"
