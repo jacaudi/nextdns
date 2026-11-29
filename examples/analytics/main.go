@@ -12,13 +12,13 @@ import (
 
 func main() {
 	logger := slog.New(slog.NewTextHandler(os.Stderr, nil))
-	if err := run(logger); err != nil {
+	if err := run(); err != nil {
 		logger.Error("analytics failed", "err", err) //nolint:forbidigo // example command: the single exit point reports the error
 		os.Exit(1)
 	}
 }
 
-func run(_ *slog.Logger) error {
+func run() error {
 	apiKey := os.Getenv("NEXTDNS_API_KEY")
 	profileID := os.Getenv("NEXTDNS_PROFILE_ID")
 	if apiKey == "" || profileID == "" {
