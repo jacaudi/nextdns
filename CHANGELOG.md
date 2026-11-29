@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.15.1](https://github.com/jacaudi/nextdns-go/compare/v0.15.0...v0.15.1) (2026-11-29)
+
+
+### Bug Fixes
+
+* **deprecate:** point the module at github.com/jacaudi/nextdns ([e0c4018](https://github.com/jacaudi/nextdns-go/commit/e0c401810f0bb0fad5aa8c5b09efe1baf33d17be))
+
 ## [0.15.0](https://github.com/jacaudi/nextdns-go/compare/v0.14.1...v0.15.0) (2026-11-28)
 
 
