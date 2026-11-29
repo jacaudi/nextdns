@@ -16,12 +16,15 @@ type CreateProfileRequest struct {
 	Security        *Security        `json:"security,omitempty"`
 	Privacy         *Privacy         `json:"privacy,omitempty"`
 	ParentalControl *ParentalControl `json:"parentalControl,omitempty"`
-	// Denylist replaces the whole list when sent.
+	// Denylist replaces the whole list when sent. A nil or empty slice is not
+	// sent, so it cannot clear the list; remove entries through Client.Denylist.
 	Denylist []*DenylistEntry `json:"denylist,omitempty"`
-	// Allowlist replaces the whole list when sent.
+	// Allowlist replaces the whole list when sent. A nil or empty slice is not
+	// sent, so it cannot clear the list; remove entries through Client.Allowlist.
 	Allowlist []*AllowlistEntry `json:"allowlist,omitempty"`
 	Settings  *Settings         `json:"settings,omitempty"`
-	// Rewrites replaces the whole list when sent.
+	// Rewrites replaces the whole list when sent. A nil or empty slice is not
+	// sent, so it cannot clear the list; remove entries through Client.Rewrites.
 	Rewrites []*Rewrite `json:"rewrites,omitempty"`
 }
 
@@ -68,14 +71,17 @@ type Profile struct {
 	Privacy         *Privacy         `json:"privacy,omitempty"`
 	ParentalControl *ParentalControl `json:"parentalControl,omitempty"`
 	// Denylist replaces the whole list when sent; use Client.Denylist to
-	// change one entry.
+	// change one entry. A nil or empty slice is not
+	// sent, so it cannot clear the list; remove entries through Client.Denylist.
 	Denylist []*DenylistEntry `json:"denylist,omitempty"`
 	// Allowlist replaces the whole list when sent; use Client.Allowlist to
-	// change one entry.
+	// change one entry. A nil or empty slice is not
+	// sent, so it cannot clear the list; remove entries through Client.Allowlist.
 	Allowlist []*AllowlistEntry `json:"allowlist,omitempty"`
 	Settings  *Settings         `json:"settings,omitempty"`
 	// Rewrites replaces the whole list when sent; use Client.Rewrites to add
-	// or delete one.
+	// or delete one. A nil or empty slice is not
+	// sent, so it cannot clear the list; remove entries through Client.Rewrites.
 	Rewrites []*Rewrite `json:"rewrites,omitempty"`
 	Setup    *Setup     `json:"setup,omitempty"`
 }
