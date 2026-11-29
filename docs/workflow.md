@@ -66,7 +66,8 @@ v0.x releases v1.0.0. `docs:` and `chore:` are visible sections, so a
 `docs:` or `chore:` commit on its own opens a patch release; use `ci:`,
 `test:`, `build:` or `style:` for changes that should not release.
 
-Renovate (`.github/renovate.json`) commits and titles its PRs
+Renovate (`.github/renovate.json`, extending the shared
+`github>jacaudi/renovate-config:base` preset) commits and titles its PRs
 `deps(renovate): upgrading <package> from <old_version> to <new_version>`, on
 a `renovate/` branch with the `type/renovate` label, so each dependency
 update lands in the changelog's Dependencies section and cuts a patch
