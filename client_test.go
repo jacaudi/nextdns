@@ -529,6 +529,7 @@ func TestUserAgentFor(t *testing.T) {
 	}{
 		{"no_build_info", nil, false, "dev"},
 		{"dependency", &debug.BuildInfo{Deps: []*debug.Module{{Path: "github.com/jacaudi/nextdns", Version: "v1.0.0"}}}, true, "v1.0.0"},
+		{"dependency_devel", &debug.BuildInfo{Deps: []*debug.Module{{Path: "github.com/jacaudi/nextdns", Version: "(devel)"}}}, true, "dev"},
 		{"main_module_devel", &debug.BuildInfo{Main: debug.Module{Path: "github.com/jacaudi/nextdns", Version: "(devel)"}}, true, "dev"},
 		{"main_module_tagged", &debug.BuildInfo{Main: debug.Module{Path: "github.com/jacaudi/nextdns", Version: "v1.2.3"}}, true, "v1.2.3"},
 		{"old_path_ignored", &debug.BuildInfo{Deps: []*debug.Module{{Path: "github.com/jacaudi/nextdns-go", Version: "v0.15.0"}}}, true, "dev"},

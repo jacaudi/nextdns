@@ -31,10 +31,14 @@ const (
 func userAgentFor(bi *debug.BuildInfo, ok bool) string {
 	version := "dev"
 	if ok {
-		if v := bi.Main.Version; bi.Main.Path == modulePath && v != "" && v != "(devel)" {
-			version = v
+		var v string
+		if bi.Main.Path == modulePath {
+			v = bi.Main.Version
 		} else if i := slices.IndexFunc(bi.Deps, func(m *debug.Module) bool { return m.Path == modulePath }); i >= 0 {
-			version = bi.Deps[i].Version
+			v = bi.Deps[i].Version
+		}
+		if v != "" && v != "(devel)" {
+			version = v
 		}
 	}
 	return "jacaudi-nextdns/" + version + " (+https://" + modulePath + ")"
