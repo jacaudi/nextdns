@@ -67,7 +67,7 @@ func queryLogs(client *nextdns.Client, profileID string) error {
 		return fmt.Errorf("get logs: %w", err)
 	}
 	for _, e := range resp.Data {
-		fmt.Printf("%s %s %s %s\n", e.Timestamp.Format("15:04:05"), e.Status, e.Protocol, e.Domain)
+		fmt.Printf("%s %s %s %q\n", e.Timestamp.Format("15:04:05"), e.Status, e.Protocol, e.Domain) // %q: a device chooses the name, so escape control bytes
 	}
 	return nil
 }
@@ -110,7 +110,7 @@ func streamLogs(client *nextdns.Client, profileID string) error {
 			return fmt.Errorf("stream (resume from id=%s): %w", lastID, err)
 		}
 		lastID = entry.ID
-		fmt.Printf("%s %s %s %s\n", entry.Timestamp.Format("15:04:05"), entry.Status, entry.Protocol, entry.Domain)
+		fmt.Printf("%s %s %s %q\n", entry.Timestamp.Format("15:04:05"), entry.Status, entry.Protocol, entry.Domain) // %q: a device chooses the name, so escape control bytes
 	}
 	fmt.Printf("Stream ended (last id %s).\n", lastID)
 	return nil
