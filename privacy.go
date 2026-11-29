@@ -13,10 +13,12 @@ const privacyAPIPath = "privacy"
 // sent, so Update keeps the server's value.
 type Privacy struct {
 	// Blocklists replaces the whole list when sent; use PrivacyBlocklists to
-	// change one entry.
+	// change one entry. A nil or empty slice is not
+	// sent, so it cannot clear the list; remove entries through Client.PrivacyBlocklists.
 	Blocklists []*PrivacyBlocklist `json:"blocklists,omitempty"`
 	// Natives replaces the whole list when sent; use PrivacyNatives to change
-	// one entry.
+	// one entry. A nil or empty slice is not
+	// sent, so it cannot clear the list; remove entries through Client.PrivacyNatives.
 	Natives           []*PrivacyNative `json:"natives,omitempty"`
 	DisguisedTrackers *bool            `json:"disguisedTrackers,omitempty"`
 	AllowAffiliate    *bool            `json:"allowAffiliate,omitempty"`

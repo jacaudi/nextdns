@@ -127,7 +127,7 @@ Read with a nil check: `if s.NRD != nil && *s.NRD { … }`. IDs stay plain `stri
 ## 7. Create and update semantics
 
 - An omitted (nil) field is not sent. On `Update` the server keeps its value; on `Create` it applies its default. v0 sent unset `bool`s as `false`, which switched protections off.
-- A slice inside an object update (`Profile.Denylist`, `Allowlist`, `Rewrites`) replaces the whole list. Change one entry through `Client.Denylist`, `Client.Allowlist` or `Client.Rewrites`.
+- A slice inside an object update (`Profile.Denylist`, `Allowlist`, `Rewrites`) replaces the whole list. Change one entry through `Client.Denylist`, `Client.Allowlist` or `Client.Rewrites`. A nil or empty slice is not sent, so it cannot clear the list; remove entries through the child service (`Client.Denylist`, `Client.Allowlist`, `Client.Rewrites`; for `Privacy.Blocklists`/`Natives` and `ParentalControl.Services`/`Categories`, `Client.PrivacyBlocklists`, `Client.PrivacyNatives`, `Client.ParentalControlServices`, `Client.ParentalControlCategories`).
 - Read-only fields (for example `Profile.ID`, `Fingerprint` and `Setup`, every `PrivacyBlocklist` field but `ID`, `ParentalControlServiceEntry.Website`, `Rewrite.ID` and `Type`, every `SetupLinkedIP` field but `DDNS`) are never sent, so a Get → change → Update round trip works. Your value is never modified.
 
 ## 8. Analytics: per-family types and the `Destinations` split
@@ -193,7 +193,7 @@ v0.14.0 also broke these; each row gives the v1 form.
 | `WithDebug()`, `Client.Debug` | `WithLogger(slog.New(…))`; debug records at `slog.LevelDebug` |
 | `Profiles` (list-item type) | `ProfileSummary` |
 | `WithAPIKey("key")` (`string`) | `New(nextdns.Secret("key"))`: the key is `New`'s first argument (section 2) |
-| `string`/`int` enum fields | typed: `LogStatus`, `SortOrder`, `DNSProtocol`, `LogRetention` (untyped literals still compile; a `string` variable needs a conversion) |
+| `string`/`int` enum fields | typed: `LogStatus`, `SortOrder`, `DNSProtocol`, `LogRetention`; a `string` variable needs a conversion, and a pointer field (for example `SettingsLogs.Retention *LogRetention`) takes `new(nextdns.Retention1d)` (section 6) |
 | default client from `cleanhttp` | 30 s overall timeout, TLS 1.3 minimum; pass your own via `WithHTTPClient` |
 
 Details: the 0.14.0 BREAKING CHANGES in [CHANGELOG.md](../CHANGELOG.md) and [GitHub Releases](https://github.com/jacaudi/nextdns-go/releases).
