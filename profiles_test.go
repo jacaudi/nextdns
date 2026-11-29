@@ -140,7 +140,8 @@ func TestProfilesUpdateOmitsIDFromBody(t *testing.T) {
 
 // profileFixture is the live shape of GET /profiles/{id}, with placeholder
 // values.
-const profileFixture = `{"data":{"id":"abc123","fingerprint":"fp0","name":"Home","setup":{"ipv4":[],"ipv6":["2001:db8::1"],"linkedIp":{"servers":["192.0.2.10"],"ip":null,"ddns":null,"updateToken":"token0"},"dnscrypt":"sdns://x"},"security":{"threatIntelligenceFeeds":true,"aiThreatDetection":true,"googleSafeBrowsing":false,"cryptojacking":true,"dnsRebinding":true,"idnHomographs":false,"typosquatting":false,"dga":false,"nrd":false,"newlyActiveDomains":false,"algorithmicallyGeneratedDomains":false,"freeHostingDomains":false,"ddns":false,"tunnelingEndpoints":false,"dataDropServices":false,"residentialHosting":false,"untrustedCertificates":false,"fastFluxNetworks":false,"dnsDataExfiltration":false,"dnsPayloadDelivery":false,"decentralizedWebGateways":false,"highRiskTlds":false,"parking":true,"csam":true,"tlds":[{"id":"zip"}]},"privacy":{"disguisedTrackers":true,"rotatingAdDomains":false,"allowAffiliate":false,"blocklists":[{"id":"oisd","name":"OISD","website":"https://oisd.nl","entries":10,"updatedOn":"2026-11-01T00:00:00.000Z","description":"d"}],"natives":[{"id":"apple"}]},"parentalControl":{"safeSearch":false,"youtubeRestrictedMode":false,"blockBypass":false,"services":[{"id":"tiktok","website":"https://www.tiktok.com","recreation":true,"active":true}],"categories":[{"id":"gambling","recreation":false,"active":true}],"recreation":{"times":{},"timezone":null}},"settings":{"logs":{"enabled":true,"drop":{"ip":false,"domain":false},"retention":7776000,"location":"us"},"blockPage":{"enabled":false},"performance":{"ecs":true,"cacheBoost":false,"cnameFlattening":true},"bav":false,"web3":false,"csam":true},"denylist":[{"id":"zip","active":true}],"allowlist":[{"id":"example.org","active":false}],"rewrites":[]}}`
+// unobserved shape: the live probe's rewrites list was empty; the one rewrite is assumed.
+const profileFixture = `{"data":{"id":"abc123","fingerprint":"fp0","name":"Home","setup":{"ipv4":[],"ipv6":["2001:db8::1"],"linkedIp":{"servers":["192.0.2.10"],"ip":null,"ddns":null,"updateToken":"token0"},"dnscrypt":"sdns://x"},"security":{"threatIntelligenceFeeds":true,"aiThreatDetection":true,"googleSafeBrowsing":false,"cryptojacking":true,"dnsRebinding":true,"idnHomographs":false,"typosquatting":false,"dga":false,"nrd":false,"newlyActiveDomains":false,"algorithmicallyGeneratedDomains":false,"freeHostingDomains":false,"ddns":false,"tunnelingEndpoints":false,"dataDropServices":false,"residentialHosting":false,"untrustedCertificates":false,"fastFluxNetworks":false,"dnsDataExfiltration":false,"dnsPayloadDelivery":false,"decentralizedWebGateways":false,"highRiskTlds":false,"parking":true,"csam":true,"tlds":[{"id":"zip"}]},"privacy":{"disguisedTrackers":true,"rotatingAdDomains":false,"allowAffiliate":false,"blocklists":[{"id":"oisd","name":"OISD","website":"https://oisd.nl","entries":10,"updatedOn":"2026-11-01T00:00:00.000Z","description":"d"}],"natives":[{"id":"apple"}]},"parentalControl":{"safeSearch":false,"youtubeRestrictedMode":false,"blockBypass":false,"services":[{"id":"tiktok","website":"https://www.tiktok.com","recreation":true,"active":true}],"categories":[{"id":"gambling","recreation":false,"active":true}],"recreation":{"times":{},"timezone":null}},"settings":{"logs":{"enabled":true,"drop":{"ip":false,"domain":false},"retention":7776000,"location":"us"},"blockPage":{"enabled":false},"performance":{"ecs":true,"cacheBoost":false,"cnameFlattening":true},"bav":false,"web3":false,"csam":true},"denylist":[{"id":"zip","active":true}],"allowlist":[{"id":"example.org","active":false}],"rewrites":[{"id":"r0","name":"a.example.com","type":"A","content":"192.0.2.1"}]}}`
 
 // profileFixturePart returns profileFixture's key object wrapped as a
 // {"data":…} response.
@@ -205,20 +206,42 @@ func TestProfileUpdateSparse(t *testing.T) {
 	c.True(reflect.DeepEqual(p, profile()))
 }
 
-func TestProfileUpdateSendsRewriteWriteForms(t *testing.T) {
+// TestProfileRoundTripWithoutRewrites checks a whole Get → Update round trip
+// against a fake that rejects rewrites in a profile body, as the API does.
+func TestProfileRoundTripWithoutRewrites(t *testing.T) {
 	c := is.New(t)
-	client, got := recordServer(t, "")
-	profile := func() *Profile {
-		// unobserved shape: the live probe's rewrites list was empty
-		return &Profile{Rewrites: []*Rewrite{{ID: "r0", Type: "A", Name: new("a.example.com"), Content: new("192.0.2.1")}}}
-	}
-	p := profile()
-
-	err := client.Profiles.Update(t.Context(), &UpdateProfileRequest{ProfileID: "abc123", Profile: p})
+	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == http.MethodGet {
+			_, _ = w.Write([]byte(profileFixture))
+			return
+		}
+		var body map[string]json.RawMessage
+		if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+			t.Error(err) // not FailNow: this runs off the test goroutine
+			w.WriteHeader(http.StatusInternalServerError)
+			return
+		}
+		if _, ok := body["rewrites"]; ok {
+			w.WriteHeader(http.StatusBadRequest)
+			_, _ = w.Write([]byte(`{"errors":[{"code":"extraneous","source":{"pointer":"/rewrites"}}]}`))
+			return
+		}
+		w.WriteHeader(http.StatusNoContent)
+	}))
+	t.Cleanup(ts.Close)
+	client, err := New("k", WithBaseURL(ts.URL))
 	c.NoErr(err)
 
-	c.Equal(decodeJSON(t, got.body), decodeJSON(t, `{"rewrites":[{"name":"a.example.com","content":"192.0.2.1"}]}`))
-	c.True(reflect.DeepEqual(p, profile()))
+	p, err := client.Profiles.Get(t.Context(), &GetProfileRequest{ProfileID: "abc123"})
+	c.NoErr(err)
+	c.Equal(len(p.Rewrites), 1) // rewrites still decode on read
+
+	c.NoErr(client.Profiles.Update(t.Context(), &UpdateProfileRequest{ProfileID: "abc123", Profile: p}))
+}
+
+func TestCreateProfileRequestHasNoRewrites(t *testing.T) {
+	_, ok := reflect.TypeFor[CreateProfileRequest]().FieldByName("Rewrites")
+	is.New(t).True(!ok) // the API rejects rewrites in a profile body
 }
 
 func TestProfileCreateSendsOnlySetFields(t *testing.T) {
@@ -231,13 +254,11 @@ func TestProfileCreateSendsOnlySetFields(t *testing.T) {
 		return []testCase{
 			{"name", &CreateProfileRequest{Name: new("x")}, `{"name":"x"}`},
 			{"denylist", &CreateProfileRequest{Name: new("x"), Denylist: []*DenylistEntry{{ID: "zip"}}}, `{"name":"x","denylist":[{"id":"zip"}]}`},
-			// unobserved shape: the live probe's rewrites list was empty
 			{"write_forms", &CreateProfileRequest{
 				Name:            new("x"),
 				Privacy:         &Privacy{Blocklists: []*PrivacyBlocklist{{ID: "oisd", Name: new("OISD")}}},
 				ParentalControl: &ParentalControl{Services: []*ParentalControlServiceEntry{{ID: "tiktok", Active: new(true), Website: new("https://www.tiktok.com")}}},
-				Rewrites:        []*Rewrite{{ID: "r0", Type: "A", Name: new("a.example.com"), Content: new("192.0.2.1")}},
-			}, `{"name":"x","privacy":{"blocklists":[{"id":"oisd"}]},"parentalControl":{"services":[{"id":"tiktok","active":true}]},"rewrites":[{"name":"a.example.com","content":"192.0.2.1"}]}`},
+			}, `{"name":"x","privacy":{"blocklists":[{"id":"oisd"}]},"parentalControl":{"services":[{"id":"tiktok","active":true}]}}`},
 		}
 	}
 	for i, tt := range tests() {

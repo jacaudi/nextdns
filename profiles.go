@@ -23,9 +23,6 @@ type CreateProfileRequest struct {
 	// sent, so it cannot clear the list; remove entries through Client.Allowlist.
 	Allowlist []*AllowlistEntry `json:"allowlist,omitempty"`
 	Settings  *Settings         `json:"settings,omitempty"`
-	// Rewrites replaces the whole list when sent. A nil or empty slice is not
-	// sent, so it cannot clear the list; remove entries through Client.Rewrites.
-	Rewrites []*Rewrite `json:"rewrites,omitempty"`
 }
 
 // forWrite returns a copy of r without the read-only nested fields.
@@ -36,7 +33,6 @@ func (r *CreateProfileRequest) forWrite() *CreateProfileRequest {
 	w := *r
 	w.Privacy = r.Privacy.forWrite()
 	w.ParentalControl = r.ParentalControl.forWrite()
-	w.Rewrites = writeForms(r.Rewrites, (*Rewrite).forWrite)
 	return &w
 }
 
@@ -61,8 +57,8 @@ type DeleteProfileRequest struct {
 }
 
 // Profile represents a NextDNS profile. A nil field is not sent, so Update
-// keeps the server's value; the read-only ID, Fingerprint and Setup are
-// never sent.
+// keeps the server's value; the read-only ID, Fingerprint, Rewrites and Setup
+// are never sent.
 type Profile struct {
 	ID              string           `json:"id,omitempty"`
 	Name            *string          `json:"name,omitempty"`
@@ -79,9 +75,8 @@ type Profile struct {
 	// sent, so it cannot clear the list; remove entries through Client.Allowlist.
 	Allowlist []*AllowlistEntry `json:"allowlist,omitempty"`
 	Settings  *Settings         `json:"settings,omitempty"`
-	// Rewrites replaces the whole list when sent; use Client.Rewrites to add
-	// or delete one. A nil or empty slice is not
-	// sent, so it cannot clear the list; remove entries through Client.Rewrites.
+	// Rewrites is read-only on Update: the API rejects rewrites in a profile
+	// body, so they are never sent. Change them through Client.Rewrites.
 	Rewrites []*Rewrite `json:"rewrites,omitempty"`
 	Setup    *Setup     `json:"setup,omitempty"`
 }
@@ -94,10 +89,10 @@ func (p *Profile) forWrite() *Profile {
 	w := *p
 	w.ID = ""
 	w.Fingerprint = ""
+	w.Rewrites = nil
 	w.Setup = nil
 	w.Privacy = p.Privacy.forWrite()
 	w.ParentalControl = p.ParentalControl.forWrite()
-	w.Rewrites = writeForms(p.Rewrites, (*Rewrite).forWrite)
 	return &w
 }
 

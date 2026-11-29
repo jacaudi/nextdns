@@ -110,6 +110,7 @@ JSON keys are unchanged. A renamed type keeps its other fields and methods under
 | `ListProfileRequest.Cursor`, `ListProfilesResponse.Cursor` | nothing: `/profiles` is not paginated |
 | `DestinationType`, its `String` method, `DestinationCountries` and `DestinationGAFAM` constants | `DestinationCountries` and `DestinationCompanies` methods |
 | `UpdateProfileRequest.MarshalJSON` | nothing: read-only fields are stripped before sending (section 7) |
+| `CreateProfileRequest.Rewrites` | `Client.Rewrites.Create` after `Profiles.Create`: the API rejects rewrites in a profile body |
 
 ## 6. Pointer fields and `new(v)`
 
@@ -127,8 +128,9 @@ Read with a nil check: `if s.NRD != nil && *s.NRD { … }`. IDs stay plain `stri
 ## 7. Create and update semantics
 
 - An omitted (nil) field is not sent. On `Update` the server keeps its value; on `Create` it applies its default. v0 sent unset `bool`s as `false`, which switched protections off.
-- A slice inside an object update (`Profile.Denylist`, `Allowlist`, `Rewrites`) replaces the whole list. Change one entry through `Client.Denylist`, `Client.Allowlist` or `Client.Rewrites`. A nil or empty slice is not sent, so it cannot clear the list; remove entries through the child service (`Client.Denylist`, `Client.Allowlist`, `Client.Rewrites`; for `Privacy.Blocklists`/`Natives` and `ParentalControl.Services`/`Categories`, `Client.PrivacyBlocklists`, `Client.PrivacyNatives`, `Client.ParentalControlServices`, `Client.ParentalControlCategories`).
-- Read-only fields (for example `Profile.ID`, `Fingerprint` and `Setup`, every `PrivacyBlocklist` field but `ID`, `ParentalControlServiceEntry.Website`, `Rewrite.ID` and `Type`, every `SetupLinkedIP` field but `DDNS`) are never sent, so a Get → change → Update round trip works. Your value is never modified.
+- A slice inside an object update (`Profile.Denylist`, `Allowlist`) replaces the whole list. Change one entry through `Client.Denylist` or `Client.Allowlist`. A nil or empty slice is not sent, so it cannot clear the list; remove entries through the child service (`Client.Denylist`, `Client.Allowlist`; for `Privacy.Blocklists`/`Natives` and `ParentalControl.Services`/`Categories`, `Client.PrivacyBlocklists`, `Client.PrivacyNatives`, `Client.ParentalControlServices`, `Client.ParentalControlCategories`).
+- `Profile.Rewrites` is read-only on `Update` and is never sent: the API rejects rewrites in a profile body (`400 extraneous`, pointer `/rewrites`). `CreateProfileRequest` has no `Rewrites` field. Add and delete rewrites through `Client.Rewrites`.
+- Read-only fields (for example `Profile.ID`, `Fingerprint`, `Rewrites` and `Setup`, every `PrivacyBlocklist` field but `ID`, `ParentalControlServiceEntry.Website`, `Rewrite.ID` and `Type`, every `SetupLinkedIP` field but `DDNS`) are never sent, so a Get → change → Update round trip works. Your value is never modified.
 
 ## 8. Analytics: per-family types and the `Destinations` split
 
