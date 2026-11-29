@@ -1,4 +1,4 @@
-//nolint:dupl // Denylist and Allowlist are separate API resources with the same shape; a shared generic is out of scope
+//nolint:dupl // twin of allowlist.go by design (same API, other noun); TestDenylistAllowlistStayInStep keeps them in step
 package nextdns
 
 import (

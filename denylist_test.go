@@ -2,10 +2,14 @@ package nextdns
 
 import (
 	"encoding/json"
+	"fmt"
+	"go/format"
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"reflect"
+	"strings"
 	"testing"
 
 	"github.com/matryer/is"
@@ -135,4 +139,24 @@ func TestDenylistWrites(t *testing.T) {
 		c.Equal(decodeJSON(t, got.body), decodeJSON(t, `{"active":false}`))
 		c.True(reflect.DeepEqual(e, entry()))
 	})
+}
+
+// TestDenylistAllowlistStayInStep fails when denylist.go and allowlist.go
+// differ in more than their noun, so a change to one is made to both.
+func TestDenylistAllowlistStayInStep(t *testing.T) {
+	c := is.New(t)
+	source := func(name string, r *strings.Replacer) []string {
+		b, err := os.ReadFile(name)
+		c.NoErr(err)
+		_, body, _ := strings.Cut(string(b), "\n") // line 1 is each file's own nolint reason
+		out, err := format.Source([]byte(r.Replace(body)))
+		c.NoErr(err)
+		return strings.Split(string(out), "\n")
+	}
+	deny := source("denylist.go", strings.NewReplacer(" a denylist", " an allowlist", "Denylist", "Allowlist", "denylist", "allowlist"))
+	allow := source("allowlist.go", strings.NewReplacer())
+	for i := range min(len(deny), len(allow)) {
+		c.Equal(fmt.Sprintf("%d: %s", i+2, deny[i]), fmt.Sprintf("%d: %s", i+2, allow[i])) // denylist.go and allowlist.go must change together
+	}
+	c.Equal(len(deny), len(allow))
 }
