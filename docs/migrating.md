@@ -56,7 +56,7 @@ func load(ctx context.Context, p profileGetter, id string) (*nextdns.Profile, er
 
 ## 4. Renames
 
-JSON keys are unchanged. A renamed type keeps its other fields and methods under their old names: `Active`, `Recreation`, `Content`, `Description`, `Entries`, `UpdatedOn`, `Options`, `Pagination`, `Series`, and `SecurityTLDsService`'s `Add`, `Create`, `Delete`, `List`, `Update`.
+JSON keys are unchanged. A renamed type keeps its other fields and methods under their old names: `Active`, `Recreation`, `Content`, `Description`, `Entries`, `UpdatedOn`, `Options`, `Pagination`, `Series`, and `SecurityTLDsService`'s `Add`, `Create`, `Delete`, `List` (its `Update` is removed, section 5).
 
 | v0.x | v1 |
 |---|---|
@@ -69,9 +69,9 @@ JSON keys are unchanged. A renamed type keeps its other fields and methods under
 | `Rewrites` (entry type) | `Rewrite` |
 | `SecurityTlds` (entry type) | `SecurityTLD` |
 | `SecurityTldsService`, `Client.SecurityTlds` | `SecurityTLDsService`, `Client.SecurityTLDs` |
-| `AddSecurityTldsRequest`, `CreateSecurityTldsRequest`, `DeleteSecurityTldsRequest`, `ListSecurityTldsRequest`, `UpdateSecurityTldsRequest` | `AddSecurityTLDsRequest`, `CreateSecurityTLDsRequest`, `DeleteSecurityTLDsRequest`, `ListSecurityTLDsRequest`, `UpdateSecurityTLDsRequest` |
+| `AddSecurityTldsRequest`, `CreateSecurityTldsRequest`, `DeleteSecurityTldsRequest`, `ListSecurityTldsRequest` | `AddSecurityTLDsRequest`, `CreateSecurityTLDsRequest`, `DeleteSecurityTLDsRequest`, `ListSecurityTLDsRequest` |
 | `CreateSecurityTldsRequest.SecurityTlds` | `CreateSecurityTLDsRequest.SecurityTLDs` |
-| `DeleteSecurityTldsRequest.TldID`, `UpdateSecurityTldsRequest.TldID` | `…SecurityTLDsRequest.TLDID` |
+| `DeleteSecurityTldsRequest.TldID` | `DeleteSecurityTLDsRequest.TLDID` |
 | `Security.AiThreatDetection` | `Security.AIThreatDetection` |
 | `Security.Nrd` | `Security.NRD` |
 | `Security.HighRiskTlds` | `Security.HighRiskTLDs` |
@@ -110,6 +110,8 @@ JSON keys are unchanged. A renamed type keeps its other fields and methods under
 | `ListProfileRequest.Cursor`, `ListProfilesResponse.Cursor` | nothing: `/profiles` is not paginated |
 | `DestinationType`, its `String` method, `DestinationCountries` and `DestinationGAFAM` constants | `DestinationCountries` and `DestinationCompanies` methods |
 | `UpdateProfileRequest.MarshalJSON` | nothing: read-only fields are stripped before sending (section 7) |
+| `PrivacyBlocklistsService.Update`, `PrivacyNativesService.Update`, `SecurityTldsService.Update` and their `UpdatePrivacyBlocklistsRequest`, `UpdatePrivacyNativesRequest`, `UpdateSecurityTldsRequest` | `Delete` to remove an entry, `Add` to restore it: the API has no PATCH for these entries (it answers `notFound`) and they have no active state |
+| `AddPrivacyBlocklistsRequest.Active`, `AddPrivacyNativesRequest.Active`, `AddSecurityTldsRequest.Active` | nothing: these entries have no active state; an added entry is on |
 | `CreateProfileRequest.Rewrites` | `Client.Rewrites.Create` after `Profiles.Create`: the API rejects rewrites in a profile body |
 
 ## 6. Pointer fields and `new(v)`

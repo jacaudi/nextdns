@@ -34,33 +34,6 @@ func TestPrivacyNativesAdd(t *testing.T) {
 	c.NoErr(err)
 }
 
-func TestPrivacyNativesUpdate(t *testing.T) {
-	c := is.New(t)
-
-	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		c.Equal(r.Method, "PATCH")
-		c.Equal(r.URL.Path, "/profiles/abc123/privacy/natives/apple")
-
-		w.WriteHeader(http.StatusOK)
-		resp := `{"data": {}}`
-		_, err := w.Write([]byte(resp))
-		c.NoErr(err)
-	}))
-	defer ts.Close()
-
-	client, err := New("k", WithBaseURL(ts.URL))
-	c.NoErr(err)
-
-	ctx := t.Context()
-	err = client.PrivacyNatives.Update(ctx, &UpdatePrivacyNativesRequest{
-		ProfileID: "abc123",
-		NativeID:  "apple",
-		Active:    new(false),
-	})
-
-	c.NoErr(err)
-}
-
 func TestPrivacyNativesDelete(t *testing.T) {
 	c := is.New(t)
 
