@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.0.1](https://github.com/jacaudi/nextdns/compare/v1.0.0...v1.0.1) (2026-11-29)
+
+
+### Dependencies
+
+* **renovate:** upgrading GitHub Actions ([6c64ebe](https://github.com/jacaudi/nextdns/commit/6c64ebe02a0584485256ef4ddb94b65ba413c3dc))
+* **renovate:** upgrading golang.org/x/vuln from v1.9.0 to v1.10.0 ([f0497b6](https://github.com/jacaudi/nextdns/commit/f0497b655cbc3586bb91fc5b2ec0149088f79047))
+
 ## [1.0.0](https://github.com/jacaudi/nextdns/compare/v0.15.1...v1.0.0) (2026-11-29)
 
 
