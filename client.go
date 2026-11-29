@@ -513,10 +513,11 @@ func writeForms[T any](s []T, forWrite func(T) T) []T {
 func (c *Client) newRequest(ctx context.Context, method, path string, query url.Values, body any) (*http.Request, error) {
 	// The path helpers escape every ID, so an empty or dot segment can only
 	// come from an empty, "." or ".." ID, which would retarget the request.
-	// A dot before ";" counts too: servlet-style servers read "..;x" as "..".
+	// The text before ";" counts: servlet-style servers read "..;x" as ".."
+	// and ";x" as "".
 	if slices.ContainsFunc(strings.Split(path, "/"), func(seg string) bool {
-		dots, _, _ := strings.Cut(seg, ";")
-		return seg == "" || dots == "." || dots == ".."
+		name, _, _ := strings.Cut(seg, ";")
+		return name == "" || name == "." || name == ".."
 	}) {
 		return nil, fmt.Errorf(`%s /%s: %w: a profile or item ID must not be empty, "." or ".."`, method, path, ErrInvalidRequest)
 	}

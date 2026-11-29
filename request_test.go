@@ -195,6 +195,8 @@ func TestInvalidPathIDsAreRejected(t *testing.T) {
 		{"dot_dot_matrix_param_ID", "..;x", "x"}, // servlet-style servers read "..;" as ".."
 		{"dot_dot_item_ID", "abc", ".."},
 		{"empty_item_ID", "abc", ""},
+		{"matrix_param_only_profile_ID", ";x", "x"}, // servlet-style servers read ";x" as ""
+		{"matrix_param_only_item_ID", "abc", ";x"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
