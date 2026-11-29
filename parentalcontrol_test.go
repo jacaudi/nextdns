@@ -39,6 +39,22 @@ func TestParentalControlUpdate(t *testing.T) {
 				&ParentalControl{Recreation: &ParentalControlRecreation{Timezone: new("Europe/Paris")}},
 				`{"recreation":{"timezone":"Europe/Paris"}}`,
 			},
+			{"recreation_nil", &ParentalControl{SafeSearch: new(true)}, `{"safeSearch":true}`},
+			{
+				"recreation_empty_schedule_not_sent",
+				&ParentalControl{SafeSearch: new(true), Recreation: &ParentalControlRecreation{Times: &ParentalControlRecreationTimes{}}},
+				`{"safeSearch":true}`,
+			},
+			{
+				"recreation_no_times_not_sent",
+				&ParentalControl{SafeSearch: new(true), Recreation: &ParentalControlRecreation{}},
+				`{"safeSearch":true}`,
+			},
+			{
+				"recreation_monday",
+				&ParentalControl{Recreation: &ParentalControlRecreation{Times: &ParentalControlRecreationTimes{Monday: &ParentalControlRecreationInterval{Start: new("18:00"), End: new("20:00")}}}},
+				`{"recreation":{"times":{"monday":{"start":"18:00","end":"20:00"}}}}`,
+			},
 		}
 	}
 	for i, tt := range tests() {

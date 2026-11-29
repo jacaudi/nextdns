@@ -42,20 +42,28 @@ type ParentalControl struct {
 	// Categories replaces the whole list when sent; use
 	// ParentalControlCategories to change one entry. A nil slice is not sent; a
 	// non-nil empty slice is sent as [] and clears the list.
-	Categories            []*ParentalControlCategoryEntry `json:"categories,omitzero"`
-	Recreation            *ParentalControlRecreation      `json:"recreation,omitempty"`
-	SafeSearch            *bool                           `json:"safeSearch,omitempty"`
-	YoutubeRestrictedMode *bool                           `json:"youtubeRestrictedMode,omitempty"`
-	BlockBypass           *bool                           `json:"blockBypass,omitempty"`
+	Categories []*ParentalControlCategoryEntry `json:"categories,omitzero"`
+	// Recreation is the recreation schedule. An empty schedule (no day
+	// interval and no Timezone, as a Get returns) is not sent: in live
+	// acceptance testing a whole-profile update carrying one reset the
+	// per-entry recreation flags (most likely cause; unconfirmed).
+	Recreation            *ParentalControlRecreation `json:"recreation,omitempty"`
+	SafeSearch            *bool                      `json:"safeSearch,omitempty"`
+	YoutubeRestrictedMode *bool                      `json:"youtubeRestrictedMode,omitempty"`
+	BlockBypass           *bool                      `json:"blockBypass,omitempty"`
 }
 
-// forWrite returns a copy of p without the read-only service fields.
+// forWrite returns a copy of p without the read-only service fields or an
+// empty recreation schedule.
 func (p *ParentalControl) forWrite() *ParentalControl {
 	if p == nil {
 		return nil
 	}
 	w := *p
 	w.Services = writeForms(p.Services, (*ParentalControlServiceEntry).forWrite)
+	if r := p.Recreation; r != nil && r.Timezone == nil && (r.Times == nil || *r.Times == (ParentalControlRecreationTimes{})) {
+		w.Recreation = nil // an empty schedule most likely resets the per-entry recreation flags (unconfirmed)
+	}
 	return &w
 }
 
