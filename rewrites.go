@@ -65,9 +65,12 @@ func (s *RewritesService) Create(ctx context.Context, request *CreateRewritesReq
 	}
 	path := fmt.Sprintf("%s/%s", profileAPIPath(request.ProfileID), rewritesAPIPath)
 
-	response := &createRewritesResponse{}
+	var response createRewritesResponse
 	if err := s.client.call(ctx, "create rewrites", apiRequest{method: http.MethodPost, path: path, body: request.Rewrites.forWrite()}, &response); err != nil {
 		return "", err
+	}
+	if response.Rewrites == nil { // a success response must carry the created rewrite
+		return "", fmt.Errorf("create rewrites: %w", &Error{Type: ErrorTypeMalformed, Message: errMalformedError})
 	}
 
 	return response.Rewrites.ID, nil
