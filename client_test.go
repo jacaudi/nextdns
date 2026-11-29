@@ -182,6 +182,35 @@ func TestAuthTransportDoesNotMutateRequest(t *testing.T) {
 	c.Equal(len(req.Header.Values("X-Api-Key")), 0) // still not mutated
 }
 
+// keyRecorder is a RoundTripper that records the X-Api-Key each request carries.
+type keyRecorder struct{ keys map[string]string }
+
+func (k keyRecorder) RoundTrip(req *http.Request) (*http.Response, error) {
+	k.keys[req.URL.String()] = req.Header.Get("X-Api-Key")
+	return &http.Response{StatusCode: http.StatusNoContent, Body: http.NoBody, Request: req}, nil
+}
+
+func TestAuthTransportSendsKeyOnlyToBaseSchemeAndHost(t *testing.T) {
+	c := is.New(t)
+	rec := keyRecorder{keys: map[string]string{}}
+	client, err := New("k", WithBaseURL("https://api.test/"), WithHTTPClient(&http.Client{Transport: rec}))
+	c.NoErr(err)
+
+	for _, u := range []string{"https://api.test/x", "https://API.test/x", "http://api.test/x", "https://other.test/x"} {
+		req, err := http.NewRequestWithContext(t.Context(), http.MethodGet, u, http.NoBody)
+		c.NoErr(err)
+		res, err := client.client.Transport.RoundTrip(req)
+		c.NoErr(err)
+		_ = res.Body.Close()
+	}
+	c.Equal(rec.keys, map[string]string{
+		"https://api.test/x":   "k",
+		"https://API.test/x":   "k", // host names are case-insensitive
+		"http://api.test/x":    "",  // never over a scheme other than the base URL's
+		"https://other.test/x": "",
+	})
+}
+
 func TestRedirectStripsAPIKeyAcrossHosts(t *testing.T) {
 	c := is.New(t)
 

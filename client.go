@@ -194,8 +194,8 @@ func WithHTTPClient(client *http.Client) ClientOption {
 // New returns a NextDNS client that authenticates with apiKey. It returns
 // ErrEmptyAPIToken when apiKey is empty.
 //
-// The X-Api-Key header is sent only to the base URL's host, so the key
-// cannot leak if a redirect leaves the API host. New wraps the transport
+// The X-Api-Key header is sent only to the base URL's scheme and host, so
+// the key cannot leak if a redirect leaves the API host or its scheme. New wraps the transport
 // on a copy of the *http.Client, so a client passed to WithHTTPClient
 // (http.DefaultClient included) is never modified.
 func New(apiKey Secret, opts ...ClientOption) (*Client, error) {
@@ -223,9 +223,10 @@ func New(apiKey Secret, opts ...ClientOption) (*Client, error) {
 	hc := *c.client // shallow copy: never write to a client the caller owns
 	hc.Transport = &authTransport{
 		// A nil Transport gets the SDK's, never http.DefaultTransport.
-		rt:          cmp.Or(hc.Transport, defaultHTTPClient().Transport),
-		apiKey:      apiKey,
-		trustedHost: c.baseURL.Host,
+		rt:            cmp.Or(hc.Transport, defaultHTTPClient().Transport),
+		apiKey:        apiKey,
+		trustedScheme: c.baseURL.Scheme,
+		trustedHost:   c.baseURL.Host,
 	}
 	c.client = &hc
 
@@ -572,12 +573,13 @@ func (c *Client) newRequest(ctx context.Context, method, path string, query url.
 }
 
 // authTransport adds the NextDNS authentication header to outgoing requests
-// whose host matches the configured trusted host.
+// whose scheme and host match the configured trusted scheme and host.
 type authTransport struct {
 	rt     http.RoundTripper
 	apiKey Secret
-	// trustedHost is the only host that receives X-Api-Key.
-	trustedHost string
+	// trustedScheme and trustedHost are the only scheme and host that
+	// receive X-Api-Key.
+	trustedScheme, trustedHost string
 }
 
 // authTransportRedacted is how fmt and slog render an authTransport.
@@ -600,15 +602,17 @@ func (authTransport) LogValue() slog.Value { return slog.StringValue(authTranspo
 // request"). Uses Set rather than Add so retries through the same transport
 // do not accumulate duplicate X-Api-Key headers.
 //
-// The header is only attached when the request's host matches the trusted
-// host (case-insensitive per RFC 4343). On a cross-host redirect the key is
-// withheld so it cannot leak to third-party access logs or proxies (the
-// logs/download redirect stays on the API host today). An empty
+// The header is only attached when the request's scheme and host match the
+// base URL's (case-insensitive per RFC 3986 and RFC 4343), so the key never
+// goes over a scheme the base URL did not choose, such as plain http. On a
+// cross-host redirect the key is withheld so it cannot leak to third-party
+// access logs or proxies (the logs/download redirect stays on the API host
+// today). An empty
 // trusted host is treated as no-trust (the key is withheld) so the check
 // fails secure even though net/http rejects empty-Host requests in practice.
 func (t authTransport) RoundTrip(req *http.Request) (*http.Response, error) {
 	clone := req.Clone(req.Context())
-	if t.trustedHost != "" && strings.EqualFold(clone.URL.Host, t.trustedHost) {
+	if t.trustedHost != "" && strings.EqualFold(clone.URL.Scheme, t.trustedScheme) && strings.EqualFold(clone.URL.Host, t.trustedHost) {
 		clone.Header.Set("X-Api-Key", t.apiKey.Expose())
 	}
 	return t.rt.RoundTrip(clone)
